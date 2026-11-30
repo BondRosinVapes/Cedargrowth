@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ageGate } from '@/content/ageGate';
+import { Logo } from './Logo';
 
 // Full screen 21 plus age gate (spec Section C item 6). Only mounted when
 // src/lib/flags.ts#isAgeGateEnabled() is true; the guard lives at the mount
@@ -143,6 +144,7 @@ export function AgeGate() {
     >
       <div className="flex w-full max-w-editorial flex-col gap-8 border border-hairline bg-parchment p-8 md:p-12">
         <div className="flex flex-col gap-4">
+          <Logo linked={false} heightClass="h-[26px] md:h-[34px]" sizes="(min-width: 768px) 171px, 131px" />
           <p className="font-sans font-medium text-eyebrow-m uppercase text-tertiary md:text-eyebrow">
             {ageGate.eyebrow}
           </p>

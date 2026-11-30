@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Logo } from '@/components/shell/Logo';
 
 // The door. On first run, when no access code is set, it shows a create screen so
 // the admin picks their own code. After that it shows the normal sign in. Every
@@ -62,7 +63,7 @@ export default function KelvinLogin() {
   return (
     <div className="door">
       <div className="door-card">
-        <div className="wm">CEDARGROWTH</div>
+        <div className="wm"><Logo linked={false} heightClass="h-[26px]" sizes="131px" /></div>
         <div className="sys">KELVIN</div>
 
         {mode === 'loading' ? (

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Menu, ShoppingBag } from 'lucide-react';
 import { MASTHEAD_MEDIA, PRIMARY_NAV, UTILITY_LEFT, UTILITY_RIGHT } from '@/lib/nav';
 import { useReservation } from '@/components/reserve/ReservationProvider';
-import { Wordmark } from './Wordmark';
+import { Logo } from './Logo';
 import { MobileMenu } from './MobileMenu';
 
 // Header. The mega panel was removed in Prompt 11: every primary item is now a
@@ -76,7 +76,7 @@ export function Header() {
               ))}
             </ul>
             <div className="flex justify-center px-4">
-              <Wordmark masthead />
+              <Logo priority heightClass="h-[34px]" sizes="171px" />
             </div>
             <ul className="flex items-center justify-end gap-3 min-[1280px]:gap-6">
               {UTILITY_RIGHT.map((link) => (
@@ -136,7 +136,7 @@ export function Header() {
           >
             <Menu size={20} strokeWidth={1.5} aria-hidden="true" />
           </button>
-          <Wordmark />
+          <Logo priority />
           <Link
             href="/reserve"
             aria-label={`Reservations, ${reserveCount} items`}

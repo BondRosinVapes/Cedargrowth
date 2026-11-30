@@ -89,7 +89,7 @@
 .kelvin-root .shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
 .kelvin-root .sidebar { background: var(--k-parchment); border-right: 1px solid var(--k-hairline); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
 .kelvin-root .brand { padding: 24px 20px 20px; }
-.kelvin-root .brand .wordmark { font-family: var(--k-font-title); font-size: 20px; letter-spacing: 0.02em; }
+.kelvin-root .brand .wordmark { line-height: 0; }
 .kelvin-root .brand .sys { font-family: var(--k-font-mono); font-size: 11px; letter-spacing: 0.28em; color: var(--k-tertiary); margin-top: 4px; }
 .kelvin-root .wings { list-style: none; padding: 8px 0; margin: 0; flex: 1; overflow: auto; }
 .kelvin-root .wing-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 20px 11px 17px; border-left: 3px solid transparent; color: var(--k-secondary); width: 100%; text-align: left; transition: color 150ms var(--k-ease), background 150ms var(--k-ease), border-color 150ms var(--k-ease); }
@@ -242,7 +242,7 @@
 
 .kelvin-root .door { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
 .kelvin-root .door-card { width: 100%; max-width: 380px; }
-.kelvin-root .door .wm { font-family: var(--k-font-title); font-size: 26px; text-align: center; }
+.kelvin-root .door .wm { display: flex; justify-content: center; line-height: 0; }
 .kelvin-root .door .sys { font-family: var(--k-font-mono); font-size: 11px; letter-spacing: 0.3em; color: var(--k-tertiary); text-align: center; margin-top: 6px; }
 .kelvin-root .door form { margin-top: 32px; display: grid; gap: 14px; }
 .kelvin-root .door .neutral { color: var(--k-fail); font-size: 12px; font-family: var(--k-font-mono); min-height: 16px; }
