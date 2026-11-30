@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
 import { PRIMARY_NAV, UTILITY_LEFT, UTILITY_RIGHT } from '@/lib/nav';
-import { Wordmark } from './Wordmark';
+import { Logo } from './Logo';
 
 // Full height drawer for mobile. Every primary item is a plain link (the mega
 // panel and its mobile accordions were removed in Prompt 11). Utility links sit
@@ -75,7 +75,7 @@ export function MobileMenu({
       className="fixed inset-0 z-50 flex flex-col bg-parchment animate-fade motion-reduce:animate-none min-[880px]:hidden"
     >
       <div className="flex items-center justify-between border-b border-hairline px-page-margin-mobile py-4">
-        <Wordmark />
+        <Logo />
         <button
           type="button"
           onClick={onClose}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Logo } from '@/components/shell/Logo';
 import ProductionWing from './wings/ProductionWing';
 import EvidenceWing from './wings/EvidenceWing';
 import GenomicsWing from './wings/GenomicsWing';
@@ -150,7 +151,7 @@ export default function KelvinConsole() {
     <div className="shell" style={{ '--k-accent': accentVar } as React.CSSProperties}>
       <aside className="sidebar">
         <div className="brand">
-          <div className="wordmark">CEDARGROWTH</div>
+          <div className="wordmark"><Logo linked={false} heightClass="h-[20px]" sizes="100px" /></div>
           <div className="sys">KELVIN</div>
         </div>
         <ul className="wings">

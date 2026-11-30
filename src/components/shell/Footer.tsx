@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { FOOTER_COLUMNS } from '@/lib/nav';
 import { AGE_LINE, FACILITY_ADDRESS, UNKNOWNS, BRAND } from '@/lib/site';
 import { Unknown } from '@/components/atoms/Unknown';
-import { Wordmark } from './Wordmark';
+import { Logo } from './Logo';
 import { NewsletterForm } from './NewsletterForm';
 
 // Footer on ink (Block 9). Four link columns, license identifier, address, the
@@ -37,7 +37,7 @@ export function Footer() {
 
         <div className="mt-16 grid grid-cols-1 gap-10 border-t border-hairline-inverse pt-10 md:grid-cols-2">
           <div className="flex flex-col gap-6">
-            <Wordmark className="text-inverse" />
+            <Logo variant="inverse" />
             <address className="not-italic text-body-m-m md:text-body-m text-inverse/70">
               {FACILITY_ADDRESS}
             </address>

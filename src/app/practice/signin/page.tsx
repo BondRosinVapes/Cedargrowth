@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Logo } from '@/components/shell/Logo';
 
 // Practice sign-in (CG Prompt 09G). A single-purpose door. Email and password;
 // the session is set server-side. No marketing chrome.
@@ -40,7 +41,7 @@ export default function PracticeSignInPage() {
     <div className="flex min-h-screen items-center justify-center bg-clinical px-page-margin-mobile md:px-page-margin">
       <div className="flex w-full max-w-[420px] flex-col gap-8 border-t-2 border-calm pt-8">
         <div className="flex items-baseline gap-3">
-          <span className="font-display text-heading-s text-primary">CedarGrowth</span>
+          <Logo linked={false} heightClass="h-[20px]" sizes="100px" />
           <span className="font-mono text-specimen uppercase tracking-specimen text-calm">PRACTICE</span>
         </div>
         <form onSubmit={submit} className="flex flex-col gap-4">

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { practiceMode, hasPracticeSession } from '@/lib/practice/store';
+import { Logo } from '@/components/shell/Logo';
 
 // PRACTICE, the employee front door (CG Prompt 09, wired in 09G). In live mode it
 // routes to the floor when a session is present and to the sign-in door when it
@@ -24,7 +25,7 @@ export default function PracticeDoor() {
     <main className="flex min-h-screen items-center justify-center bg-clinical px-6">
       <div className="flex w-full max-w-sm flex-col items-center gap-8">
         <div className="flex flex-col items-center gap-2">
-          <span className="font-display text-heading-m text-primary">CedarGrowth</span>
+          <Logo linked={false} heightClass="h-[34px]" sizes="171px" />
           <span className="font-mono text-specimen uppercase tracking-specimen text-tertiary">PRACTICE</span>
         </div>
         <div className="flex w-full flex-col items-center gap-3 border border-hairline p-6 text-center">
