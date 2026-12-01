@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import Link from 'next/link';
 import { Placeholder } from '@/components/shell/Placeholder';
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { ButtonLink } from '@/components/atoms/ButtonLink';
 import { BatchTeaser } from '@/components/home/BatchTeaser';
 import { HomeHero } from '@/components/home/HomeHero';
 import { PureByDesign } from '@/components/home/PureByDesign';
+import { BondBrand } from '@/components/home/BondBrand';
 import { TwoInputsBand } from '@/components/home/TwoInputsBand';
 import { TeamSection } from '@/components/home/TeamSection';
 import { Rise } from '@/components/motion/Rise';
@@ -14,7 +14,7 @@ import { LineReveal } from '@/components/motion/LineReveal';
 import { RuleDraw } from '@/components/motion/RuleDraw';
 import { Counter } from '@/components/motion/Counter';
 import { FrameWipe } from '@/components/motion/FrameWipe';
-import { LINES, ABSENCES, PIGMENT_MARK } from '@/lib/lines';
+import { ABSENCES } from '@/lib/lines';
 import { MOTION } from '@/lib/motion';
 import { SITE_URL } from '@/lib/site';
 import { home } from '@/content/home';
@@ -77,61 +77,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Block 3, the five lines */}
-      <section className="bg-bone py-16 md:py-40">
-        <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
-          <Eyebrow className="mb-10">{home.fiveLines.eyebrow}</Eyebrow>
-          <ul className="flex snap-x snap-mandatory gap-6 overflow-x-auto pb-2 md:grid md:grid-cols-5 md:overflow-visible">
-            {LINES.map((line, i) => (
-              <li
-                key={line.key}
-                className="min-w-[70%] snap-start sm:min-w-[42%] md:min-w-0"
-              >
-                <Link href={line.href} className="group block">
-                  {/* Border moves from Placeholder's own static edge onto
-                      FrameWipe's className so the wipe reveals the border
-                      instead of doubling it (bordered={false} below drops
-                      Placeholder's internal border-hairline). */}
-                  <FrameWipe
-                    delay={i * 0.08}
-                    className="relative aspect-[3/4] overflow-hidden border border-hairline"
-                  >
-                    {line.image ? (
-                      <Image
-                        src={line.image}
-                        alt={home.placeholders.fiveLines.altFor(line.name)}
-                        fill
-                        sizes="(min-width: 768px) 20vw, 70vw"
-                        className="object-cover transition-transform duration-[600ms] ease-cedar group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                      />
-                    ) : (
-                      <Placeholder
-                        family={home.placeholders.fiveLines.family}
-                        alt={home.placeholders.fiveLines.altFor(line.name)}
-                        className="h-full w-full"
-                        label={false}
-                        bordered={false}
-                      />
-                    )}
-                  </FrameWipe>
-                  <RuleDraw
-                    delay={i * 0.08 + 0.24}
-                    className={`mt-4 h-[3px] w-10 ${PIGMENT_MARK[line.pigment]}`}
-                  />
-                  <Rise delay={i * 0.08}>
-                    <h3 className="mt-4 font-display text-heading-s-m md:text-heading-s text-primary">
-                      {line.name}
-                    </h3>
-                    <p className="mt-1 text-body-m-m md:text-body-m text-secondary">
-                      {line.descriptor}
-                    </p>
-                  </Rise>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <BondBrand />
 
       {/* Section A, the two inputs band */}
       <TwoInputsBand />
