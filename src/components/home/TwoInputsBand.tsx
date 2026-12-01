@@ -8,7 +8,7 @@ import { MOTION } from '@/lib/motion';
 import { home } from '@/content/home';
 
 // Home Section A, the two inputs band (Section 6.1 spec addendum). Sits
-// between the Bond brand section and the five absences (ink), on parchment.
+// between the Bond brand section (bone) and the five absences (ink), on parchment.
 // Left column, columns 1-5, carries
 // the eyebrow, headline,
 // body, and ghost link. Right column, columns 7-12, carries two comparison
