@@ -17,15 +17,9 @@ const ITEMS: { label: string; Icon: LucideIcon }[] = [
   { label: 'Made for New York', Icon: MapPin },
 ];
 
-function itemSpan(index: number) {
-  if (index < 3) return 'md:col-span-2 lg:col-span-1';
-  if (index === 3) return 'md:col-span-3 lg:col-span-1';
-  return 'col-span-2 md:col-span-3 lg:col-span-1';
-}
-
 export function PureByDesign() {
   return (
-    <section aria-labelledby="pure-by-design" className="bg-ink text-inverse">
+    <section aria-labelledby="pure-by-design" className="pure-bar bg-ink text-inverse">
       <div className="mx-auto flex max-w-content flex-col gap-8 px-page-margin-mobile py-8 md:px-page-margin md:py-12">
         <div className="mx-auto flex max-w-editorial flex-col items-center gap-3 text-center">
           <Rise>
@@ -42,24 +36,21 @@ export function PureByDesign() {
             </p>
           </Rise>
         </div>
-        <ul className="grid grid-cols-2 gap-y-6 md:grid-cols-6 md:gap-y-8 lg:grid-cols-5 lg:gap-y-0">
-          {ITEMS.map((item, index) => (
-            <li
-              key={item.label}
-              className={`border-inverse/25 px-3 py-2 max-md:[&:nth-child(even)]:border-l max-md:last:border-l-0 md:border-l md:[&:nth-child(3n+1)]:border-l-0 lg:[&:nth-child(3n+1)]:border-l lg:first:border-l-0 ${itemSpan(index)}`}
-            >
-              <Rise
-                delay={0.12 + index * 0.06}
-                className="flex flex-col items-center gap-3 text-center"
+        <Rise className="pure-row">
+          <ul className="mx-auto flex w-fit max-w-full flex-col md:grid md:w-full md:grid-cols-5 md:items-stretch">
+            {ITEMS.map((item) => (
+              <li
+                key={item.label}
+                className="flex items-center gap-4 border-inverse/25 py-4 [&:not(:first-child)]:border-t md:flex-col md:items-center md:justify-start md:gap-4 md:px-2 md:py-0 md:[&:not(:first-child)]:border-l md:[&:not(:first-child)]:border-t-0 lg:px-4"
               >
-                <item.Icon aria-hidden strokeWidth={1.5} size={24} />
-                <span className="font-sans text-caption-m font-medium uppercase tracking-eyebrow text-inverse md:text-caption">
+                <item.Icon aria-hidden className="shrink-0" strokeWidth={1.5} size={24} />
+                <span className="font-sans text-caption-m font-medium uppercase tracking-eyebrow text-inverse md:w-full md:min-w-0 md:text-center md:text-balance lg:text-caption">
                   {item.label}
                 </span>
-              </Rise>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        </Rise>
       </div>
     </section>
   );

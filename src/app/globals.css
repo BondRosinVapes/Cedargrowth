@@ -139,6 +139,34 @@
 }
 
 /*
+  Pure by design icon row. One short rise for the whole row, so no column can
+  settle at a lower opacity than the others. Transform and opacity only.
+  Reduced motion removes the animation and holds the row fully visible.
+*/
+@keyframes pureRowIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.pure-row.cg-rise {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pure-row.cg-rise.cg-in {
+    animation: pureRowIn 280ms var(--ease-cedar) both;
+    animation-delay: 80ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pure-row.cg-rise,
+  .pure-row.cg-rise.cg-in {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/*
   Production forecast. Rise 16px, a rule draw, and a line draw, each once.
   Reduced motion keeps opacity only, at 120ms.
 */
