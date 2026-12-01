@@ -19,19 +19,19 @@ const ITEMS: { label: string; Icon: LucideIcon }[] = [
 
 export function PureByDesign() {
   return (
-    <section aria-labelledby="pure-by-design" className="pure-bar bg-ink text-inverse">
+    <section aria-labelledby="pure-by-design" className="pure-bar bg-parchment text-primary">
       <div className="mx-auto flex max-w-content flex-col gap-8 px-page-margin-mobile py-8 md:px-page-margin md:py-12">
         <div className="mx-auto flex max-w-editorial flex-col items-center gap-3 text-center">
           <Rise>
             <h2
               id="pure-by-design"
-              className="font-display text-heading-m-m text-inverse md:text-heading-m"
+              className="font-display text-heading-m-m text-primary md:text-heading-m"
             >
               Pure by design.
             </h2>
           </Rise>
           <Rise delay={0.08}>
-            <p className="font-sans text-caption font-medium uppercase tracking-eyebrow text-inverse">
+            <p className="font-sans text-caption font-medium uppercase tracking-eyebrow text-secondary">
               Nothing added. Nothing removed.
             </p>
           </Rise>
@@ -41,10 +41,10 @@ export function PureByDesign() {
             {ITEMS.map((item) => (
               <li
                 key={item.label}
-                className="flex items-center gap-4 border-inverse/25 py-4 [&:not(:first-child)]:border-t md:flex-col md:items-center md:justify-start md:gap-4 md:px-2 md:py-0 md:[&:not(:first-child)]:border-l md:[&:not(:first-child)]:border-t-0 lg:px-4"
+                className="flex items-center gap-4 border-ink/50 py-4 [&:not(:first-child)]:border-t md:flex-col md:items-center md:justify-start md:gap-4 md:px-2 md:py-0 md:[&:not(:first-child)]:border-l md:[&:not(:first-child)]:border-t-0 lg:px-4"
               >
-                <item.Icon aria-hidden className="shrink-0" strokeWidth={1.5} size={24} />
-                <span className="font-sans text-caption-m font-medium uppercase tracking-eyebrow text-inverse md:w-full md:min-w-0 md:text-center md:text-balance lg:text-caption">
+                <item.Icon aria-hidden className="shrink-0 text-primary" strokeWidth={1.5} size={24} />
+                <span className="font-sans text-caption-m font-medium uppercase tracking-eyebrow text-secondary md:w-full md:min-w-0 md:text-center md:text-balance lg:text-caption">
                   {item.label}
                 </span>
               </li>
