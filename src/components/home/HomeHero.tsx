@@ -17,11 +17,15 @@ export function HomeHero() {
       <div className="absolute inset-0 h-full w-full">
         <HeroVideo
           src={home.hero.videoSrc}
-          className="h-full w-full object-cover"
+          poster={home.hero.poster}
+          posterWebp={home.hero.posterWebp}
+          posterAvif={home.hero.posterAvif}
+          className="h-full w-full object-cover object-[50%_50%]"
         />
       </div>
+      {/* Ink stays at least 75 percent so the type clears AA on the bright gold. */}
       <div
-        className="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/45 to-transparent"
+        className="absolute inset-0 bg-gradient-to-r from-ink/90 via-ink/85 to-ink/75"
         aria-hidden="true"
       />
       <div className="relative mx-auto flex w-full max-w-content flex-col justify-end px-page-margin-mobile pb-8 pt-4 md:px-page-margin md:pt-5 xl:pt-6">
