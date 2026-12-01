@@ -23,10 +23,17 @@ export function HomeHero() {
           className="h-full w-full object-cover object-[50%_50%]"
         />
       </div>
-      {/* Ink stays at least 75 percent so the type clears AA on the bright gold. */}
+      {/* Directional ink veil. On a phone it is strong behind the type and
+          clear toward the top. From md up the side veil fades out by 58
+          percent of the width, and a bottom veil holds the lines on ink
+          while the upper right of the clip stays clear. */}
       <div
-        className="absolute inset-0 bg-gradient-to-r from-ink/90 via-ink/85 to-ink/75"
         aria-hidden="true"
+        className="pointer-events-none absolute inset-0 max-md:bg-gradient-to-t max-md:from-ink/90 max-md:from-[0%] max-md:via-ink/85 max-md:via-[76%] max-md:to-transparent max-md:to-[92%] md:bg-gradient-to-r md:from-ink/85 md:from-[0%] md:via-ink/45 md:via-[30%] md:to-transparent md:to-[58%]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 hidden bg-gradient-to-t from-ink/80 from-[0%] via-ink/75 via-[64%] to-transparent to-[80%] md:block"
       />
       <div className="relative mx-auto flex w-full max-w-content flex-col justify-end px-page-margin-mobile pb-8 pt-4 md:px-page-margin md:pt-5 xl:pt-6">
         <div className="flex max-w-editorial flex-col gap-3 md:gap-4">
