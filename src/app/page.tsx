@@ -59,15 +59,15 @@ export default function HomePage() {
           (as="h2", align="center", tone="light") so the body copy can be a
           Rise div directly, matching how Task 11+15 already swapped a
           static <p> for a Rise div in the five-absences trailing line. */}
-      <section className="bg-parchment pt-16 pb-8 md:pt-40 md:pb-10 lg:pb-12">
+      <section className="border-t border-bone/30 bg-ink pt-16 pb-8 text-bone selection:bg-bone selection:text-ink md:pt-40 md:pb-10 lg:pb-12">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <div className="mx-auto flex flex-col items-center gap-4 text-center">
-            <h2 className="font-display text-heading-m-m md:text-heading-m text-primary">
+            <h2 className="font-display text-heading-m-m text-bone md:text-heading-m">
               <LineReveal text={home.position.headline} />
             </h2>
             <Rise
               delay={0.16}
-              className="max-w-editorial text-body-m-m md:text-body-l text-secondary"
+              className="max-w-editorial text-body-m-m text-bone/80 md:text-body-l"
             >
               {home.position.sub}
               <br />
