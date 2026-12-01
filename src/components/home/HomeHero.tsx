@@ -6,11 +6,10 @@ import { HeroVideo } from '@/components/home/HeroVideo';
 import { Rise } from '@/components/motion/Rise';
 import { LineReveal } from '@/components/motion/LineReveal';
 import { home } from '@/content/home';
-import { ANNOUNCEMENT } from '@/lib/site';
 
 // Below 768px the video frame is 28rem so the phone is not all picture.
 // From the md breakpoint up it is the locked 82vh frame. The headline stays
-// three lines, and the certificate line is a band on the bottom edge.
+// three lines.
 export function HomeHero() {
   return (
     <section className="relative flex min-h-[28rem] flex-col justify-end overflow-hidden bg-ink md:min-h-[82vh]">
@@ -59,9 +58,6 @@ export function HomeHero() {
           </Rise>
         </div>
       </div>
-      <p className="relative border-t border-hairline-inverse bg-ink px-page-margin-mobile py-2 text-center text-caption-m text-inverse/70 md:px-page-margin md:text-caption">
-        {ANNOUNCEMENT}
-      </p>
     </section>
   );
 }

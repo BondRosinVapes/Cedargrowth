@@ -6,6 +6,7 @@ import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { ButtonLink } from '@/components/atoms/ButtonLink';
 import { BatchTeaser } from '@/components/home/BatchTeaser';
 import { HomeHero } from '@/components/home/HomeHero';
+import { PureByDesign } from '@/components/home/PureByDesign';
 import { TwoInputsBand } from '@/components/home/TwoInputsBand';
 import { TeamSection } from '@/components/home/TeamSection';
 import { Rise } from '@/components/motion/Rise';
@@ -49,6 +50,7 @@ export default function HomePage() {
   return (
     <>
       <HomeHero />
+      <PureByDesign />
 
       {/* Block 2, position statement. SectionHeader wraps `sub` in a <p>, so
           Rise (which renders a div) cannot go through that prop without
