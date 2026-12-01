@@ -33,6 +33,36 @@ export const home = {
   fiveLines: {
     eyebrow: 'The five lines',
   },
+  // Copied verbatim from the cedargrowthco.com splash brand block.
+  // Product names are the three devices on that page. Do not add claims.
+  bond: {
+    eyebrow: 'Our first brand',
+    wordmark: 'BOND',
+    body: 'Solventless live rosin vapes, made by CedarGrowth in Buffalo. Ice, water, heat and pressure. No solvents. No distillate. Nothing added.',
+    note: 'Coming soon to licensed New York dispensaries. For adults 21+. We do not sell or ship cannabis to consumers.',
+    cta: 'Visit bondvapes.com',
+    href: 'https://bondvapes.com',
+    products: [
+      {
+        name: 'No.1 Dialed',
+        alt: 'Bond No.1 Dialed all-in-one device',
+        webp: '/bond/no1-device.webp',
+        avif: '/bond/no1-device.avif',
+      },
+      {
+        name: 'No.2 Unwind',
+        alt: 'Bond No.2 Unwind all-in-one device',
+        webp: '/bond/no2-device.webp',
+        avif: '/bond/no2-device.avif',
+      },
+      {
+        name: 'No.3 Peak',
+        alt: 'Bond No.3 Peak all-in-one device',
+        webp: '/bond/no3-device.webp',
+        avif: '/bond/no3-device.avif',
+      },
+    ],
+  },
   twoInputs: {
     eyebrow: 'Two inputs',
     headline: 'One method. Two materials.',
