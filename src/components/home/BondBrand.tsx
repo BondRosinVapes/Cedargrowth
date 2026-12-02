@@ -7,8 +7,8 @@ export function BondBrand() {
   const bond = home.bond;
 
   return (
-    <section aria-labelledby="bond-brand" className="overflow-x-clip bg-bone pt-8 pb-16 md:pt-10 md:pb-24 lg:pt-12 lg:pb-32">
-      <div className="mx-auto grid max-w-content items-start gap-12 px-page-margin-mobile md:px-page-margin lg:grid-cols-12 lg:gap-16">
+    <section aria-labelledby="bond-brand" className="overflow-x-clip bg-bone py-16 md:py-24 lg:py-32">
+      <div className="mx-auto grid max-w-content items-start gap-12 px-page-margin-mobile md:px-page-margin lg:grid-cols-12 lg:items-center lg:gap-16">
         <div className="flex flex-col items-start gap-6 lg:col-span-5">
           <Rise className="bond-rise">
             <p className="font-sans text-eyebrow-m font-medium uppercase text-secondary md:text-eyebrow">
