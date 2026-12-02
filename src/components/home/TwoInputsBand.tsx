@@ -4,18 +4,51 @@ import { Rise } from '@/components/motion/Rise';
 import { LineReveal } from '@/components/motion/LineReveal';
 import { InputPlateVideo } from '@/components/home/InputPlateVideo';
 import { home } from '@/content/home';
+import { METHOD_STEPS } from '@/lib/method';
 
-// Card 01 plays the sugar trim method video, cropped to the plate. The
-// 1.00s still is the poster. No fresh frozen, harvest, or freezing video
-// is in the repo or the public method set, so card 02 stays an ink field.
+// Four stages from the method page, in process order: input, cold water,
+// the press, then third-party verification. Titles and bodies are the
+// method step text. Verification has no footage, so that plate stays ink.
+// Collection and sieving has a clip, and freeze drying and cold cure are
+// stills, so they are not these four stages.
+const STAGES: {
+  step: (typeof METHOD_STEPS)[number];
+  media: { mp4: string; poster: string; posterAvif?: string } | null;
+}[] = [
+  {
+    step: METHOD_STEPS[0],
+    media: {
+      mp4: '/inputs/dried-sugar-trim.mp4',
+      poster: '/inputs/dried-sugar-trim.webp',
+      posterAvif: '/inputs/dried-sugar-trim.avif',
+    },
+  },
+  {
+    step: METHOD_STEPS[1],
+    media: {
+      mp4: '/inputs/cold-water.mp4',
+      poster: '/inputs/cold-water.webp',
+    },
+  },
+  {
+    step: METHOD_STEPS[4],
+    media: {
+      mp4: '/inputs/rosin-press.mp4',
+      poster: '/inputs/rosin-press.webp',
+    },
+  },
+  {
+    step: METHOD_STEPS[7],
+    media: null,
+  },
+];
 
-// Home Section A, the two inputs band. The header keeps the existing copy.
-// Under it, two tall plates follow the numbered-card pattern: a field, a
-// light numeral on its lower edge, then a serif title, a muted body, and
-// the mono specimen line. An ink scrim covers the lower part of the trim
-// video so the bone numeral stays legible. Square corners, no shadow. One
-// column below 768, two columns from there. The plates rise 100ms apart.
-// Reduced motion keeps the shared reveal off, and holds the trim poster.
+// Home Section A. The header keeps the existing eyebrow, heading, lede,
+// and link. Under it, four numbered plates: one column on a phone, two by
+// two from 768, four across from 1024. An ink scrim sits on each video so
+// the bone numeral stays legible. Square corners, no shadow. The plates
+// rise 100ms apart. Reduced motion keeps the shared reveal off and holds
+// each poster.
 
 export function TwoInputsBand() {
   return (
@@ -33,21 +66,21 @@ export function TwoInputsBand() {
             {home.twoInputs.cta}
           </ButtonLink>
         </div>
-        <ol className="grid list-none grid-cols-1 gap-10 md:grid-cols-2 md:gap-gutter">
-          {home.twoInputs.entries.map((entry, index) => {
+        <ol className="grid list-none grid-cols-1 gap-10 md:grid-cols-2 md:gap-gutter lg:grid-cols-4">
+          {STAGES.map((stage, index) => {
             const numeral = String(index + 1).padStart(2, '0');
             return (
-              <li key={entry.heading} className="min-w-0">
+              <li key={stage.step.title} className="min-w-0">
                 <Rise delay={index * 0.1} className="flex flex-col [--cg-dur:360ms]">
                   <div className="relative aspect-[3/4] overflow-hidden bg-ink">
-                    {index === 0 ? (
+                    {stage.media ? (
                       <InputPlateVideo
-                        mp4="/inputs/dried-sugar-trim.mp4"
-                        poster="/inputs/dried-sugar-trim.webp"
-                        posterAvif="/inputs/dried-sugar-trim.avif"
+                        mp4={stage.media.mp4}
+                        poster={stage.media.poster}
+                        posterAvif={stage.media.posterAvif}
                       />
                     ) : null}
-                    {index === 0 ? (
+                    {stage.media ? (
                       <div
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-ink/90 to-transparent"
@@ -55,19 +88,16 @@ export function TwoInputsBand() {
                     ) : null}
                     <span
                       aria-hidden="true"
-                      className="absolute bottom-4 left-5 z-10 font-display text-display-l text-bone md:bottom-6 md:left-6 md:text-display-xl"
+                      className="absolute bottom-4 left-4 z-10 font-display text-display-l text-bone md:bottom-5 md:left-5"
                     >
                       {numeral}
                     </span>
                   </div>
-                  <h3 className="mt-6 font-display text-heading-m-m text-primary md:text-heading-m">
-                    {entry.heading}
+                  <h3 className="mt-5 font-display text-heading-s-m text-primary md:text-heading-s">
+                    {stage.step.title}
                   </h3>
                   <p className="mt-3 text-body-m-m text-secondary md:text-body-m">
-                    {entry.body}
-                  </p>
-                  <p className="mt-3 font-mono text-specimen uppercase tracking-specimen text-tertiary">
-                    {entry.specimen}
+                    {stage.step.body}
                   </p>
                 </Rise>
               </li>
