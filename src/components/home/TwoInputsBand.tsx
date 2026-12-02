@@ -1,26 +1,21 @@
-import Image from 'next/image';
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { ButtonLink } from '@/components/atoms/ButtonLink';
 import { Rise } from '@/components/motion/Rise';
 import { LineReveal } from '@/components/motion/LineReveal';
+import { InputPlateVideo } from '@/components/home/InputPlateVideo';
 import { home } from '@/content/home';
 
-// Still from the sugar trim method video at 1.00s, cropped to the plate.
-// The fresh frozen card has no still, so it stays an ink field.
-const DRIED_TRIM = {
-  avif: '/inputs/dried-sugar-trim.avif',
-  webp: '/inputs/dried-sugar-trim.webp',
-  alt: 'Dried and cured sugar trim',
-};
+// Card 01 plays the sugar trim method video, cropped to the plate. The
+// 1.00s still is the poster. No fresh frozen, harvest, or freezing video
+// is in the repo or the public method set, so card 02 stays an ink field.
 
 // Home Section A, the two inputs band. The header keeps the existing copy.
 // Under it, two tall plates follow the numbered-card pattern: a field, a
 // light numeral on its lower edge, then a serif title, a muted body, and
-// the mono specimen line. Card 01 carries the trim still. An ink scrim
-// covers the lower part of that photo so the bone numeral stays legible.
-// Card 02 stays a plain ink surface. Square corners, no shadow. One column
-// below 768, two columns from there. The plates rise 100ms apart. Reduced
-// motion keeps the shared reveal off.
+// the mono specimen line. An ink scrim covers the lower part of the trim
+// video so the bone numeral stays legible. Square corners, no shadow. One
+// column below 768, two columns from there. The plates rise 100ms apart.
+// Reduced motion keeps the shared reveal off, and holds the trim poster.
 
 export function TwoInputsBand() {
   return (
@@ -46,16 +41,11 @@ export function TwoInputsBand() {
                 <Rise delay={index * 0.1} className="flex flex-col [--cg-dur:360ms]">
                   <div className="relative aspect-[3/4] overflow-hidden bg-ink">
                     {index === 0 ? (
-                      <picture className="absolute inset-0">
-                        <source srcSet={DRIED_TRIM.avif} type="image/avif" />
-                        <Image
-                          src={DRIED_TRIM.webp}
-                          alt={DRIED_TRIM.alt}
-                          fill
-                          sizes="(min-width: 768px) calc((min(100vw, 1280px) - 8rem - 1.5rem) / 2), calc(100vw - 2.5rem)"
-                          className="object-cover"
-                        />
-                      </picture>
+                      <InputPlateVideo
+                        mp4="/inputs/dried-sugar-trim.mp4"
+                        poster="/inputs/dried-sugar-trim.webp"
+                        posterAvif="/inputs/dried-sugar-trim.avif"
+                      />
                     ) : null}
                     {index === 0 ? (
                       <div
