@@ -27,8 +27,9 @@ export const home = {
   },
   position: {
     headline: 'We are a wellness company that produces solventless premium cannabis extracts',
-    sub: 'Every formulation begins with an intended state, not a strain name.',
-    subDetail: 'Five lines, eight products, one extraction standard.',
+    sub: 'Every formulation begins with intention.',
+    subDetail:
+      'Three numbers. Not thirty. Each number is a moment in the day, pressed the same way: solventless live rosin from fresh-frozen cannabis, in a rechargeable all-in-one. All three are coming soon to licensed New York dispensaries.',
   },
   fiveLines: {
     eyebrow: 'The five lines',
