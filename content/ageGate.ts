@@ -8,16 +8,13 @@
 export const ageGate = {
   eyebrow: 'Age verification',
   headline: 'Confirm you are 21 or older.',
-  body: 'CedarGrowth formulates cannabis products for adults 21 and over. Enter your month and year of birth to continue.',
-  monthLabel: 'Month of birth',
-  yearLabel: 'Year of birth',
+  body: 'CedarGrowth formulates cannabis products for adults 21 and over.',
+  confirmLabel: 'I am 21 years of age or older.',
   submitCta: 'Enter the site',
-  errorInvalid: 'Enter a valid month and year of birth.',
-  errorUnderage: 'You must be 21 or older to enter this site.',
   // States the retention in the UI copy, matching the code comment in
   // AgeGate.tsx: the confirmation lives in per-tab sessionStorage, so it is
   // cleared as soon as the tab or browser is closed and a return visit
-  // re-prompts.
+  // re-prompts. The storage behavior did not change with the checkbox.
   retentionNote:
     'Your confirmation is remembered only for this visit and is cleared when you close this tab or your browser.',
   legalCta: 'Legal',
