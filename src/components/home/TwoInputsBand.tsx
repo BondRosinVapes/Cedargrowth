@@ -4,51 +4,57 @@ import { Rise } from '@/components/motion/Rise';
 import { LineReveal } from '@/components/motion/LineReveal';
 import { InputPlateVideo } from '@/components/home/InputPlateVideo';
 import { home } from '@/content/home';
-import { METHOD_STEPS } from '@/lib/method';
 
-// Four stages from the method page, in process order: input, cold water,
-// the press, then third-party verification. Titles and bodies are the
-// method step text. Verification has no footage, so that plate stays ink.
-// Collection and sieving has a clip, and freeze drying and cold cure are
-// stills, so they are not these four stages.
+// Titles name the four plates. Bodies use only sentences already in the
+// method page, the home inputs copy, or the FAQ. Every plate needs the ink
+// scrim: bone type fails on the bright lower edge of each loop.
 const STAGES: {
-  step: (typeof METHOD_STEPS)[number];
-  media: { mp4: string; poster: string; posterAvif?: string } | null;
+  title: string;
+  body: string;
+  media: { mp4: string; webm: string; poster: string };
 }[] = [
   {
-    step: METHOD_STEPS[0],
+    title: 'Fresh frozen',
+    body: 'Whole plant taken to freezing within hours. Fresh frozen keeps the aromatics that drying takes away.',
     media: {
-      mp4: '/inputs/dried-sugar-trim.mp4',
-      poster: '/inputs/dried-sugar-trim.webp',
-      posterAvif: '/inputs/dried-sugar-trim.avif',
+      mp4: '/inputs/stage-01-fresh-frozen.mp4',
+      webm: '/inputs/stage-01-fresh-frozen.webm',
+      poster: '/inputs/stage-01-fresh-frozen.webp',
     },
   },
   {
-    step: METHOD_STEPS[1],
+    title: 'Ice water',
+    body: 'The trim is agitated in ice water. Cold keeps the resin heads intact and brittle so they separate cleanly.',
     media: {
-      mp4: '/inputs/cold-water.mp4',
-      poster: '/inputs/cold-water.webp',
+      mp4: '/inputs/stage-02-ice-water.mp4',
+      webm: '/inputs/stage-02-ice-water.webm',
+      poster: '/inputs/stage-02-ice-water.webp',
     },
   },
   {
-    step: METHOD_STEPS[4],
+    title: 'The press',
+    body: 'The dried hash is pressed between heated plates, held to a stated temperature and pressure window.',
     media: {
-      mp4: '/inputs/rosin-press.mp4',
-      poster: '/inputs/rosin-press.webp',
+      mp4: '/inputs/stage-03-press.mp4',
+      webm: '/inputs/stage-03-press.webm',
+      poster: '/inputs/stage-03-press.webp',
     },
   },
   {
-    step: METHOD_STEPS[7],
-    media: null,
+    title: 'Tested',
+    body: 'Every batch is sent to an independent laboratory. Nothing ships before its Certificate of Analysis is complete.',
+    media: {
+      mp4: '/inputs/stage-04-tested.mp4',
+      webm: '/inputs/stage-04-tested.webm',
+      poster: '/inputs/stage-04-tested.webp',
+    },
   },
 ];
 
-// Home Section A. The header keeps the existing eyebrow, heading, lede,
-// and link. Under it, four numbered plates: one column on a phone, two by
-// two from 768, four across from 1024. An ink scrim sits on each video so
-// the bone numeral stays legible. Square corners, no shadow. The plates
-// rise 100ms apart. Reduced motion keeps the shared reveal off and holds
-// each poster.
+// Home Section A. The eyebrow, heading, lede, and link stay as they are.
+// Under them, four numbered plates: one column on a phone, two by two from
+// 768, four across from 1024. Square corners, no shadow. The plates rise
+// 100ms apart. Reduced motion keeps the shared reveal off and holds each poster.
 
 export function TwoInputsBand() {
   return (
@@ -70,22 +76,18 @@ export function TwoInputsBand() {
           {STAGES.map((stage, index) => {
             const numeral = String(index + 1).padStart(2, '0');
             return (
-              <li key={stage.step.title} className="min-w-0">
+              <li key={stage.title} className="min-w-0">
                 <Rise delay={index * 0.1} className="flex flex-col [--cg-dur:360ms]">
                   <div className="relative aspect-[3/4] overflow-hidden bg-ink">
-                    {stage.media ? (
-                      <InputPlateVideo
-                        mp4={stage.media.mp4}
-                        poster={stage.media.poster}
-                        posterAvif={stage.media.posterAvif}
-                      />
-                    ) : null}
-                    {stage.media ? (
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-ink/90 to-transparent"
-                      />
-                    ) : null}
+                    <InputPlateVideo
+                      mp4={stage.media.mp4}
+                      webm={stage.media.webm}
+                      poster={stage.media.poster}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-ink/90 to-transparent"
+                    />
                     <span
                       aria-hidden="true"
                       className="absolute bottom-4 left-4 z-10 font-display text-display-l text-bone md:bottom-5 md:left-5"
@@ -94,10 +96,10 @@ export function TwoInputsBand() {
                     </span>
                   </div>
                   <h3 className="mt-5 font-display text-heading-s-m text-primary md:text-heading-s">
-                    {stage.step.title}
+                    {stage.title}
                   </h3>
                   <p className="mt-3 text-body-m-m text-secondary md:text-body-m">
-                    {stage.step.body}
+                    {stage.body}
                   </p>
                 </Rise>
               </li>
