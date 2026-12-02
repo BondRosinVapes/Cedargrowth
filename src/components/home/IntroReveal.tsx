@@ -70,7 +70,7 @@ export function IntroReveal({
             style={{ '--intro-delay': '100ms' } as CSSProperties}
             className="intro-reveal max-w-editorial text-body-m-m text-bone/80 md:text-body-l lg:max-w-[80ch]"
           >
-            <span className="text-heading-s-m md:text-heading-s">{sub}</span>
+            <span className="text-data-m md:text-data">{sub}</span>
             <br />
             {detail}
           </p>
