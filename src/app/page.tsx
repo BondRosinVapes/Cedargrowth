@@ -72,7 +72,7 @@ export default function HomePage() {
 
       {/* Block 4, the five absences centerpiece. The 4 interior verticals
           between the 5 cells draw simultaneously (RuleDraw, 720ms), then the
-          five counters count down from their ceiling to 00 staggered 80ms
+          five counters count down from their ceiling to 0 staggered 80ms
           apart, each label rises 240ms after its own counter starts, and the
           trailing line rises in 400ms after the last counter settles. */}
       <section className="bg-ink py-16 md:py-24">
@@ -82,13 +82,14 @@ export default function HomePage() {
               {ABSENCES.map((item, index) => (
                 <li
                   key={item.label}
-                  className="flex flex-col gap-3 border-b border-hairline-inverse py-8 md:border-b-0 md:pl-6"
+                  className="flex flex-col items-center justify-center gap-3 border-b border-hairline-inverse py-8 text-center md:border-b-0 md:px-6"
                 >
                   <Counter
                     mode="countDown"
                     from={item.ceiling}
                     to={0}
-                    pad={2}
+                    pad={1}
+                    ariaHidden
                     delay={MOTION.duration.slow + index * MOTION.stagger}
                     className="font-mono text-data text-inverse/50"
                   />

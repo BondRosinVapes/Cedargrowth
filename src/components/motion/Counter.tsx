@@ -7,8 +7,8 @@ import { MOTION } from '@/lib/motion';
 // if it never reveals it shows the correct resting value, never a stranded
 // ceiling. When revealed it counts from `from` to `to` with an ease-out that
 // settles slower in the final third. Tabular numerals at fixed width, zero CLS.
-export function Counter({ to, from, mode, pad = 2, delay = 0, className }:
-  { to: number; from?: number; mode: 'countUp' | 'countDown'; pad?: number; delay?: number; className?: string }) {
+export function Counter({ to, from, mode, pad = 2, delay = 0, className, ariaHidden = false }:
+  { to: number; from?: number; mode: 'countUp' | 'countDown'; pad?: number; delay?: number; className?: string; ariaHidden?: boolean }) {
   const start = from ?? (mode === 'countDown' ? Math.max(to, 12) : 0);
   const { ref, revealed } = useReveal<HTMLSpanElement>();
   const [val, setVal] = useState(to);
@@ -34,7 +34,7 @@ export function Counter({ to, from, mode, pad = 2, delay = 0, className }:
     return () => cancelAnimationFrame(raf.current);
   }, [revealed, to, start, delay]);
   return (
-    <span ref={ref} className={className} style={{ fontVariantNumeric: 'tabular-nums' }}>
+    <span ref={ref} aria-hidden={ariaHidden || undefined} className={className} style={{ fontVariantNumeric: 'tabular-nums' }}>
       {String(val).padStart(pad, '0')}
     </span>
   );
