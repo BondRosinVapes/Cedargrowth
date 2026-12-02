@@ -57,10 +57,10 @@ export function IntroReveal({
       className="bg-ink py-16 text-bone selection:bg-bone selection:text-ink md:py-20 lg:py-24 xl:py-28"
     >
       <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
-        <div className="mx-auto flex max-w-editorial flex-col items-center gap-4 text-center">
+        <div className="mx-auto flex w-full max-w-editorial flex-col items-center gap-4 text-center lg:max-w-none">
           <h2
             data-state={state}
-            className="intro-reveal font-display text-heading-m-m text-bone md:text-heading-m"
+            className="intro-reveal w-full font-display text-heading-m-m text-bone md:text-heading-m lg:text-pretty xl:text-balance xl:text-display-l"
           >
             {headline}
           </h2>
@@ -68,7 +68,7 @@ export function IntroReveal({
             data-state={state}
             onAnimationEnd={settle}
             style={{ '--intro-delay': '100ms' } as CSSProperties}
-            className="intro-reveal max-w-editorial text-body-m-m text-bone/80 md:text-body-l"
+            className="intro-reveal max-w-editorial text-body-m-m text-bone/80 md:text-body-l lg:max-w-[80ch]"
           >
             {sub}
             <br />
