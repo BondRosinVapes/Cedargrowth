@@ -218,6 +218,35 @@
 }
 
 /*
+  Intro band reveal. Visible with no data-state, so the first paint and a
+  no-JS visit stay readable. wait hides the lines only after hydration, and
+  only while the band is fully off screen. play is a 16px rise. Reduced
+  motion forces the lines to stay visible.
+*/
+@keyframes introRise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.intro-reveal[data-state="wait"] {
+  opacity: 0;
+  transform: translateY(16px);
+}
+.intro-reveal[data-state="play"] {
+  animation: introRise 600ms var(--ease-cedar) both;
+  animation-delay: var(--intro-delay, 0ms);
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-reveal,
+  .intro-reveal[data-state="wait"],
+  .intro-reveal[data-state="play"] {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/*
   Production forecast. Rise 16px, a rule draw, and a line draw, each once.
   Reduced motion keeps opacity only, at 120ms.
 */

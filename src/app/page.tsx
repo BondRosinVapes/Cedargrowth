@@ -5,12 +5,12 @@ import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { ButtonLink } from '@/components/atoms/ButtonLink';
 import { BatchTeaser } from '@/components/home/BatchTeaser';
 import { HomeHero } from '@/components/home/HomeHero';
+import { IntroReveal } from '@/components/home/IntroReveal';
 import { PureByDesign } from '@/components/home/PureByDesign';
 import { BondBrand } from '@/components/home/BondBrand';
 import { TwoInputsBand } from '@/components/home/TwoInputsBand';
 import { TeamSection } from '@/components/home/TeamSection';
 import { Rise } from '@/components/motion/Rise';
-import { LineReveal } from '@/components/motion/LineReveal';
 import { RuleDraw } from '@/components/motion/RuleDraw';
 import { Counter } from '@/components/motion/Counter';
 import { FrameWipe } from '@/components/motion/FrameWipe';
@@ -59,23 +59,11 @@ export default function HomePage() {
           (as="h2", align="center", tone="light") so the body copy can be a
           Rise div directly, matching how Task 11+15 already swapped a
           static <p> for a Rise div in the five-absences trailing line. */}
-      <section className="bg-ink pt-16 pb-8 text-bone selection:bg-bone selection:text-ink md:pt-40 md:pb-10 lg:pb-12">
-        <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
-          <div className="mx-auto flex flex-col items-center gap-4 text-center">
-            <h2 className="font-display text-heading-m-m text-bone md:text-heading-m">
-              <LineReveal text={home.position.headline} />
-            </h2>
-            <Rise
-              delay={0.16}
-              className="max-w-editorial text-body-m-m text-bone/80 md:text-body-l"
-            >
-              {home.position.sub}
-              <br />
-              {home.position.subDetail}
-            </Rise>
-          </div>
-        </div>
-      </section>
+      <IntroReveal
+        headline={home.position.headline}
+        sub={home.position.sub}
+        detail={home.position.subDetail}
+      />
 
       <BondBrand />
 
