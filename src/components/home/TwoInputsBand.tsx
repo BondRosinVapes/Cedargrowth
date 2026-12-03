@@ -61,7 +61,7 @@ const STAGES: {
 
 export function TwoInputsBand() {
   return (
-    <section className="bg-ink py-16 md:py-24">
+    <section className="bg-ink pt-16 pb-8 md:pt-24 md:pb-12">
       <div className="mx-auto flex max-w-content flex-col gap-12 px-page-margin-mobile md:gap-16 md:px-page-margin">
         <div className="flex flex-col items-start gap-8 md:gap-10">
           <div className="flex flex-col items-start gap-3">
@@ -82,9 +82,9 @@ export function TwoInputsBand() {
           </p>
         </div>
         <div className="w-full">
-          <p className="font-mono text-eyebrow-m font-medium uppercase text-bone md:text-eyebrow">
+          <h2 className="font-display text-[clamp(30px,4vw,56px)] font-normal leading-[1.05] tracking-[0.02em] text-bone">
             The Process
-          </p>
+          </h2>
           <ProcessLine />
           <ol className="grid list-none grid-cols-1 gap-10 md:grid-cols-2 md:gap-gutter lg:grid-cols-4">
           {STAGES.map((stage, index) => {

@@ -57,8 +57,7 @@ export default function HomePage() {
           nesting a div inside a p (invalid HTML, hydration mismatch). This
           block is inlined with SectionHeader's own default classes
           (as="h2", align="center", tone="light") so the body copy can be a
-          Rise div directly, matching how Task 11+15 already swapped a
-          static <p> for a Rise div in the five-absences trailing line. */}
+          Rise div directly. */}
       <IntroReveal
         headline={home.position.headline}
         sub={home.position.sub}
@@ -73,9 +72,8 @@ export default function HomePage() {
       {/* Block 4, the five absences centerpiece. The 4 interior verticals
           between the 5 cells draw simultaneously (RuleDraw, 720ms), then the
           five counters count down from their ceiling to 0 staggered 80ms
-          apart, each label rises 240ms after its own counter starts, and the
-          trailing line rises in 400ms after the last counter settles. */}
-      <section className="bg-ink py-16 md:py-24">
+          apart, and each label rises 240ms after its own counter starts. */}
+      <section className="bg-ink pb-16 md:pb-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <div className="relative">
             <ul className="grid grid-cols-1 border-t border-hairline-inverse sm:grid-cols-3 md:grid-cols-5">
@@ -125,17 +123,6 @@ export default function HomePage() {
               ))}
             </div>
           </div>
-          <Rise
-            delay={
-              MOTION.duration.slow +
-              4 * MOTION.stagger +
-              MOTION.duration.settle +
-              0.4
-            }
-            className="mt-8 max-w-editorial text-body-m-m md:text-body-m text-inverse/70"
-          >
-            {home.absences.trailing}
-          </Rise>
         </div>
       </section>
 
