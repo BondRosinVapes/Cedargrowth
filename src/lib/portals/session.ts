@@ -1,0 +1,48 @@
+// Server-side session resolution for the portals. Reads the same two doors as
+// the CRM desk (KELVIN owner cookie, Supabase sales cookie) and hands a
+// verified identity to the pure resolver. No writes, no new cookies, no
+// database writes. Node runtime only (uses cookies()).
+
+import { currentAdmin } from '@/lib/kelvinSession';
+import { resolveSalesAccess } from '@/lib/crm/salesSession';
+import { mergeAccess, resolvePortalAccess, NO_ACCESS, type PortalAccess } from './access';
+import type { RepIdentity } from './ownership';
+
+export type PortalSession = {
+  access: PortalAccess;
+  identity: RepIdentity;
+  // true when there is a signed-in person at all, even with no portal.
+  signedIn: boolean;
+};
+
+export async function resolvePortalSession(): Promise<PortalSession> {
+  const kelvinEmail = await currentAdmin();
+  const sales = await resolveSalesAccess();
+
+  let access: PortalAccess = NO_ACCESS;
+  if (kelvinEmail) {
+    // The KELVIN session is only issued after the access code check, so its
+    // address counts as confirmed. It still has to be on the admin allowlist.
+    access = mergeAccess(
+      access,
+      resolvePortalAccess({ email: kelvinEmail, emailConfirmed: true, userId: null, memberships: [] }),
+    );
+  }
+  if (sales.userId) {
+    access = mergeAccess(
+      access,
+      resolvePortalAccess({
+        email: sales.email,
+        emailConfirmed: sales.emailConfirmed,
+        userId: sales.userId,
+        memberships: sales.memberships.map((row) => ({ brand: row.brand, deskRole: row.deskRole, revokedAt: row.revokedAt })),
+      }),
+    );
+  }
+  const email = kelvinEmail ?? sales.email;
+  return {
+    access,
+    identity: { email: email ?? null, userId: sales.userId },
+    signedIn: !!kelvinEmail || !!sales.userId,
+  };
+}

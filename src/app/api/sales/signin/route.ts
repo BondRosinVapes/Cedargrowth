@@ -10,6 +10,8 @@ import {
   safeSalesReturnPath,
   signinRateAllowed,
 } from '@/lib/crm/engine';
+import { isPortalsEnabled } from '@/lib/flags';
+import { builtPortals, postSignInPath, resolvePortalAccess, type PortalAccess } from '@/lib/portals/access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -85,9 +87,6 @@ export async function POST(request: Request) {
     .select('brand, desk_role, revoked_at')
     .eq('auth_user_id', data.user.id)
     .is('revoked_at', null);
-  if (readError && isMissingSchema(readError)) {
-    return NextResponse.json({ error: 'Sales access is not provisioned.' }, { status: 403, headers: { 'cache-control': 'private, no-store' } });
-  }
   const brands = activeSalesBrands(
     data.user.id,
     (rows ?? []).map((row) => ({
@@ -97,11 +96,35 @@ export async function POST(request: Request) {
       revokedAt: row.revoked_at ? String(row.revoked_at) : null,
     })),
   );
-  if (readError || brands.length === 0) {
-    return NextResponse.json({ error: 'Sales access is not provisioned.' }, { status: 403, headers: { 'cache-control': 'private, no-store' } });
+  // Portals (flag OFF by default). An allowlisted admin has no CRM membership,
+  // so with the flag on they may sign in without one and land on /sales. Only
+  // built portals count: someone who holds only Purchasing (not built yet) is
+  // refused like before.
+  // Flag off: portalAccess is null and the original rules below are unchanged.
+  const portalAccess: PortalAccess | null = isPortalsEnabled()
+    ? resolvePortalAccess({
+        email: data.user.email ?? null,
+        emailConfirmed: !!data.user.email_confirmed_at,
+        userId: data.user.id,
+        memberships: (rows ?? []).map((row) => ({
+          brand: String(row.brand ?? ''),
+          deskRole: String(row.desk_role ?? ''),
+          revokedAt: row.revoked_at ? String(row.revoked_at) : null,
+        })),
+      })
+    : null;
+  const portalAllowed = !!portalAccess && builtPortals(portalAccess).length > 0;
+  if (!portalAllowed) {
+    if (readError && isMissingSchema(readError)) {
+      return NextResponse.json({ error: 'Sales access is not provisioned.' }, { status: 403, headers: { 'cache-control': 'private, no-store' } });
+    }
+    if (readError || brands.length === 0) {
+      return NextResponse.json({ error: 'Sales access is not provisioned.' }, { status: 403, headers: { 'cache-control': 'private, no-store' } });
+    }
   }
 
-  const next = safeSalesReturnPath(body.next);
+  const requestedNext = safeSalesReturnPath(body.next);
+  const next = portalAccess ? postSignInPath(portalAccess, requestedNext, safeSalesReturnPath(undefined)) : requestedNext;
   const res = NextResponse.json({ ok: true, next });
   const secure = process.env.NODE_ENV === 'production';
   res.cookies.set(SALES_AT_COOKIE, data.session.access_token, {

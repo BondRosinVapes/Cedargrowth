@@ -13,6 +13,8 @@ export type SalesAccess = {
   userId: string | null;
   email: string | null;
   memberships: MembershipRow[];
+  // Additive for the portals: whether Supabase has confirmed this address.
+  emailConfirmed: boolean;
   store: 'unauthenticated' | 'absent' | 'ok';
 };
 
@@ -24,7 +26,7 @@ export type DeskAccess = {
 };
 
 function empty(store: SalesAccess['store']): SalesAccess {
-  return { userId: null, email: null, memberships: [], store };
+  return { userId: null, email: null, memberships: [], emailConfirmed: false, store };
 }
 
 export async function resolveSalesAccess(): Promise<SalesAccess> {
@@ -48,16 +50,17 @@ export async function resolveSalesAccess(): Promise<SalesAccess> {
   const userId = data.user?.id ?? null;
   if (error || !userId) return empty('unauthenticated');
   const email = typeof data.user?.email === 'string' ? data.user.email : null;
+  const emailConfirmed = !!data.user?.email_confirmed_at;
 
   const svc = getSupabaseServerClient();
-  if (!svc) return { userId, email, memberships: [], store: 'absent' };
+  if (!svc) return { userId, email, memberships: [], emailConfirmed, store: 'absent' };
   const { data: rows, error: readError } = await svc
     .from('crm_sales_memberships')
     .select('brand, desk_role, revoked_at')
     .eq('auth_user_id', userId)
     .is('revoked_at', null);
   if (readError || !rows) {
-    return { userId, email, memberships: [], store: 'absent' };
+    return { userId, email, memberships: [], emailConfirmed, store: 'absent' };
   }
   const memberships: MembershipRow[] = rows.map((row) => ({
     authUserId: userId,
@@ -65,7 +68,7 @@ export async function resolveSalesAccess(): Promise<SalesAccess> {
     deskRole: String(row.desk_role ?? ''),
     revokedAt: row.revoked_at ? String(row.revoked_at) : null,
   }));
-  return { userId, email, memberships, store: 'ok' };
+  return { userId, email, memberships, emailConfirmed, store: 'ok' };
 }
 
 export async function resolveDeskAccess(): Promise<DeskAccess> {
