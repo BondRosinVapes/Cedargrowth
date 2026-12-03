@@ -61,7 +61,7 @@ const STAGES: {
 
 export function TwoInputsBand() {
   return (
-    <section className="bg-ink py-16 md:py-24">
+    <section className="bg-ink pt-16 pb-8 md:pt-24 md:pb-12">
       <div className="mx-auto flex max-w-content flex-col gap-12 px-page-margin-mobile md:gap-16 md:px-page-margin">
         <div className="flex flex-col items-start gap-8 md:gap-10">
           <div className="flex flex-col items-start gap-3">
