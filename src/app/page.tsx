@@ -73,7 +73,7 @@ export default function HomePage() {
           between the 5 cells draw simultaneously (RuleDraw, 720ms), then the
           five counters count down from their ceiling to 0 staggered 80ms
           apart, and each label rises 240ms after its own counter starts. */}
-      <section className="bg-ink pt-8 pb-16 md:pt-12 md:pb-24">
+      <section className="bg-ink pb-16 md:pb-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <div className="relative">
             <ul className="grid grid-cols-1 border-t border-hairline-inverse sm:grid-cols-3 md:grid-cols-5">
