@@ -42,7 +42,7 @@ const STAGES: {
     },
   },
   {
-    title: 'Tested',
+    title: 'Perfected',
     body: 'Every batch is sent to an independent laboratory. Nothing ships before its Certificate of Analysis is complete.',
     media: {
       mp4: '/inputs/stage-04-tested.mp4',
