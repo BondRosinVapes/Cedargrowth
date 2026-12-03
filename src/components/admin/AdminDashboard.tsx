@@ -1,0 +1,228 @@
+'use client';
+
+// Admin bento dashboard (Dashboard and Employees tabs). Every number comes from
+// /api/sales/overview, which counts rows already in the CRM. A panel whose
+// source cannot be read says so; nothing is filled in.
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { AdminSales } from '@/components/sales/AdminSales';
+import type { Employee } from '@/lib/admin/employees';
+import type { Overview, Section } from '@/lib/admin/overview';
+
+const btn = 'min-h-[44px] border px-3 py-2 font-mono text-specimen uppercase';
+const card = 'flex flex-col gap-3 border border-hairline bg-clinical p-4';
+const h2 = 'font-mono text-specimen uppercase tracking-specimen text-tertiary';
+const big = 'font-display text-heading-m-m md:text-heading-m text-primary';
+const row = 'flex items-baseline justify-between gap-3 border-t border-hairline pt-1 text-caption';
+
+type Tab = 'dashboard' | 'employees';
+
+function money(cents: number): string {
+  return `$${Math.round(cents / 100).toLocaleString('en-US')}`;
+}
+
+function Panel<T>({ title, section, className = '', children }: { title: string; section: Section<T> | undefined; className?: string; children: (value: T) => React.ReactNode }) {
+  return (
+    <section className={`${card} ${className}`}>
+      <h2 className={h2}>{title}</h2>
+      {!section ? <p className="text-body-s text-secondary">Loading.</p> : section.available ? children(section.value) : <p className="text-body-s text-secondary">{section.reason}</p>}
+    </section>
+  );
+}
+
+function Empty({ text }: { text: string }) {
+  return <p className="text-caption text-secondary">{text}</p>;
+}
+
+export function AdminDashboard({ purchasingBuilt }: { purchasingBuilt: boolean }) {
+  const [tab, setTab] = useState<Tab>('dashboard');
+  return (
+    <div className="flex flex-col gap-6">
+      <nav aria-label="Admin views" className="flex flex-wrap gap-2">
+        {(['dashboard', 'employees'] as const).map((item) => (
+          <button key={item} type="button" aria-pressed={tab === item} onClick={() => setTab(item)} className={`${btn} ${tab === item ? 'border-ink bg-ink text-inverse' : 'border-hairline text-primary'}`}>
+            {item === 'dashboard' ? 'Dashboard' : 'Employees'}
+          </button>
+        ))}
+      </nav>
+      {tab === 'dashboard' ? <Dashboard purchasingBuilt={purchasingBuilt} /> : <Employees />}
+    </div>
+  );
+}
+
+function Dashboard({ purchasingBuilt }: { purchasingBuilt: boolean }) {
+  const [data, setData] = useState<{ ok: boolean; reason?: string; overview?: Overview } | null>(null);
+  useEffect(() => {
+    void fetch('/api/sales/overview', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then(setData)
+      .catch(() => setData({ ok: false, reason: 'The dashboard could not be read.' }));
+  }, []);
+  const o = data?.overview;
+  if (data && !data.ok) return <p className="border border-hairline bg-clinical p-4 text-body-m text-primary">{data.reason ?? 'The dashboard could not be read.'}</p>;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Panel title="Current accounts" section={o?.accounts}>
+          {(v) => (
+            <>
+              <p className={big}>{v.byStatus.active ?? 0}</p>
+              <p className="text-caption text-secondary">active of {v.total} CedarGrowth accounts</p>
+              {v.byStage.length === 0 ? <Empty text="No account stages recorded yet." /> : v.byStage.map((s) => <p key={s.stage} className={row}><span>{s.label}</span><span>{s.count}</span></p>)}
+              {v.noStage > 0 ? <p className={row}><span>No stage yet</span><span>{v.noStage}</span></p> : null}
+            </>
+          )}
+        </Panel>
+
+        <Panel title="Prospects" section={o?.prospects}>
+          {(v) => (
+            <>
+              <p className={big}>{v.total}</p>
+              <p className="text-caption text-secondary">prospects{v.total > 0 ? `, ${v.neverTouched} not contacted yet` : ''}</p>
+              {v.byWave.map((w) => <p key={w.wave} className={row}><span>{w.wave}</span><span>{w.count}</span></p>)}
+              {v.byPriority.map((p) => <p key={p.priority} className={row}><span>Priority {p.priority}</span><span>{p.count}</span></p>)}
+              {v.total === 0 ? <Empty text="No prospects in the CRM yet." /> : null}
+            </>
+          )}
+        </Panel>
+
+        <Panel title="Sales reporting" section={o?.sales} className="md:col-span-2">
+          {(v) => (
+            <>
+              <div className="flex flex-wrap gap-6">
+                <div><p className={big}>{v.activityLast7}</p><p className="text-caption text-secondary">activities, last 7 days</p></div>
+                <div><p className={big}>{v.activityLast30}</p><p className="text-caption text-secondary">activities, last 30 days{v.activityTruncated ? ' (export capped)' : ''}</p></div>
+                <div><p className={big}>{v.wonLast30}</p><p className="text-caption text-secondary">deals won, last 30 days</p></div>
+              </div>
+              <p className="text-caption text-tertiary">Deals by stage. Amounts are forecasts entered on deals, not invoiced revenue; Nabis invoices.</p>
+              {v.deals.every((d) => d.count === 0) ? <Empty text="No deals recorded yet." /> : v.deals.filter((d) => d.count > 0).map((d) => (
+                <p key={d.stage} className={row}><span>{d.label}</span><span>{d.count}{d.forecastCents > 0 ? ` · ${money(d.forecastCents)} forecast` : ''}</span></p>
+              ))}
+            </>
+          )}
+        </Panel>
+
+        <Panel title="Target sales" section={o?.targets} className="md:col-span-2 lg:col-span-3">
+          {(v) => (
+            <>
+              <p className="text-caption text-secondary">{v.note}</p>
+              {v.reps.length === 0 ? <Empty text="No reps have accounts yet." /> : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-caption">
+                    <thead className="font-mono uppercase text-tertiary"><tr><th className="p-2">Rep</th><th className="p-2">Accounts</th><th className="p-2">Active</th><th className="p-2">Prospects</th><th className="p-2">Open tasks</th><th className="p-2">Last touch</th><th className="p-2">Target</th></tr></thead>
+                    <tbody>
+                      {v.reps.map((r) => (
+                        <tr key={r.rep} className="border-t border-hairline">
+                          <td className="p-2 text-primary">{r.rep}</td><td className="p-2">{r.accounts}</td><td className="p-2">{r.active}</td><td className="p-2">{r.prospects}</td><td className="p-2">{r.openTasks}</td>
+                          <td className="p-2">{r.lastTouchAt ? r.lastTouchAt.slice(0, 10) : '–'}</td><td className="p-2 text-tertiary">Not set</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+        </Panel>
+
+        <Panel title="Tasks" section={o?.tasks}>
+          {(v) => (
+            <>
+              <p className={big}>{v.open}</p>
+              <p className="text-caption text-secondary">open tasks</p>
+              <p className={row}><span>Overdue</span><span>{v.overdue}</span></p>
+              <p className={row}><span>Due today</span><span>{v.dueToday}</span></p>
+              <p className={row}><span>No due date</span><span>{v.noDate}</span></p>
+            </>
+          )}
+        </Panel>
+
+        <Panel title="Regions" section={o?.regions} className="md:col-span-2">
+          {(v) => (v.length === 0 ? <Empty text="No accounts with a county yet." /> : (
+            <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+              {v.map((r) => <p key={r.region} className={row}><span>{r.region}</span><span>{r.accounts}{r.active ? ` · ${r.active} active` : ''}</span></p>)}
+            </div>
+          ))}
+        </Panel>
+
+        <Panel title="Alerts" section={o?.alerts}>
+          {(v) => (
+            <>
+              <p className={big}>{v.queued}</p>
+              <p className="text-caption text-secondary">two-reps-on-one-account alerts waiting; {v.acknowledged} acknowledged. Nothing is emailed.</p>
+            </>
+          )}
+        </Panel>
+
+        <Panel title="Import review queue" section={o?.imports}>
+          {(v) => (
+            <>
+              <p className={big}>{v.reviewOpen}</p>
+              <p className="text-caption text-secondary">rows waiting for review</p>
+              <p className={row}><span>Files staged</span><span>{v.staged}</span></p>
+              <p className={row}><span>Published</span><span>{v.published}</span></p>
+              <p className={row}><span>Rejected</span><span>{v.rejected}</span></p>
+            </>
+          )}
+        </Panel>
+
+        <section className={card}>
+          <h2 className={h2}>Connections</h2>
+          {!o ? <p className="text-body-s text-secondary">Loading.</p> : (
+            <>
+              <p className={row}><span>Hoodie</span><span className="text-right">{o.connections.hoodie.label}</span></p>
+              <p className={row}><span>Canix</span><span className="text-right">{o.connections.canix.label}</span></p>
+            </>
+          )}
+        </section>
+
+        <section className={card}>
+          <h2 className={h2}>Portals</h2>
+          <Link href="/sales" className="text-body-s text-primary underline">Sales</Link>
+          {purchasingBuilt ? <Link href="/purchasing" className="text-body-s text-primary underline">Purchasing</Link> : <p className="text-caption text-tertiary">Purchasing: not built yet</p>}
+          <Link href="/admin/crm" className="text-body-s text-primary underline">Full CRM desk</Link>
+        </section>
+      </div>
+
+      <AdminSales />
+    </div>
+  );
+}
+
+function Employees() {
+  const [data, setData] = useState<{ ok: boolean; reason?: string; employees?: Employee[]; note?: string } | null>(null);
+  useEffect(() => {
+    void fetch('/api/sales/employees', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then(setData)
+      .catch(() => setData({ ok: false, reason: 'The roster could not be read.' }));
+  }, []);
+  if (!data) return <p className="text-body-m text-secondary">Loading.</p>;
+  if (!data.ok) return <p className="border border-hairline bg-clinical p-4 text-body-m text-primary">{data.reason ?? 'The roster could not be read.'}</p>;
+  const list = data.employees ?? [];
+  return (
+    <section className={card}>
+      <h2 className={h2}>Employees</h2>
+      <p className="text-caption text-secondary">{data.note} Nothing else is shown until Gary decides what this tab should hold.</p>
+      {list.length === 0 ? <Empty text="No staff found." /> : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-caption">
+            <thead className="font-mono uppercase text-tertiary"><tr><th className="p-2">Name</th><th className="p-2">Email</th><th className="p-2">Role</th><th className="p-2">Portal access</th></tr></thead>
+            <tbody>
+              {list.map((e) => (
+                <tr key={e.email ?? e.roles.join()} className="border-t border-hairline align-top">
+                  <td className="p-2 text-primary">{e.name ?? <span className="text-tertiary">Not recorded</span>}</td>
+                  <td className="p-2">{e.email ?? <span className="text-tertiary">Address not readable</span>}</td>
+                  <td className="p-2">{e.roles.length ? e.roles.join(', ') : 'No portal role'}</td>
+                  <td className="p-2">{e.portals.length ? e.portals.map((p) => `${p.label}${p.built ? '' : ' (not built yet)'}`).join(', ') : 'None'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
