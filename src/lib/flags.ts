@@ -17,12 +17,21 @@ export function isAgeGateEnabled(): boolean {
   return readBooleanFlag(process.env.NEXT_PUBLIC_AGE_GATE_ENABLED);
 }
 
-// Three portals (Sales, Purchasing, Admin). Defaults OFF. Server-side only:
-// read from PORTALS_ENABLED at request time (not a NEXT_PUBLIC_ var, so it is
-// not baked into the browser bundle and a deploy is not needed to flip it).
-// With the flag off, /sales (home), /purchasing, /admin and /admin/employees
-// return 404 and the sign-in route behaves exactly as before. Do not set
-// PORTALS_ENABLED in any environment until the gates and Gary approve.
-export function isPortalsEnabled(): boolean {
-  return readBooleanFlag(process.env.PORTALS_ENABLED);
+// Three portals (Sales, Purchasing, Admin). Server-side only: read from
+// PORTALS_ENABLED at request time (not a NEXT_PUBLIC_ var, so it is not baked
+// into the browser bundle and a deploy is not needed to flip it).
+//
+// Gary, Dec 3 2026: "start full data mode with features on". The flag is ON
+// by default on the development site only, cedargrowth.vercel.app (Vercel sets
+// VERCEL_PROJECT_PRODUCTION_URL to the project's production host). Everywhere
+// else it defaults OFF. PORTALS_ENABLED='true' or '1' turns it on anywhere;
+// PORTALS_ENABLED='false' or '0' is the kill switch and turns it off even on
+// the development site. Any other value is ignored.
+export const PORTALS_DEV_HOST = 'cedargrowth.vercel.app';
+
+export function isPortalsEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  const raw = env.PORTALS_ENABLED;
+  if (raw === 'false' || raw === '0') return false;
+  if (readBooleanFlag(raw)) return true;
+  return (env.VERCEL_PROJECT_PRODUCTION_URL ?? '').trim().toLowerCase() === PORTALS_DEV_HOST;
 }

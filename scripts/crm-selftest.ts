@@ -1159,8 +1159,15 @@ const withLocation = await handleVisit({ actorId: 'gary@cedargrowthco.com', gran
 const located = withLocation.body.visit as { latitude: number | null; longitude: number | null };
 assert(rounded !== 'invalid' && rounded !== null && withLocation.status === 201 && located.latitude === 40.713 && located.longitude === -74.006, 'location is stored rounded');
 const otherBrandVisit = await handleVisit({ actorId: 'sales-1', grants: salesGrant, request: crmReq('POST', '/api/admin/crm/visits', { brand: 'bond', accountId, outcome: 'met_buyer', notes: '' }), store: memory });
-const ownBrandVisit = await handleVisit({ actorId: 'sales-1', grants: salesGrant, request: crmReq('POST', '/api/admin/crm/visits', { brand: 'cedargrowth', accountId, outcome: 'order_taken', notes: '' }), store: memory });
-assert(otherBrandVisit.status === 403 && ownBrandVisit.status === 201, 'a salesperson can log visits only for their granted brand');
+// Own-accounts rule (Sales slice 1): a desk salesperson logs visits only at
+// accounts assigned to their address.
+const unownedVisit = await handleVisit({ actorId: 'sales-1', actorEmail: 'sales-1@cedargrowthco.com', grants: salesGrant, request: crmReq('POST', '/api/admin/crm/visits', { brand: 'cedargrowth', accountId, outcome: 'order_taken', notes: '' }), store: memory });
+const repRow = memory.accounts.find((row) => row.id === accountId);
+const priorAssigned = repRow ? repRow.assignedRep : null;
+if (repRow) repRow.assignedRep = 'sales-1@cedargrowthco.com';
+const ownBrandVisit = await handleVisit({ actorId: 'sales-1', actorEmail: 'sales-1@cedargrowthco.com', grants: salesGrant, request: crmReq('POST', '/api/admin/crm/visits', { brand: 'cedargrowth', accountId, outcome: 'order_taken', notes: '' }), store: memory });
+if (repRow) repRow.assignedRep = priorAssigned;
+assert(otherBrandVisit.status === 403 && unownedVisit.status === 404 && ownBrandVisit.status === 201, 'a salesperson can log visits only for their granted brand, and only at their own accounts');
 const crossAccount = await handleVisit({ actorId: 'gary@cedargrowthco.com', grants: owner, request: crmReq('POST', '/api/admin/crm/visits', { brand: 'bond', accountId, outcome: 'met_buyer', notes: '' }), store: memory });
 assert(crossAccount.status === 400 && memory.visits.every((row) => row.brand !== 'bond'), 'check-in stays in the account brand');
 const sampleSaved = await handleSample({ actorId: 'gary@cedargrowthco.com', grants: owner, request: crmReq('POST', '/api/admin/crm/samples', { brand: 'cedargrowth', accountId, productLine: 'vape', quantityUnits: 2, leftOn: '2026-11-09', followUpOn: '2026-11-20', notes: '' }), store: memory });

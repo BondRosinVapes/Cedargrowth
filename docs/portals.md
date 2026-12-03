@@ -1,35 +1,46 @@
-# Portals: role model and Sales portal (P1)
+# Portals: role model, Sales portal and Admin sales oversight
 
-Status: draft. Feature flag `PORTALS_ENABLED` is OFF by default. No migration, no database write, no invite, no send, no OAuth, no login created.
+Status: draft. Slice 1 of the Sales portal sits on top of P1 (PR #90).
 
-## What exists in this phase
-- Role model and access rules: `src/lib/portals/model.ts`, `access.ts`. Three portals are modeled (Sales, Purchasing, Admin) so the allowlists and rules are settled once. Only Sales has a page.
-- Own-accounts helpers (pure, tested): `src/lib/portals/ownership.ts`.
-- Target scaffolding (pure, tested, metric registry ships empty): `src/lib/portals/targets.ts`.
-- Sales portal shell at `/sales` (no data read): `src/app/sales/page.tsx`.
-- Flag-gated sign-in change: with the flag on, an allowlisted admin (no CRM membership) may sign in and lands on `/sales`. Flag off: sign-in is byte-for-byte the old logic.
+Feature flag `PORTALS_ENABLED`: ON by default on the development site only (`VERCEL_PROJECT_PRODUCTION_URL` = `cedargrowth.vercel.app`; Gary, Dec 3 2026: "start full data mode with features on"). OFF everywhere else unless set to `true`/`1`. `false`/`0` is the kill switch, also on the dev site.
 
-## Rules encoded (Gary, Dec 3 2026)
-- Admins: gary@, kevin@, ops@cedargrowthco.com. All three portals. Exact match after trim and lowercase. The address must be confirmed in Supabase Auth. Listing an address does not create a login.
-- Purchasing users: thomas@, ben@cedargrowthco.com (QC and logistics manager added to `PURCHASING_EMAILS` on hire). Purchasing is a separate portal. It is not built, so they have no landing and cannot sign in through the portals yet.
-- Salespeople: Sales portal, own accounts only (`filterAccountsForViewer`). Admin and the sales manager role see all CedarGrowth accounts. Bond rows are always dropped.
-- Email and password sign-in, no MFA. Purchasing costs are visible to every signed-in portal user (`canViewPurchasingCosts`).
-- Targets are set individually per rep by the sales manager (or admin). Metrics are undecided, so the registry is empty and nothing validates until it is filled.
+Migration `0150_crm_sales_portal_slice1.sql` is written and tested on a throwaway local Postgres only. It is NOT applied to the hosted Supabase project. Applying it and loading any data happens only after LITMUS, SENTINEL, VERNIER and Gary's merge call. Until then every Sales and Admin view says "Sales data is not set up yet" instead of showing zeros.
 
-## Limits to know before merging
-- The own-accounts rule is not enforced on the existing CRM desk (`/admin/crm`, `/api/admin/crm/*`). Those still show every CedarGrowth account to a salesperson who opens them. The `/sales` page does not link salespeople to the desk. Wiring the filter into the store and API is the next Sales step.
-- Sales access still comes from `crm_sales_memberships`. No grants table exists yet, so `resolvePortalAccess` runs in allowlist-ceiling mode. `sales_manager` can only come from a future grant row, so nobody holds it.
-- `/sales` reads no data. Every section says Not built yet.
-- Sessions, rate limiting and sign-out behavior are unchanged (about one hour access token, in-memory throttle).
+No invites, no sends, no Gmail or Calendar OAuth, no logins created.
 
-## Design only (not built, not wired)
-- Invites sent from info@cedargrowthco.com.
-- Gmail and Google Calendar linked at sign-up in all portals (needs OAuth consent and an approved scopes review).
-- An agent that monitors crossover and alerts a rep when another rep is already working an account they try to contact.
-- Orders go through Canix to Metrc. Portals do not file with Metrc or move money.
+## What exists
+- Role model and access rules: `src/lib/portals/model.ts`, `access.ts`. Sales and Admin have pages. Purchasing is modeled only (no page, no data).
+- Own-accounts helpers: `src/lib/portals/ownership.ts`. Desk rule: `src/lib/crm/ownScope.ts`.
+- Sales (`/sales`): Today queue, one-tap Update, My accounts (stage, next action, short "why"), Already in contact tab with a license check, Market ranking of the rep's own accounts. Link to the field app for "pick stops in a region and open Maps" (unchanged; the scored planner comes later).
+- Admin (`/admin`, admins only): market data and priority ranking for every store with figures and a suggested priority, possible opportunities, two-reps-on-one-account alerts, data imports and the review queue.
+- API: `/api/sales/today`, `update`, `contact-check`, `market`, `priority`, `alerts`, `imports`, `imports/action`, `review`. Writes need the `x-cedargrowth-portal: 1` header and same origin.
 
-## Not in this PR
-Purchasing and Admin screens, the Admin bento dashboard and Employees tab are parked on branch `cursor/portals-parked-admin-purchasing` and are not part of this PR.
+## Rules encoded
+- Admins: gary@, kevin@, ops@cedargrowthco.com. Purchasing: thomas@, ben@. Salespeople: own accounts only.
+- Own accounts is enforced on the existing desk too. A desk salesperson (`crm_sales_memberships.desk_role = 'salesperson'`) is sent from `/admin/crm` to `/sales` (or `/sales/field` with the flag off), gets 403 on every `/api/admin/crm/*` route except field, visits, samples, media and place photos, and those routes filter or refuse by `assigned_rep` (exact address match). Owner and CRM administrator keep the full desk.
+- Account stages (Target, Buyer identified, Pitched, Sampling, Vendor setup, First order, Active account, Lapsed, Not now, Not a fit) sit beside the unchanged deal stages, with next-action wording.
+- Update: one call (`crm_sales_update`) writes the activity row, stage, next step, follow-up date, last touch, closes the earlier "Follow up:" task and opens the new one, and checks crossover.
+- Two reps on one account: when a rep updates an account another rep touched in the last 30 days, or records contact with a store another rep owns, an alert row is queued for Nick and Gary (`crm_crossover_alerts`, delivery `queued_email_not_configured`). Nothing is emailed: outbound email for alerts is not configured. Nick's address is read from `SALES_ALERT_NICK_EMAIL`; until set, the queue shows "nick (address pending)".
+- Wave and priority: set by hand by the sales manager or an admin (`crm_set_priority`, source `manual`). Suggestions use proposed thresholds (`src/lib/sales/thresholds.ts`). Auto-approval is OFF in code and locked off in the database until Gary and Nick confirm the thresholds.
+- Market data: reps see only their own accounts and a short reason (rank and trend, no dollar figures). Admins see figures for every store. Only published data (after provenance confirmation and a named approver) is read.
+
+## Data imports (the six files)
+Stage, then review, then a named approver who is not the uploader, with a source tag. Never creates an account.
+- Target list: keeps license, wave, priority, stage and the flag. Market figures, buyer names, emails, phones and anything Bond are stripped. Flagged and "Verify open" rows go to review. Fills empty fields only; a manual priority is never overwritten.
+- Store name to license map: a match aid only.
+- Contacts (personal data): matched by license to exactly one CedarGrowth account; everything else (the 354 unlinked, ambiguous, or unknown licenses) waits in review. Storing a contact is not consent to email them. Staged rows are not readable by the app role and are deleted once imported or resolved.
+- Activity seed: staged and counted; the one row is not imported in this slice.
+- Store-level sales (hoodie.json): staged and hidden. Publish is refused until someone other than the uploader confirms it is an official Hoodie share or an MCP pull (Hoodie terms 4(b)).
+- The prototype HTML is never imported. No Bond SKUs, prices, talk tracks or branding.
+
+## Tests
+- `npm run test:sales`: unit tests plus `scripts/crm-0150-selftest.sh` (applies 0120..0142 + 0150 locally, exercises every function, RLS and grants, rolls back, re-applies).
+- `SALES_SEED_DIR=<folder> sh scripts/sales-seed-local-dryrun.sh`: LOCAL ONLY dry run of the load on synthetic accounts; prints counts only.
 
 ## Rollback
-The flag is off, so reverting is optional for behavior. To remove: revert the PR (no schema to undo). To switch off in an environment: unset `PORTALS_ENABLED`. `/sales` then returns 404 again.
+- Switch off: `PORTALS_ENABLED=false` on the dev site. `/sales` and `/admin` return 404.
+- Schema (only if 0150 was applied): `psql --single-transaction -v ON_ERROR_STOP=1 -f scripts/crm-rollback-0150.sql`, after a backup. Restores the 0139 account guard and the 0132 activity kinds.
+- Code: revert the PR.
+
+## Design only (not built)
+- Invites from info@, Gmail and Calendar at sign-up, emailing the crossover alerts, the scored week/month route planner, packaging, Purchasing screens.

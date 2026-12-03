@@ -1,4 +1,6 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { isPortalsEnabled } from '@/lib/flags';
+import { onlySalesperson } from '@/lib/crm/ownScope';
 import { resolveDeskAccess } from '@/lib/crm/salesSession';
 import { CrmConsole } from './CrmConsole';
 
@@ -21,6 +23,12 @@ export default async function CrmPage() {
       );
     }
     notFound();
+  }
+  // Own-accounts rule: the full desk lists every rep's accounts, so a desk
+  // salesperson goes to the Sales portal (or the field app when the portals
+  // flag is off) instead.
+  if (access.source === 'membership' && onlySalesperson(access.grants)) {
+    redirect(isPortalsEnabled() ? '/sales' : '/sales/field');
   }
   const roleLabel = access.source === 'kelvin_owner'
     ? 'KELVIN owner'

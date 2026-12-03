@@ -4,6 +4,7 @@ import { findStoredPlacePhoto, uploadStoredPlacePhoto } from '@/lib/crm/placePho
 import { cachedPhotoName, dnsPhotoLookup, loadStoredOrGooglePhoto, photoResponseHeaders, pinnedPhotoRequest, placeQuery, readPlacePhoto, resolvePlacePhoto, serveStoredPhoto, sharePhotoLoad } from '@/lib/crm/places';
 import { resolveDeskAccess } from '@/lib/crm/salesSession';
 import { getCrmStore } from '@/lib/crm/store';
+import { isOwnScoped, ownedBy } from '@/lib/crm/ownScope';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,6 +26,11 @@ export async function GET(request: Request) {
   const key = process.env.GOOGLE_PLACES_API_KEY?.trim() || '';
   if (!key || !accountId) return new NextResponse(null, { status: 404 });
   const store = getCrmStore();
+  // Own-accounts rule: a desk salesperson only gets photos for their own accounts.
+  if (isOwnScoped(auth.role)) {
+    const owned = await store.readAccount(auth.brand, accountId);
+    if (owned.state !== 'ok' || !owned.value || !ownedBy(access.email ?? null, owned.value.assignedRep)) return new NextResponse(null, { status: 404 });
+  }
   // Gary, 11:50 PM ET on 2026-11-10: store photos for every dispensary.
   // A stored photo is not gated on a Won deal. The Won rule covers cached place details only.
   const photo = await sharePhotoLoad(`${auth.brand}:${accountId}`, async () => {

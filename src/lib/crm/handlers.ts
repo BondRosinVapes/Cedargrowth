@@ -55,11 +55,14 @@ import { sendReorderRequest } from '@/lib/email';
 import { EMAIL_STATUS_CAP, EMAIL_STATUS_DAYS, emailRefreshLimited, emailStatusLabel, knownEmailEvent } from './emailStatus';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import { IMPORT_BATCH, IMPORT_KINDS, type ImportKind } from './importer';
+import { OWN_SCOPE_REFUSAL, isOwnScoped, ownedBy, salespersonMayUse } from './ownScope';
 
 export type CrmResult = { status: number; body: Record<string, unknown> };
 
 export type CrmContext = {
   actorId: string | null;
+  // Signed-in address for the own-accounts rule (salesperson desk role).
+  actorEmail?: string | null;
   grants: readonly DeskGrant[];
   request: Request;
   store: CrmStore;
@@ -107,7 +110,25 @@ async function gate(ctx: CrmContext, brandRaw: string | null): Promise<{ actorId
     brandRaw,
   });
   if (!auth.ok) return denied(auth);
+  // Own-accounts rule: a desk salesperson only reaches the field routes, and
+  // those filter to their own accounts below.
+  if (isOwnScoped(auth.role) && !salespersonMayUse(url.pathname)) {
+    return { status: 403, body: { ok: false, reason: OWN_SCOPE_REFUSAL } };
+  }
   return auth;
+}
+
+// Account ids this request may touch. null means every account in the brand.
+async function ownAccountIds(ctx: CrmContext, auth: { brand: CrmBrand; role: DeskRole }): Promise<Set<string> | null | CrmResult> {
+  if (!isOwnScoped(auth.role)) return null;
+  const rows = await ctx.store.listAccounts(auth.brand, { q: null, status: null });
+  if (rows.state !== 'ok') return storageBody(auth.brand, rows.state === 'rejected' || rows.state === 'missing' ? 'unavailable' : rows.state);
+  const email = ctx.actorEmail ?? null;
+  return new Set(rows.value.filter((row) => ownedBy(email, row.assignedRep)).map((row) => row.id));
+}
+
+function notOwned(): CrmResult {
+  return { status: 404, body: { ok: false, reason: 'Account is not in this brand.' } };
 }
 
 function isResult(value: { actorId: string; brand: CrmBrand; role: DeskRole } | CrmResult): value is CrmResult {
@@ -853,6 +874,12 @@ export async function handleField(ctx: CrmContext): Promise<CrmResult> {
   if (accounts.state !== 'ok' || visits.state !== 'ok' || tasks.state !== 'ok' || samples.state !== 'ok' || media.state !== 'ok') {
     return storageBody(auth.brand, 'unavailable');
   }
+  // Own-accounts rule for a desk salesperson: only their assigned accounts and
+  // what hangs off them.
+  const own = isOwnScoped(auth.role);
+  const email = ctx.actorEmail ?? null;
+  const owned = new Set(accounts.value.filter((row) => !own || ownedBy(email, row.assignedRep)).map((row) => row.id));
+  const today = new Date().toISOString().slice(0, 10);
   return {
     status: 200,
     body: {
@@ -860,11 +887,12 @@ export async function handleField(ctx: CrmContext): Promise<CrmResult> {
       configured: true,
       brand: auth.brand,
       actorId: auth.actorId,
-      accounts: accounts.value.map((row) => ({ id: row.id, displayName: row.displayName, city: row.city })),
-      visits: visits.value,
-      tasks: tasks.value.filter((row) => row.ownerActor === auth.actorId || (row.title.startsWith('Follow up on samples at ') && row.dueOn !== null && row.dueOn <= new Date().toISOString().slice(0, 10))),
-      samples: samples.value,
-      media: media.value,
+      accounts: accounts.value.filter((row) => owned.has(row.id)).map((row) => ({ id: row.id, displayName: row.displayName, city: row.city })),
+      visits: visits.value.filter((row) => owned.has(row.accountId)),
+      tasks: tasks.value.filter((row) => (row.ownerActor === auth.actorId || (row.title.startsWith('Follow up on samples at ') && row.dueOn !== null && row.dueOn <= today))
+        && (!own || (row.accountId !== null ? owned.has(row.accountId) : row.ownerActor === auth.actorId))),
+      samples: samples.value.filter((row) => owned.has(row.accountId)),
+      media: media.value.filter((row) => owned.has(row.accountId)),
     },
   };
 }
@@ -875,9 +903,17 @@ export async function handleVisit(ctx: CrmContext, method: 'POST' | 'PATCH'): Pr
   const record = (body ?? {}) as Record<string, unknown>;
   const auth = await gate(ctx, typeof record.brand === 'string' ? record.brand : null);
   if (isResult(auth)) return auth;
+  const owned = await ownAccountIds(ctx, auth);
+  if (isCrmResult(owned)) return owned;
   if (method === 'PATCH') {
     const visitId = typeof record.visitId === 'string' ? record.visitId : '';
     if (!parseUuid(visitId)) return { status: 400, body: { ok: false, reason: 'Visit was not found in this brand.' } };
+    if (owned) {
+      const visits = await ctx.store.listVisits(auth.brand);
+      if (visits.state !== 'ok') return storageBody(auth.brand, visits.state === 'rejected' || visits.state === 'missing' ? 'unavailable' : visits.state);
+      const visit = visits.value.find((row) => row.id === visitId);
+      if (!visit || !owned.has(visit.accountId)) return { status: 404, body: { ok: false, reason: 'Visit was not found in this brand.' } };
+    }
     const saved = await ctx.store.checkOut(auth.brand, visitId);
     if (saved.state === 'rejected' || saved.state === 'missing') return { status: 404, body: { ok: false, reason: 'Visit was not found in this brand.' } };
     if (saved.state !== 'ok') return storageBody(auth.brand, saved.state);
@@ -885,6 +921,7 @@ export async function handleVisit(ctx: CrmContext, method: 'POST' | 'PATCH'): Pr
   }
   const accountId = typeof record.accountId === 'string' ? record.accountId : '';
   if (!parseUuid(accountId)) return { status: 400, body: { ok: false, reason: 'Account is not in this brand.' } };
+  if (owned && !owned.has(accountId)) return notOwned();
   if (!isVisitOutcome(record.outcome)) return { status: 400, body: { ok: false, reason: 'Outcome is not recognized.' } };
   const notes = record.notes === undefined || record.notes === null ? '' : record.notes;
   if (typeof notes !== 'string' || notes.length > 2000) return { status: 400, body: { ok: false, reason: 'Notes are too long.' } };
@@ -910,6 +947,9 @@ export async function handleSample(ctx: CrmContext): Promise<CrmResult> {
   if (isResult(auth)) return auth;
   const accountId = typeof record.accountId === 'string' ? record.accountId : '';
   if (!parseUuid(accountId)) return { status: 400, body: { ok: false, reason: 'Account is not in this brand.' } };
+  const owned = await ownAccountIds(ctx, auth);
+  if (isCrmResult(owned)) return owned;
+  if (owned && !owned.has(accountId)) return notOwned();
   const visitId = record.visitId === undefined || record.visitId === null || record.visitId === '' ? null : record.visitId;
   if (visitId !== null && (typeof visitId !== 'string' || !parseUuid(visitId))) return { status: 400, body: { ok: false, reason: 'Visit was not found in this brand.' } };
   if (!isProductLine(record.productLine)) return { status: 400, body: { ok: false, reason: 'Product line is not recognized.' } };
@@ -942,7 +982,9 @@ export async function handleMedia(ctx: CrmContext, method: 'GET' | 'POST'): Prom
     if (!parseUuid(id)) return { status: 400, body: { ok: false, reason: 'Media was not found in this brand.' } };
     const rows = await ctx.store.listMedia(auth.brand);
     if (rows.state !== 'ok') return storageBody(auth.brand, rows.state === 'rejected' || rows.state === 'missing' ? 'unavailable' : rows.state);
-    const media = rows.value.find((row) => row.id === id);
+    const owned = await ownAccountIds(ctx, auth);
+    if (isCrmResult(owned)) return owned;
+    const media = rows.value.find((row) => row.id === id && (!owned || owned.has(row.accountId)));
     if (!media) return { status: 404, body: { ok: false, reason: 'Media was not found in this brand.' } };
     const client = getSupabaseServerClient();
     if (!client) return storageBody(auth.brand, 'absent');
@@ -959,6 +1001,9 @@ export async function handleMedia(ctx: CrmContext, method: 'GET' | 'POST'): Prom
   if (!checked.ok) return { status: 400, body: { ok: false, reason: checked.reason } };
   const accountId = typeof record.accountId === 'string' ? record.accountId : '';
   if (!parseUuid(accountId)) return { status: 400, body: { ok: false, reason: 'Account is not in this brand.' } };
+  const ownedForMedia = await ownAccountIds(ctx, auth);
+  if (isCrmResult(ownedForMedia)) return ownedForMedia;
+  if (ownedForMedia && !ownedForMedia.has(accountId)) return notOwned();
   const visitId = record.visitId === undefined || record.visitId === null || record.visitId === '' ? null : record.visitId;
   if (visitId !== null && (typeof visitId !== 'string' || !parseUuid(visitId))) return { status: 400, body: { ok: false, reason: 'Visit was not found in this brand.' } };
   const id = crypto.randomUUID();
