@@ -1,80 +1,119 @@
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { ButtonLink } from '@/components/atoms/ButtonLink';
 import { Rise } from '@/components/motion/Rise';
-import { RuleDraw } from '@/components/motion/RuleDraw';
 import { LineReveal } from '@/components/motion/LineReveal';
-import { Resolve } from '@/components/motion/Resolve';
-import { MOTION } from '@/lib/motion';
+import { InputPlateVideo } from '@/components/home/InputPlateVideo';
 import { home } from '@/content/home';
 
-// Home Section A, the two inputs band (Section 6.1 spec addendum). Sits
-// between the Bond brand section (bone) and the five absences (ink), on parchment.
-// Left column, columns 1-5, carries
-// the eyebrow, headline,
-// body, and ghost link. Right column, columns 7-12, carries two comparison
-// entries as hairline-separated rows, never cards: no border box, no fill,
-// no shadow around either entry.
+// Titles name the four plates. Bodies use only sentences already in the
+// method page, the home inputs copy, or the FAQ. Every plate needs the ink
+// scrim: bone type fails on the bright lower edge of each loop.
+const STAGES: {
+  title: string;
+  body: string;
+  media: { mp4: string; webm: string; poster: string };
+}[] = [
+  {
+    title: 'Fresh frozen',
+    body: 'Whole plant taken to freezing within hours. Fresh frozen keeps the aromatics that drying takes away.',
+    media: {
+      mp4: '/inputs/stage-01-fresh-frozen.mp4',
+      webm: '/inputs/stage-01-fresh-frozen.webm',
+      poster: '/inputs/stage-01-fresh-frozen.webp',
+    },
+  },
+  {
+    title: 'Ice water',
+    body: 'The trim is agitated in ice water. Cold keeps the resin heads intact and brittle so they separate cleanly.',
+    media: {
+      mp4: '/inputs/stage-02-ice-water.mp4',
+      webm: '/inputs/stage-02-ice-water.webm',
+      poster: '/inputs/stage-02-ice-water.webp',
+    },
+  },
+  {
+    title: 'The press',
+    body: 'The dried hash is pressed between heated plates, held to a stated temperature and pressure window.',
+    media: {
+      mp4: '/inputs/stage-03-press.mp4',
+      webm: '/inputs/stage-03-press.webm',
+      poster: '/inputs/stage-03-press.webp',
+    },
+  },
+  {
+    title: 'Tested',
+    body: 'Every batch is sent to an independent laboratory. Nothing ships before its Certificate of Analysis is complete.',
+    media: {
+      mp4: '/inputs/stage-04-tested.mp4',
+      webm: '/inputs/stage-04-tested.webm',
+      poster: '/inputs/stage-04-tested.webp',
+    },
+  },
+];
 
-// Motion (CG Prompt 06, Task 14): the headline runs LineReveal. The two
-// entries reveal 160ms apart (cured first, fresh frozen 0.16s behind, so the
-// cured entry has already completed before the fresh frozen entry begins).
-// Only the fresh frozen entry carries a visible hairline (the cured entry
-// never had one, matching the doc comment above: "hairline-separated rows",
-// one shared divider between the two, not a border around each). Within
-// each entry the divider (where present) draws first, the heading and body
-// rise together next, and the monospace specimen line resolves last. This
-// is the only place on the home page that uses Resolve, and it is used
-// exactly twice (the two INPUT specimen lines), the maximum allowed on this
-// screen.
+// Home Section A. The header is the Bond way line, then four numbered plates.
+// Under them, four numbered plates: one column on a phone, two by two from
+// 768, four across from 1024. Square corners, no shadow. The plates rise
+// 100ms apart. Reduced motion keeps the shared reveal off and holds each poster.
 
 export function TwoInputsBand() {
   return (
-    <section className="bg-parchment py-16 md:py-24">
-      <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:gap-0">
-          <div className="flex flex-col items-start gap-6 md:col-span-5">
-            <Eyebrow>{home.twoInputs.eyebrow}</Eyebrow>
-            <h2 className="font-display text-heading-m-m md:text-heading-m text-primary">
-              <LineReveal text={home.twoInputs.headline} />
-            </h2>
-            <p className="max-w-editorial text-body-m-m md:text-body-l text-secondary">
-              {home.twoInputs.body}
-            </p>
-            <ButtonLink href="/method" variant="ghost">
-              {home.twoInputs.cta}
-            </ButtonLink>
-          </div>
-          <div className="flex flex-col md:col-start-7 md:col-span-6">
-            {home.twoInputs.entries.map((entry, index) => {
-              const baseDelay = index * 0.16;
-              const riseDelay = baseDelay + MOTION.stagger;
-              const resolveDelay = riseDelay + MOTION.stagger;
-              return (
-                <div
-                  key={entry.heading}
-                  className="flex flex-col gap-3 py-8 first:pt-0 last:pb-0"
-                >
-                  {index > 0 ? (
-                    <RuleDraw delay={baseDelay} className="h-px w-full bg-hairline" />
-                  ) : null}
-                  <Rise delay={riseDelay} className="flex flex-col gap-3">
-                    <h3 className="font-display text-heading-s-m md:text-heading-s text-primary">
-                      {entry.heading}
-                    </h3>
-                    <p className="text-body-m-m md:text-body-m text-secondary">
-                      {entry.body}
-                    </p>
-                  </Rise>
-                  <Resolve
-                    text={entry.specimen}
-                    delay={resolveDelay}
-                    className="block font-mono text-specimen uppercase tracking-specimen text-tertiary"
-                  />
-                </div>
-              );
-            })}
-          </div>
+    <section className="bg-ink py-16 md:py-24">
+      <div className="mx-auto flex max-w-content flex-col gap-12 px-page-margin-mobile md:gap-16 md:px-page-margin">
+        <div className="flex max-w-editorial flex-col items-start gap-6">
+          <Eyebrow className="!text-bone">{home.twoInputs.eyebrow}</Eyebrow>
+          <h2 className="font-display text-heading-m-m text-bone md:text-heading-m">
+            <LineReveal text={home.twoInputs.headline} />
+          </h2>
+          <p className="text-body-m-m text-bone/80 md:text-body-l">
+            {home.twoInputs.body}
+          </p>
+          <ButtonLink
+            href="https://www.bondvapes.com/about"
+            variant="ghost"
+            target="_blank"
+            rel="noopener"
+            className="!text-bone focus-visible:!outline-bone"
+          >
+            {home.twoInputs.cta}
+          </ButtonLink>
         </div>
+        <ol className="grid list-none grid-cols-1 gap-10 md:grid-cols-2 md:gap-gutter lg:grid-cols-4">
+          {STAGES.map((stage, index) => {
+            const numeral = String(index + 1).padStart(2, '0');
+            return (
+              <li key={stage.title} className="min-w-0">
+                <Rise delay={index * 0.1} className="[--cg-dur:360ms]">
+                  <div className="relative aspect-[2/3] overflow-hidden border border-bone/50 bg-ink">
+                    <InputPlateVideo
+                      mp4={stage.media.mp4}
+                      webm={stage.media.webm}
+                      poster={stage.media.poster}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgb(28_27_25/0.85)_0%,rgb(28_27_25/0.85)_62%,transparent_100%)]"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-1.5 px-4 pb-4 md:px-5 md:pb-5">
+                      <span
+                        aria-hidden="true"
+                        className="font-display text-display-l leading-none text-bone"
+                      >
+                        {numeral}
+                      </span>
+                      <h3 className="font-display text-heading-m-m text-bone md:text-heading-m lg:text-heading-s xl:text-heading-m">
+                        {stage.title}
+                      </h3>
+                      <p className="text-body-m-m text-bone/80 md:text-body-m lg:text-body-m-m xl:text-body-m">
+                        {stage.body}
+                      </p>
+                    </div>
+                  </div>
+                </Rise>
+              </li>
+            );
+          })}
+        </ol>
       </div>
     </section>
   );
