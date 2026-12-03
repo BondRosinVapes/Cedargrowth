@@ -82,9 +82,9 @@ export function TwoInputsBand() {
           </p>
         </div>
         <div className="w-full">
-          <p className="font-mono text-eyebrow-m font-medium uppercase text-bone md:text-eyebrow">
+          <h2 className="font-display text-[clamp(30px,4vw,56px)] font-normal leading-[1.05] tracking-[0.02em] text-bone">
             The Process
-          </p>
+          </h2>
           <ProcessLine />
           <ol className="grid list-none grid-cols-1 gap-10 md:grid-cols-2 md:gap-gutter lg:grid-cols-4">
           {STAGES.map((stage, index) => {
