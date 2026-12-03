@@ -97,9 +97,10 @@ export async function POST(request: Request) {
     })),
   );
   // Portals (flag OFF by default). An allowlisted admin has no CRM membership,
-  // so with the flag on they may sign in without one and land on /sales. Only
-  // built portals count: someone who holds only Purchasing (not built yet) is
-  // refused like before.
+  // so with the flag on they may sign in without one and land on their portal.
+  // Only built portals count. Purchasing is built (shell), so allowlisted
+  // purchasing staff with a confirmed address may sign in and land on
+  // /purchasing.
   // Flag off: portalAccess is null and the original rules below are unchanged.
   const portalAccess: PortalAccess | null = isPortalsEnabled()
     ? resolvePortalAccess({

@@ -78,14 +78,14 @@ check(PURCHASING_EMAILS.join() === 'thomas@cedargrowthco.com,ben@cedargrowthco.c
 check(ADMIN_EMAILS.every((e) => !PURCHASING_EMAILS.includes(e)), 'allowlists do not overlap');
 check([...ADMIN_EMAILS, ...PURCHASING_EMAILS].every((e) => e === e.toLowerCase() && e.endsWith('@cedargrowthco.com')), 'allowlist entries are lowercase cedargrowthco.com addresses');
 check(normalizeEmail('  Gary@CedarGrowthCo.com ') === 'gary@cedargrowthco.com' && normalizeEmail('nope') === null && normalizeEmail(null) === null && normalizeEmail('a b@c.d') === null, 'normalizeEmail trims, lowercases and rejects junk');
-check(PORTALS.join() === 'sales,purchasing,admin' && BUILT_PORTALS.join() === 'sales,admin', 'three portals in the model; Sales and Admin are built, Purchasing is not');
+check(PORTALS.join() === 'sales,purchasing,admin' && BUILT_PORTALS.join() === 'sales,purchasing,admin', 'three portals in the model, all built (Purchasing as a shell)');
 
 // ---- admin access: all three portals
 for (const email of ADMIN_EMAILS) {
   const a = resolvePortalAccess(ID(email));
   check(a.isAdmin && PORTALS.every((p) => a.portals.includes(p)) && a.roles.includes('admin'), `${email} holds all three portals`);
   check(landingFor(a) === '/admin', `${email} lands on /admin`);
-  check(builtPortals(a).join() === 'sales,admin', `${email} has Sales and Admin today, not Purchasing`);
+  check(builtPortals(a).join() === 'sales,purchasing,admin', `${email} can open Sales, Purchasing and Admin`);
 }
 check(resolvePortalAccess(ID('  GARY@CedarGrowthCo.com ')).isAdmin, 'admin match ignores case and surrounding spaces');
 check(!resolvePortalAccess({ ...ID('gary@cedargrowthco.com'), emailConfirmed: false }).isAdmin, 'an unconfirmed address never gains admin (no sign-up as gary@)');
@@ -100,7 +100,7 @@ for (const email of PURCHASING_EMAILS) {
   const a = resolvePortalAccess(ID(email));
   check(a.portals.join() === 'purchasing' && !a.isAdmin, `${email} holds Purchasing only`);
   check(!canOpenPortal(a, 'sales') && !canOpenPortal(a, 'admin'), `${email} cannot open Sales or Admin`);
-  check(landingFor(a) === null && builtPortals(a).length === 0, `${email} has no landing until Purchasing is built`);
+  check(landingFor(a) === '/purchasing' && builtPortals(a).join() === 'purchasing', `${email} lands on /purchasing`);
   check(canViewPurchasingCosts(a), `${email} sees purchasing costs`);
 }
 
@@ -141,10 +141,11 @@ check(landingFor(NO_ACCESS) === null, 'no portal, no landing');
 check(postSignInPath(rep, '/admin/crm', '/admin/crm') === '/sales', 'default sign-in destination becomes /sales for a salesperson');
 check(postSignInPath(rep, '/admin/crm/failed-sends', '/admin/crm') === '/admin/crm/failed-sends', 'an explicit CRM path is kept for a salesperson');
 check(postSignInPath(resolvePortalAccess(ID('gary@cedargrowthco.com')), '/admin/crm', '/admin/crm') === '/admin', 'default sign-in destination becomes /admin for an admin');
-check(postSignInPath(resolvePortalAccess(ID('thomas@cedargrowthco.com')), '/admin/crm/x', '/admin/crm') === '/admin/crm/x', 'with no landing the requested path is returned (the sign-in route refuses this user first)');
+check(postSignInPath(resolvePortalAccess(ID('thomas@cedargrowthco.com')), '/admin/crm/x', '/admin/crm') === '/purchasing', 'a purchasing-only user asking for a CRM path is sent to /purchasing');
+check(postSignInPath(NO_ACCESS, '/admin/crm/x', '/admin/crm') === '/admin/crm/x', 'with no landing the requested path is returned (the sign-in route refuses this user first)');
 
 // ---- middleware path helper
-check(isPortalPath('/sales') && isPortalPath('/admin') && !isPortalPath('/sales/signin') && !isPortalPath('/sales/field') && !isPortalPath('/admin/crm') && !isPortalPath('/admin/employees') && !isPortalPath('/purchasing') && !isPortalPath('/manufacturing'), 'only /sales and /admin are portal paths; signin, field, CRM and Purchasing are untouched');
+check(isPortalPath('/sales') && isPortalPath('/admin') && isPortalPath('/purchasing') && !isPortalPath('/sales/signin') && !isPortalPath('/sales/field') && !isPortalPath('/admin/crm') && !isPortalPath('/admin/employees') && !isPortalPath('/purchasing/x') && !isPortalPath('/manufacturing'), 'only /sales, /admin and /purchasing are portal paths; signin, field and CRM are untouched');
 
 // ---- own-accounts helpers
 const acct = (id: string, assignedRep: string | null, brand = 'cedargrowth', assignedEmployeeId: string | null = null) => ({ id, brand, assignedRep, assignedEmployeeId });
@@ -212,7 +213,9 @@ const home = renderToStaticMarkup(createElement(PortalHome, { intro: 'Intro text
 check(SALES_SECTIONS.every((s) => home.includes(s.title)) && (home.match(/Not built yet/g) || []).length === SALES_SECTIONS.length, 'every Sales section shows Not built yet (no fake data)');
 check(!/\d/.test(home.replace(/Intro text/g, '').replace(/<[^>]*>/g, '')), 'the Sales shell shows no numbers');
 const frame = renderToStaticMarkup(createElement(PortalFrame, { portal: 'sales', access: merged, title: 'Sales' }, createElement('p', null, 'body')));
-check(frame.includes('CedarGrowth Sales') && frame.includes('href="/sales"') && frame.includes('href="/admin"') && !frame.includes('href="/purchasing"'), 'the frame links only to built portals (Sales, Admin), never Purchasing');
+check(frame.includes('CedarGrowth Sales') && frame.includes('href="/sales"') && frame.includes('href="/admin"'), 'the frame links to the built portals the person holds');
+const repFrame = renderToStaticMarkup(createElement(PortalFrame, { portal: 'sales', access: rep, title: 'Sales' }, createElement('p', null, 'body')));
+check(repFrame.includes('href="/sales"') && !repFrame.includes('href="/purchasing"') && !repFrame.includes('href="/admin"'), 'a rep sees only the Sales link, never Purchasing or Admin');
 check(!/bond/i.test(home + frame), 'no Bond branding or text in the Sales shell');
 
 // ---- source guards (cheap structural checks that the gates cannot be dropped)
@@ -223,7 +226,7 @@ check(gate.includes('isPortalsEnabled()') && gate.includes('notFound()') && gate
 const signin = src('src/app/api/sales/signin/route.ts');
 check(/isPortalsEnabled\(\)\s*\?/.test(signin) && signin.includes('builtPortals(portalAccess)'), 'sign-in only changes behavior when the flag is on, and only for built portals');
 const mw = src('src/middleware.ts');
-check(mw.includes("matcher: ['/sales', '/admin', '/admin/kelvin'") && mw.includes("pathname === '/admin/crm'") && !mw.includes("'/purchasing'") && !mw.includes("'/admin/:path*'"), 'middleware matcher adds /sales and /admin exactly and keeps the CRM and KELVIN gates');
+check(mw.includes("matcher: ['/sales', '/admin', '/purchasing', '/admin/kelvin'") && mw.includes("pathname === '/admin/crm'") && !mw.includes("'/purchasing/:path*'") && !mw.includes("'/admin/:path*'"), 'middleware matcher adds /sales, /admin and /purchasing exactly and keeps the CRM and KELVIN gates');
 check(!/supabase|createClient|\.from\('|\.insert\(|\.upsert\(|\.rpc\(/i.test(['access', 'ownership', 'targets', 'model'].map((f) => code(`src/lib/portals/${f}.ts`)).join('\n')), 'pure portal modules contain no database calls');
 check(!/fetch\(|gmail|calendar|googleapis|resend/i.test(['access', 'ownership', 'targets', 'model', 'session', 'gate', 'sections'].map((f) => code(`src/lib/portals/${f}.ts`)).join('\n')), 'no Gmail, Calendar, email or network code in the portal modules');
 

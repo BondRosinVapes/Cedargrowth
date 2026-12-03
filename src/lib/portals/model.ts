@@ -17,11 +17,10 @@ export type PortalRole = (typeof PORTAL_ROLES)[number];
 
 export const PORTAL_BRAND = 'cedargrowth' as const;
 
-// Portals that exist as pages in this build. Sales is built. Admin has one
-// page (market data, priority ranking, crossover alerts and data imports;
-// Gary, Dec 3 2026: market data and priority ranking on both Sales and Admin).
-// Purchasing is in the role model only: no page, no screens, no data.
-export const BUILT_PORTALS: readonly Portal[] = ['sales', 'admin'];
+// Portals that exist as pages in this build. Sales and Admin are built.
+// Purchasing is a shell (Gary, Dec 3 2026): category list and supplier
+// inquiries only; no orders, no Canix.
+export const BUILT_PORTALS: readonly Portal[] = ['sales', 'purchasing', 'admin'];
 
 export const PORTAL_PATH: Record<Portal, string> = {
   sales: '/sales',
@@ -82,7 +81,7 @@ export function normalizeEmail(value: unknown): string | null {
 // portal pages. /admin/crm and /admin/kelvin keep their own gates. The Sales
 // home and the Admin home are the portal pages in this build.
 export function isPortalPath(pathname: string): boolean {
-  return pathname === '/sales' || pathname === '/admin';
+  return pathname === '/sales' || pathname === '/admin' || pathname === '/purchasing';
 }
 
 export function isBuiltPortal(portal: Portal): boolean {

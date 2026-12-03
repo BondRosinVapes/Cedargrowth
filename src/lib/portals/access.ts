@@ -147,10 +147,10 @@ export function builtPortals(access: PortalAccess): Portal[] {
 }
 
 // Per-role landing: the first built portal the person holds, in the order
-// Admin, Sales, Purchasing (so once Admin is built, admins land there). Today
-// only Sales is built, so admins and salespeople land on /sales. Someone who
-// holds only an unbuilt portal (Purchasing) has no landing: the caller refuses,
-// never guesses.
+// Admin, Sales, Purchasing. All three are built: admins land on /admin,
+// salespeople and the sales manager on /sales, purchasing staff on
+// /purchasing. Someone who holds only an unbuilt portal has no landing: the
+// caller refuses, never guesses.
 export function landingFor(access: PortalAccess): string | null {
   const open = builtPortals(access);
   for (const portal of ['admin', 'sales', 'purchasing'] as const) {

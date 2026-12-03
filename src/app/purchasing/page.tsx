@@ -1,0 +1,28 @@
+import type { Metadata } from 'next';
+import { requirePortal } from '@/lib/portals/gate';
+import { PortalFrame } from '@/components/portals/PortalFrame';
+import { PurchasingWorkspace } from '@/components/purchasing/PurchasingWorkspace';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+export const metadata: Metadata = {
+  title: 'Purchasing portal',
+  robots: { index: false, follow: false },
+  referrer: 'no-referrer',
+};
+
+// Purchasing staff (thomas@, ben@) and admins. Flag off or anyone else: 404.
+// Shell only: the category list and supplier inquiries. No orders (Nabis
+// handles orders and collections; Metrc is wholesale only). No Canix yet.
+export default async function PurchasingPortalPage() {
+  const { access } = await requirePortal('purchasing');
+  return (
+    <PortalFrame portal="purchasing" access={access} title="Purchasing">
+      <p className="max-w-prose text-body-m text-secondary">
+        Supplier inquiries by category. Orders and collections stay in Nabis; Canix is not connected.
+      </p>
+      <PurchasingWorkspace />
+    </PortalFrame>
+  );
+}
