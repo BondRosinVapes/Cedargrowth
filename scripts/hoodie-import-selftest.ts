@@ -9,6 +9,9 @@ import {
   approveRun,
   centsOf,
   duplicateOf,
+  NAME_TOWN_ONLY,
+  licenseColumnIndex,
+  licenseRefFor,
   matchStore,
   monthGap,
   naturalKey,
@@ -75,7 +78,7 @@ const residual = f4.facts.find((fact) => fact.kind === 'dispensary' && fact.name
 const herbal = f4.facts.find((fact) => fact.kind === 'dispensary' && fact.name_raw === 'Herbal IQ - Depew');
 const hive = f4.facts.find((fact) => fact.kind === 'dispensary' && fact.name_raw === 'The Hive - Amherst');
 assert(residual && residual.kind === 'dispensary' && residual.match_status === 'residual' && residual.account_id === null && !f4.queue.some((row) => row.name_normalized === 'nontrackednewyorksales'), 'F4 residual sales are never matched or queued');
-assert(herbal && herbal.kind === 'dispensary' && herbal.match_status === 'auto' && herbal.account_id === accounts[2].id && herbal.metrics.total_units === '4159.56' && herbal.metrics.total_dollars_chg_pct === '1.24' && herbal.metrics.dollars_per_mm_acv_chg_pct === '-0.75', 'F4 keeps fractional units and maps an exact store name');
+assert(herbal && herbal.kind === 'dispensary' && herbal.match_status === 'queued' && herbal.account_id === null && f4.queue.some((row) => row.name_raw === 'Herbal IQ - Depew' && row.reason === NAME_TOWN_ONLY && row.candidate_account_ids.join() === accounts[2].id) && herbal.metrics.total_units === '4159.56' && herbal.metrics.total_dollars_chg_pct === '1.24' && herbal.metrics.dollars_per_mm_acv_chg_pct === '-0.75', 'F4 keeps fractional units and queues an exact name-and-town match for review (license first)');
 assert(hive && hive.kind === 'dispensary' && hive.match_status === 'queued' && hive.metrics.acv_chg_pct === null && hive.metrics.total_dollars === '0', 'F4 turns N/A changes into null and queues an unmatched store');
 
 const f5 = parseHoodieFile({ ...readFixture('2026-11-23_Hoodie_-_VD_NY_Vapes_by_Size.csv'), fileName: '2026-11-23_Hoodie_-_VD_NY_Vapes_by_Size.csv', periodMonth: period });
@@ -111,7 +114,16 @@ const f10 = parseHoodieFile({
 });
 const buffalo = f10.facts.find((fact) => fact.kind === 'dispensary' && fact.name_raw === 'Buffalo Dreams');
 const erieHerbal = f10.facts.find((fact) => fact.kind === 'dispensary' && fact.name_raw === 'Herbal IQ - Depew');
-assert(f9.geography === 'NY:Erie' && f10.geography === 'NY:Erie' && buffalo && buffalo.kind === 'dispensary' && buffalo.match_status === 'auto' && erieHerbal && erieHerbal.kind === 'dispensary' && erieHerbal.match_status === 'auto', 'F10 autos an Erie county name match');
+assert(f9.geography === 'NY:Erie' && f10.geography === 'NY:Erie' && buffalo && buffalo.kind === 'dispensary' && buffalo.match_status === 'queued' && erieHerbal && erieHerbal.kind === 'dispensary' && erieHerbal.match_status === 'queued' && f10.queue.every((row) => row.reason !== '' ), 'F10 flags an Erie county name match for review instead of auto-matching');
+const f10Licensed = parseHoodieFile({
+  ...readFixture('2026-11-23_Hoodie_-_ERIE_VD_Vapes_by_Dispensary.csv'),
+  fileName: '2026-11-23_Hoodie_-_ERIE_VD_Vapes_by_Dispensary.csv',
+  periodMonth: period,
+  accounts,
+  licenseByName: new Map([['buffalodreams', 'OCM-1']]),
+});
+const buffaloLicensed = f10Licensed.facts.find((fact) => fact.kind === 'dispensary' && fact.name_raw === 'Buffalo Dreams');
+assert(!!buffaloLicensed && buffaloLicensed.kind === 'dispensary' && buffaloLicensed.match_status === 'auto' && buffaloLicensed.account_id === accounts[0].id && !f10Licensed.queue.some((row) => row.name_raw === 'Buffalo Dreams'), 'the importer passes the license from the name map and a license match is automatic');
 
 const bytes = new TextEncoder().encode('cedargrowth,hoodie\n');
 const hash = sha256Hex(bytes);
@@ -144,6 +156,12 @@ const licensed = matchStore({ nameRaw: 'Unknown Store', geography: 'NY', license
 assert(prefix.match_status === 'queued' && prefix.createAccount === false && prefix.queue?.reason.startsWith('Prefix only'), 'a prefix-only store is queued and no account is created');
 assert(several.match_status === 'queued' && several.queue?.candidate_account_ids.length === 2, 'several accounts go to the queue');
 assert(erieMiss.match_status === 'queued' && reused.match_status === 'manual' && reused.account_id === accounts[0].id && reused.queue === null && none.match_status === 'none', 'Erie county must agree, and a saved resolution is reused');
+const nameOnly = matchStore({ nameRaw: 'Buffalo Dreams', geography: 'NY:Erie', accounts, prior: null });
+const wrongLicense = matchStore({ nameRaw: 'Buffalo Dreams', geography: 'NY:Erie', licenseRef: 'OCM-999', accounts, prior: null });
+assert(nameOnly.match_status === 'queued' && nameOnly.account_id === null && nameOnly.queue?.reason === NAME_TOWN_ONLY && nameOnly.queue.candidate_account_ids.join() === accounts[0].id, 'a name-and-town match without a license is queued with its candidate, never automatic');
+assert(wrongLicense.match_status === 'queued' && wrongLicense.account_id === null, 'an unknown license falls back to name and town and is still queued');
+assert(licenseColumnIndex(['Dispensary', 'Total $', 'License Number']) === 2 && licenseColumnIndex(['Dispensary', 'License #']) === 1 && licenseColumnIndex(['Dispensary', 'Total $']) === -1, 'a license column is found by its common header names');
+assert(licenseRefFor('Buffalo Dreams', ' OCM-7 ', new Map([['buffalodreams', 'OCM-1']])) === 'OCM-7' && licenseRefFor('Buffalo Dreams', '', new Map([['buffalodreams', 'OCM-1']])) === 'OCM-1' && licenseRefFor('Elsewhere', null, new Map()) === null, 'a license in the file wins over the name map');
 assert(licensed.match_status === 'auto' && licensed.account_id === accounts[0].id && licensed.createAccount === false, 'a license matches one account and still does not create one');
 
 assert(rowCountCheck(100, null).status === 'no_prior' && rowCountCheck(100, 100).status === 'within' && rowCountCheck(70, 100).status === 'outside', 'row count warns outside 20 percent and skips a first file');
@@ -159,6 +177,9 @@ const tieB = parseHoodieFile({
 });
 const metricCells = (dollars: string) => VD_FIELDS.map((field) => (field[1] === 'total_dollars' ? dollars : field[2] === 'change' ? '0' : '1')).join(',');
 const metricHeader = VD_FIELDS.map((field) => field[0]).join(',');
+const licColumn = parseHoodieFile({ fileName: 'lic_VD_NY_Vapes_by_Dispensary.csv', csv: `Dispensary,${metricHeader},License Number\nRenamed Store,${metricCells('20.50')},OCM-1\n`, periodMonth: period, accounts });
+const licFact = licColumn.facts.find((fact) => fact.kind === 'dispensary');
+assert(licColumn.reportType === 'F4' && !!licFact && licFact.kind === 'dispensary' && licFact.match_status === 'auto' && licFact.account_id === accounts[0].id, 'a license column in the file matches on license even when the name differs');
 const tieStores = parseHoodieFile({ fileName: 'tie_VD_NY_Vapes_by_Dispensary.csv', csv: `Dispensary,${metricHeader}\nOnly Store,${metricCells('20.50')}\n`, periodMonth: period, accounts: [] });
 const tieSize = parseHoodieFile({ fileName: 'tie_VD_NY_Vapes_by_Size.csv', csv: `Category,Size,${metricHeader}\nVapes,1000.00 mg,${metricCells('20.50')}\n`, periodMonth: period });
 const tieSub = parseHoodieFile({ fileName: 'tie_VD_NY_Vapes_by_Subsegment.csv', csv: `Category,Segment,Sub-segment,${metricHeader}\nVapes,Disposables,Disposables,${metricCells('20.50')}\n`, periodMonth: period });
@@ -321,6 +342,26 @@ const replacement: Fact[] = [{ kind: 'market_sales', period_month: '2026-10-01',
 const replaced = upsertFacts(after, replacement);
 const replacedAgain = upsertFacts(replaced, replacement);
 assert(replaced.filter((fact) => fact.kind === 'market_sales').length === 1 && replacedAgain.filter((fact) => fact.kind === 'market_sales' && fact.dollars === '30.00').length === 1, 'a later period upsert replaces the published dollars once');
+
+// Migration 0151: the database refuses self-approval and the route says why.
+{
+  const refusing: HoodieDb = {
+    from: () => ({ select: () => ({ eq: () => ({ range: async () => ({ data: [], error: null }) }) }) }),
+    rpc: async (fn: string) => fn === 'hoodie_publish_import'
+      ? { data: { ok: false, published: false, reason: 'The uploader cannot approve their own file. A different named staff person has to publish it.' }, error: null }
+      : { data: [], error: null },
+  };
+  const refused = await handleHoodieImport({
+    actorId: 'owner-1',
+    approverLabel: 'ops@cedargrowthco.com',
+    grants: [{ brand: 'cedargrowth', role: 'owner' }],
+    request: new Request('https://www.cedargrowthco.com/api/admin/crm/hoodie-import', { method: 'POST', headers: { origin: 'https://www.cedargrowthco.com', 'x-cedargrowth-crm': '1', 'content-type': 'application/json' }, body: JSON.stringify({ brand: 'cedargrowth', action: 'publish', runId: '771e59ec-0007-46b9-917b-01468660d6a8' }) }),
+    db: refusing,
+  });
+  assert(refused.status === 409 && refused.body.published === false && String(refused.body.reason).startsWith('The uploader cannot approve'), 'a self-approval refused by the database comes back as a 409 with the reason');
+  const handlerSrc = readFileSync(join(import.meta.dirname, '../src/lib/crm/hoodieImportHandler.ts'), 'utf8');
+  assert(handlerSrc.includes("db.from('crm_store_name_map')") && handlerSrc.includes('licenseByName,'), 'the importer loads the published name map and passes licenses to the parser');
+}
 
 if (failures) {
   console.error(`${failures} failed`);

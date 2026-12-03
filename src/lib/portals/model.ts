@@ -51,14 +51,23 @@ export const PURCHASING_EMAILS: readonly string[] = [
   'ben@cedargrowthco.com',
 ];
 
+// Sales manager (Gary, Dec 3 2026: Nick is the sales manager; he sets rep
+// targets and Wave/priority). Sales portal, every CedarGrowth account. Not an
+// admin. Until a grants table exists this allowlist is the source.
+export const SALES_MANAGER_EMAILS: readonly string[] = [
+  'nick@cedargrowthco.com',
+];
+
 export type PortalConfig = {
   adminEmails: readonly string[];
   purchasingEmails: readonly string[];
+  salesManagerEmails?: readonly string[];
 };
 
 export const DEFAULT_PORTAL_CONFIG: PortalConfig = {
   adminEmails: ADMIN_EMAILS,
   purchasingEmails: PURCHASING_EMAILS,
+  salesManagerEmails: SALES_MANAGER_EMAILS,
 };
 
 export function normalizeEmail(value: unknown): string | null {

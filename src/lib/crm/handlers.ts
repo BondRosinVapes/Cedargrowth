@@ -40,6 +40,7 @@ import { monthCapacityRange, monthStart, monthStarts, parseCapacityWrite, parseF
 import { monthCloseWindow, weekCloseWindow } from './forecastRead';
 import { buildDigest, digestConfigured, digestFromAddress, digestRecipients, digestSummary, nyWeek, renderDigestHtml, renderDigestText, secretMatches } from './digest';
 import { COVERAGE_UPLOAD, NEEDS_HOODIE, NY_REGIONS } from './nyRegions';
+import { MARKET_STATE_UNKNOWN, marketShareLabel, type MarketStateReader } from './marketState';
 import { coverageLabel, territoryTiles, TERRITORY_METRICS, type TerritoryMetric } from './territory';
 import { coordinatesInRange, unmappedAccountCount, type MapPin } from './nyMap';
 import { nextBestActions, snoozeUntil } from './nextAction';
@@ -66,6 +67,9 @@ export type CrmContext = {
   grants: readonly DeskGrant[];
   request: Request;
   store: CrmStore;
+  // Territory view only: reads whether Hoodie data is missing, staged or
+  // published. Absent in tests and other routes.
+  marketState?: MarketStateReader;
 };
 
 function denied(auth: { status: number; reason: string }): CrmResult {
@@ -1569,6 +1573,8 @@ export async function handleTerritory(ctx: CrmContext): Promise<CrmResult> {
     territories: loaded.territories,
   });
   const latest = loaded.retailers.map((row) => row.uploadedAt).sort().at(-1) ?? null;
+  // Hoodie data is CedarGrowth market intel. Bond keeps its existing label.
+  const marketState = auth.brand === 'cedargrowth' && ctx.marketState ? await ctx.marketState().catch(() => MARKET_STATE_UNKNOWN) : null;
   return {
     status: 200,
     body: {
@@ -1581,7 +1587,8 @@ export async function handleTerritory(ctx: CrmContext): Promise<CrmResult> {
       unknown: view.unknown.map((row) => ({ id: row.id, displayName: row.displayName, county: row.county })),
       coverage: NY_REGIONS.map((region) => ({ region, label: coverageLabel({ region, accounts: loaded.accounts, retailers: loaded.retailers }) })),
       coverageSource: latest ? `From state list uploaded ${latest.slice(0, 10)}` : COVERAGE_UPLOAD,
-      marketShare: NEEDS_HOODIE,
+      marketShare: marketState ? marketShareLabel(marketState) : NEEDS_HOODIE,
+      marketState: marketState?.state ?? null,
       territories: loaded.territories,
       pins: territoryPins(loaded.accounts, loaded.contacts, auth.brand),
       unmapped: unmappedAccountCount(loaded.accounts.filter((row) => row.brand === auth.brand)),

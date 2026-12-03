@@ -314,6 +314,8 @@ export function centsOf(value: string | null): bigint | null {
   return neg ? -cents : cents;
 }
 
+export const NAME_TOWN_ONLY = 'Matched by name and town only, no license number. Confirm before publishing.';
+
 export function matchStore(input: {
   nameRaw: string;
   geography: HoodieGeography;
@@ -350,7 +352,16 @@ export function matchStore(input: {
   const fullHits = input.accounts.filter((account) => normalizeKey(account.displayName) === nameNormalized);
   const agreed = fullHits.filter(agrees);
   if (fullHits.length > 0) {
-    if (agreed.length === 1) return { ...refuse, match_status: 'auto', account_id: agreed[0].id, queue: null };
+    // License first (gap E3): a name-and-town match is never automatic. It is
+    // queued with its single candidate so a person confirms it.
+    if (agreed.length === 1) {
+      return {
+        ...refuse,
+        match_status: 'queued',
+        account_id: null,
+        queue: queueFor(input, nameNormalized, [agreed[0].id], NAME_TOWN_ONLY),
+      };
+    }
     const reason = fullHits.length > 1 && agreed.length !== 1
       ? (agreed.length > 1 ? 'Several accounts match this store name.' : 'City or county does not agree.')
       : 'City or county does not agree.';
@@ -574,6 +585,9 @@ export function parseHoodieFile(input: {
   compareMonth?: string | null;
   accounts?: readonly StoreAccount[];
   prior?: readonly PriorResolution[];
+  // Store name -> license number (crm_store_name_map, 0150). Used when the
+  // file has no license column, so matching stays license first.
+  licenseByName?: ReadonlyMap<string, string>;
   priorRowCount?: number | null;
   priorPeriod?: string | null;
 }): ParsedHoodieFile {
@@ -617,7 +631,7 @@ export function parseHoodieFile(input: {
   const priorByName = new Map((input.prior || []).map((row) => [row.nameNormalized, row]));
   const built = report === 'F1' || report === 'F2' || report === 'F7'
     ? parseWide(report, grid, base.errors, base.warnings)
-    : parseTall(report, grid, period as string, input.accounts || [], priorByName, base.errors, base.warnings);
+    : parseTall(report, grid, period as string, input.accounts || [], priorByName, base.errors, base.warnings, input.licenseByName);
   base.rows = built.rows;
   const deduped = dedupeFacts(built.facts);
   base.facts = deduped.facts;
@@ -752,6 +766,21 @@ function checkWideTotal(dates: { index: number; day: string }[], row: string[], 
   if (sum !== centsOf(total.value)) errors.push(`Row ${line}: the Total column does not equal the sum of the months.`);
 }
 
+// A license column in the file wins; otherwise the name map. Both are
+// normalized the same way matchStore compares account license numbers.
+const LICENSE_HEADERS = new Set(['license', 'licensenumber', 'license#', 'licenseno', 'licenseid', 'ocmlicense', 'ocmlicensenumber']);
+
+export function licenseColumnIndex(header: readonly string[]): number {
+  return header.findIndex((cell) => LICENSE_HEADERS.has(cell.trim().toLowerCase().replace(/[\s_.-]+/g, '')));
+}
+
+export function licenseRefFor(name: string, fromFile: string | null, licenseByName?: ReadonlyMap<string, string>): string | null {
+  const direct = (fromFile ?? '').trim();
+  if (direct) return direct;
+  if (!licenseByName) return null;
+  return licenseByName.get(normalizeKey(name)) ?? null;
+}
+
 function parseTall(
   report: ReportType,
   grid: string[][],
@@ -760,8 +789,10 @@ function parseTall(
   priorByName: Map<string, PriorResolution>,
   errors: string[],
   warnings: string[],
+  licenseByName?: ReadonlyMap<string, string>,
 ): { rows: StagedRow[]; facts: Fact[]; queue: QueueItem[]; signature: string } {
   const header = (grid[0] || []).map((cell) => cell.trim());
+  const licenseAt = licenseColumnIndex(header);
   const rows: StagedRow[] = [];
   const facts: Fact[] = [];
   const queue: QueueItem[] = [];
@@ -842,6 +873,7 @@ function parseTall(
         const decision = matchStore({
           nameRaw: name,
           geography,
+          licenseRef: licenseRefFor(name, licenseAt === -1 ? null : row[licenseAt] ?? null, licenseByName),
           accounts,
           prior: priorByName.get(normalizeKey(name)) ?? null,
         });

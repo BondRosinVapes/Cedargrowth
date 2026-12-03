@@ -6,6 +6,7 @@ import { authorizeCrmRequest, canExport, type DeskGrant } from './engine';
 import {
   HOODIE_BRAND,
   namedStaffLabel,
+  normalizeKey,
   parseHoodieFile,
   reviewPack,
   stagePayload,
@@ -21,6 +22,8 @@ export type HoodieDb = {
       eq: (column: string, value: string) => {
         range: (from: number, to: number) => Promise<{ data: Record<string, unknown>[] | null; error: { message: string } | null }>;
       };
+      // Unfiltered paging (crm_store_name_map has no brand column).
+      range?: (from: number, to: number) => Promise<{ data: Record<string, unknown>[] | null; error: { message: string } | null }>;
     };
   };
   rpc: (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
@@ -74,7 +77,9 @@ export async function handleHoodieImport(input: {
       results.push(data && typeof data === 'object' ? data : { ok: false });
     }
     const published = results.every((row) => (row as { ok?: boolean; published?: boolean }).ok === true && (row as { published?: boolean }).published === true);
-    return { status: published ? 200 : 409, body: { ok: published, published, approver, files: results } };
+    // Migration 0151: the database refuses when the approver uploaded the file.
+    const refusal = results.map((row) => (row as { reason?: unknown }).reason).find((reason): reason is string => typeof reason === 'string' && reason.length > 0);
+    return { status: published ? 200 : 409, body: { ok: published, published, approver, files: results, ...(published || !refusal ? {} : { reason: refusal }) } };
   }
 
   if (loaded.action === 'resolve') {
@@ -103,6 +108,7 @@ export async function handleHoodieImport(input: {
   if ('error' in accounts) return { status: 503, body: { ok: false, reason: accounts.error } };
   const prior = await loadResolutions(input.db);
   if ('error' in prior) return { status: 503, body: { ok: false, reason: prior.error } };
+  const licenseByName = await loadNameMap(input.db);
 
   const parsed = reviewPack(loaded.files.map((file) => parseHoodieFile({
     fileName: file.fileName,
@@ -113,6 +119,7 @@ export async function handleHoodieImport(input: {
     compareMonth: loaded.compareMonth,
     accounts: accounts.rows,
     prior: prior.rows,
+    licenseByName,
   })));
   const files = [];
   for (const file of parsed) {
@@ -160,6 +167,31 @@ async function loadAccounts(db: HoodieDb): Promise<{ rows: StoreAccount[] } | { 
     if (!data || data.length < PAGE) break;
   }
   return { rows };
+}
+
+// Store name -> license from the published name map (0150). A match aid only:
+// a license found here still has to equal an account's license number. When
+// the table cannot be read the map is empty and every name match is queued.
+async function loadNameMap(db: HoodieDb): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  const ambiguous = new Set<string>();
+  for (let from = 0; ; from += PAGE) {
+    const query = db.from('crm_store_name_map').select('license, store_name');
+    if (!query.range) return new Map();
+    const { data, error } = await query.range(from, from + PAGE - 1);
+    if (error) return new Map();
+    for (const row of data || []) {
+      const key = normalizeKey(String(row.store_name ?? ''));
+      const license = String(row.license ?? '').trim();
+      if (!key || !license) continue;
+      if (map.has(key) && map.get(key) !== license) ambiguous.add(key);
+      map.set(key, license);
+    }
+    if (!data || data.length < PAGE) break;
+  }
+  // Two licenses under one store name prove nothing; leave those to review.
+  for (const key of ambiguous) map.delete(key);
+  return map;
 }
 
 async function loadResolutions(db: HoodieDb): Promise<{ rows: PriorResolution[] } | { error: string }> {
