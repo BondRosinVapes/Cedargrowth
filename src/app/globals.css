@@ -293,3 +293,45 @@
     stroke-dashoffset: 0 !important;
   }
 }
+
+/*
+  Process line. Values copied from the Bond Way oil stroke
+  (viewBox 1200x60, the two dash layers, and the 6s / 4.5s flow).
+  The traveling dashes pause offscreen. Reduced motion drops the
+  dashes and holds the full wave.
+*/
+.process-line {
+  display: block;
+  width: 100%;
+  height: 46px;
+  margin: 8px 0 10px;
+}
+.process-flow {
+  animation: processFlow 6s linear infinite;
+  animation-play-state: paused;
+}
+.process-line.is-live .process-flow {
+  animation-play-state: running;
+}
+.process-hl {
+  animation-duration: 4.5s;
+}
+@keyframes processFlow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -760; }
+}
+@media (min-width: 900px) {
+  .process-line {
+    height: 3.59375vw;
+    margin-bottom: 0.78125vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .process-flow {
+    display: none;
+    animation: none;
+  }
+  .process-base {
+    opacity: 1;
+  }
+}
