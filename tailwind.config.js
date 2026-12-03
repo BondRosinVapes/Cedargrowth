@@ -45,7 +45,6 @@ module.exports = {
 
       // Accent and signal. One accent, cedar, capped at four uses per screen.
       cedar: rgb('--accent-cedar'),
-      gold: rgb('--accent-gold'),
       verdant: rgb('--accent-verdant'),
       pass: rgb('--signal-pass'),
       attention: rgb('--signal-attention'),

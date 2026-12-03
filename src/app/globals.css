@@ -295,48 +295,43 @@
 }
 
 /*
-  Process line. The stroke is fully drawn by default. Motion preference
-  holds it undrawn until it enters view, then draws it once and lets a
-  short sheen travel the stroke. Offscreen, the sheen pauses. Reduced
-  motion keeps the drawn line and drops the sheen.
+  Process line. Values copied from the Bond Way oil stroke
+  (viewBox 1200x60, the two dash layers, and the 6s / 4.5s flow).
+  The traveling dashes pause offscreen. Reduced motion drops the
+  dashes and holds the full wave.
 */
-@keyframes processDraw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+.process-line {
+  display: block;
+  width: 100%;
+  height: 46px;
+  margin: 8px 0 10px;
 }
-@keyframes processSheen {
+.process-flow {
+  animation: processFlow 6s linear infinite;
+  animation-play-state: paused;
+}
+.process-line.is-live .process-flow {
+  animation-play-state: running;
+}
+.process-hl {
+  animation-duration: 4.5s;
+}
+@keyframes processFlow {
   from { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: -1; }
+  to { stroke-dashoffset: -760; }
 }
-.process-stroke {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-}
-.process-sheen {
-  stroke-dasharray: 0.07 0.93;
-  opacity: 0;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .process-line:not(.is-drawn) .process-stroke {
-    stroke-dashoffset: 1;
-  }
-  .process-line.is-drawn .process-stroke {
-    animation: processDraw 1100ms var(--ease-cedar) forwards;
-  }
-  .process-line.is-drawn .process-sheen {
-    opacity: 0.4;
-    animation: processSheen 16s linear 1100ms infinite;
-  }
-  .process-line.is-drawn:not(.is-live) .process-sheen {
-    animation-play-state: paused;
+@media (min-width: 900px) {
+  .process-line {
+    height: 3.59375vw;
+    margin-bottom: 0.78125vw;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .process-stroke {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-  .process-sheen {
+  .process-flow {
     display: none;
+    animation: none;
+  }
+  .process-base {
+    opacity: 1;
   }
 }

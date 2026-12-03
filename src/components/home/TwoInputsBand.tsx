@@ -64,7 +64,7 @@ export function TwoInputsBand() {
     <section className="bg-ink py-16 md:py-24">
       <div className="mx-auto flex max-w-content flex-col gap-12 px-page-margin-mobile md:gap-16 md:px-page-margin">
         <div className="flex flex-col items-start gap-8 md:gap-10">
-          <div className="flex w-full flex-col gap-2">
+          <div className="w-full">
             <p className="font-mono text-eyebrow-m font-medium uppercase text-bone md:text-eyebrow">
               The Process
             </p>
