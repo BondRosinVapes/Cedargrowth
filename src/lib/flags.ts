@@ -16,3 +16,13 @@ function readBooleanFlag(value: string | undefined): boolean {
 export function isAgeGateEnabled(): boolean {
   return readBooleanFlag(process.env.NEXT_PUBLIC_AGE_GATE_ENABLED);
 }
+
+// Three portals (Sales, Purchasing, Admin). Defaults OFF. Server-side only:
+// read from PORTALS_ENABLED at request time (not a NEXT_PUBLIC_ var, so it is
+// not baked into the browser bundle and a deploy is not needed to flip it).
+// With the flag off, /sales (home), /purchasing, /admin and /admin/employees
+// return 404 and the sign-in route behaves exactly as before. Do not set
+// PORTALS_ENABLED in any environment until the gates and Gary approve.
+export function isPortalsEnabled(): boolean {
+  return readBooleanFlag(process.env.PORTALS_ENABLED);
+}

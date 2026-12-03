@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { KELVIN_COOKIE, readSession } from '@/lib/kelvinAuth';
 import { SALES_AT_COOKIE } from '@/lib/crm/engine';
+import { isPortalPath } from '@/lib/portals/model';
 
 // KELVIN remains a valid owner path into the CRM. A sales cookie is the other
 // door, and the route still checks an explicit membership before any data.
@@ -17,6 +18,16 @@ export async function middleware(req: NextRequest) {
       res.headers.set('cache-control', 'private, no-store');
       res.headers.set('vary', 'cookie');
     }
+    return res;
+  }
+
+  // Portal pages (flag-gated in the page itself). Middleware only adds cache
+  // headers here. It never authorizes and never opens a route: with the flag
+  // off the page returns 404, and with no session the page returns 404.
+  if (isPortalPath(pathname)) {
+    const res = NextResponse.next();
+    res.headers.set('cache-control', 'private, no-store');
+    res.headers.set('vary', 'cookie');
     return res;
   }
 
@@ -47,5 +58,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/kelvin', '/admin/kelvin/:path*', '/admin/crm', '/admin/crm/:path*', '/sales/field', '/sales/field/:path*', '/manufacturing'],
+  matcher: ['/sales', '/admin/kelvin', '/admin/kelvin/:path*', '/admin/crm', '/admin/crm/:path*', '/sales/field', '/sales/field/:path*', '/manufacturing'],
 };
