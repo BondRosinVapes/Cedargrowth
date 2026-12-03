@@ -64,28 +64,29 @@ export function TwoInputsBand() {
     <section className="bg-ink py-16 md:py-24">
       <div className="mx-auto flex max-w-content flex-col gap-12 px-page-margin-mobile md:gap-16 md:px-page-margin">
         <div className="flex flex-col items-start gap-8 md:gap-10">
-          <div className="w-full">
-            <p className="font-mono text-eyebrow-m font-medium uppercase text-bone md:text-eyebrow">
-              The Process
-            </p>
-            <ProcessLine />
+          <div className="flex flex-col items-start gap-3">
+            <Eyebrow className="!text-bone">{home.twoInputs.eyebrow}</Eyebrow>
+            <ButtonLink
+              href="https://www.bondvapes.com/about"
+              variant="ghost"
+              target="_blank"
+              rel="noopener"
+              className="!text-bone focus-visible:!outline-bone"
+            >
+              {home.twoInputs.cta}
+            </ButtonLink>
           </div>
-          <Eyebrow className="!text-bone">{home.twoInputs.eyebrow}</Eyebrow>
           <StageHeadline text={home.twoInputs.headline} />
           <p className="max-w-editorial text-body-m-m text-bone/80 md:text-body-l">
             {home.twoInputs.body}
           </p>
-          <ButtonLink
-            href="https://www.bondvapes.com/about"
-            variant="ghost"
-            target="_blank"
-            rel="noopener"
-            className="!text-bone focus-visible:!outline-bone"
-          >
-            {home.twoInputs.cta}
-          </ButtonLink>
         </div>
-        <ol className="grid list-none grid-cols-1 gap-10 md:grid-cols-2 md:gap-gutter lg:grid-cols-4">
+        <div className="w-full">
+          <p className="font-mono text-eyebrow-m font-medium uppercase text-bone md:text-eyebrow">
+            The Process
+          </p>
+          <ProcessLine />
+          <ol className="grid list-none grid-cols-1 gap-10 md:grid-cols-2 md:gap-gutter lg:grid-cols-4">
           {STAGES.map((stage, index) => {
             const numeral = String(index + 1).padStart(2, '0');
             return (
@@ -125,6 +126,7 @@ export function TwoInputsBand() {
             );
           })}
         </ol>
+        </div>
       </div>
     </section>
   );
