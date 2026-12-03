@@ -58,14 +58,14 @@ const STAGES: {
 
 export function TwoInputsBand() {
   return (
-    <section className="bg-parchment py-16 md:py-24">
+    <section className="bg-ink py-16 md:py-24">
       <div className="mx-auto flex max-w-content flex-col gap-12 px-page-margin-mobile md:gap-16 md:px-page-margin">
         <div className="flex max-w-editorial flex-col items-start gap-6">
-          <Eyebrow>{home.twoInputs.eyebrow}</Eyebrow>
-          <h2 className="font-display text-heading-m-m text-primary md:text-heading-m">
+          <Eyebrow className="!text-bone">{home.twoInputs.eyebrow}</Eyebrow>
+          <h2 className="font-display text-heading-m-m text-bone md:text-heading-m">
             <LineReveal text={home.twoInputs.headline} />
           </h2>
-          <p className="text-body-m-m text-secondary md:text-body-l">
+          <p className="text-body-m-m text-bone/80 md:text-body-l">
             {home.twoInputs.body}
           </p>
           <ButtonLink
@@ -73,6 +73,7 @@ export function TwoInputsBand() {
             variant="ghost"
             target="_blank"
             rel="noopener"
+            className="!text-bone focus-visible:!outline-bone"
           >
             {home.twoInputs.cta}
           </ButtonLink>
@@ -83,7 +84,7 @@ export function TwoInputsBand() {
             return (
               <li key={stage.title} className="min-w-0">
                 <Rise delay={index * 0.1} className="flex flex-col [--cg-dur:360ms]">
-                  <div className="relative aspect-[3/4] overflow-hidden bg-ink">
+                  <div className="relative aspect-[3/4] overflow-hidden border border-bone/50 bg-ink">
                     <InputPlateVideo
                       mp4={stage.media.mp4}
                       webm={stage.media.webm}
@@ -100,10 +101,10 @@ export function TwoInputsBand() {
                       {numeral}
                     </span>
                   </div>
-                  <h3 className="mt-5 font-display text-heading-s-m text-primary md:text-heading-s">
+                  <h3 className="mt-5 font-display text-heading-s-m text-bone md:text-heading-s">
                     {stage.title}
                   </h3>
-                  <p className="mt-3 text-body-m-m text-secondary md:text-body-m">
+                  <p className="mt-3 text-body-m-m text-bone/80 md:text-body-m">
                     {stage.body}
                   </p>
                 </Rise>
