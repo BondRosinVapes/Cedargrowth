@@ -83,8 +83,8 @@ export function TwoInputsBand() {
             const numeral = String(index + 1).padStart(2, '0');
             return (
               <li key={stage.title} className="min-w-0">
-                <Rise delay={index * 0.1} className="flex flex-col [--cg-dur:360ms]">
-                  <div className="relative aspect-[3/4] overflow-hidden border border-bone/50 bg-ink">
+                <Rise delay={index * 0.1} className="[--cg-dur:360ms]">
+                  <div className="relative aspect-[2/3] overflow-hidden border border-bone/50 bg-ink">
                     <InputPlateVideo
                       mp4={stage.media.mp4}
                       webm={stage.media.webm}
@@ -92,21 +92,23 @@ export function TwoInputsBand() {
                     />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-ink/90 to-transparent"
+                      className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgb(28_27_25/0.85)_0%,rgb(28_27_25/0.85)_62%,transparent_100%)]"
                     />
-                    <span
-                      aria-hidden="true"
-                      className="absolute bottom-4 left-4 z-10 font-display text-display-l text-bone md:bottom-5 md:left-5"
-                    >
-                      {numeral}
-                    </span>
+                    <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-1.5 px-4 pb-4 md:px-5 md:pb-5">
+                      <span
+                        aria-hidden="true"
+                        className="font-display text-display-l leading-none text-bone"
+                      >
+                        {numeral}
+                      </span>
+                      <h3 className="font-display text-heading-m-m text-bone md:text-heading-m lg:text-heading-s xl:text-heading-m">
+                        {stage.title}
+                      </h3>
+                      <p className="text-body-m-m text-bone/80 md:text-body-m lg:text-body-m-m xl:text-body-m">
+                        {stage.body}
+                      </p>
+                    </div>
                   </div>
-                  <h3 className="mt-5 font-display text-heading-s-m text-bone md:text-heading-s">
-                    {stage.title}
-                  </h3>
-                  <p className="mt-3 text-body-m-m text-bone/80 md:text-body-m">
-                    {stage.body}
-                  </p>
                 </Rise>
               </li>
             );
