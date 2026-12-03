@@ -106,17 +106,17 @@ export function TwoInputsBand() {
                           'linear-gradient(to top, rgb(var(--surface-ink) / 0.92) 0%, rgb(var(--surface-ink) / 0.92) 68%, transparent 100%)',
                       }}
                     />
-                    <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-1.5 px-4 pb-4 md:px-5 md:pb-5 lg:gap-1 lg:px-3 lg:pb-3">
+                    <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 px-4 pb-4 md:px-5 lg:px-3">
                       <span
                         aria-hidden="true"
                         className="font-display text-display-l leading-none text-bone lg:text-[26px] xl:text-display-xl-m xl:leading-none"
                       >
                         {numeral}
                       </span>
-                      <h3 className="font-display text-heading-m-m text-bone md:text-heading-m lg:text-heading-s-m lg:leading-tight xl:text-heading-s">
+                      <h3 className="whitespace-nowrap font-display text-[24px] leading-none text-bone md:text-[28px] lg:text-[18px] xl:text-[22px]">
                         {stage.title}
                       </h3>
-                      <p className="text-body-m-m text-bone/80 md:text-body-m lg:text-caption lg:leading-[1.4] xl:text-body-m-m">
+                      <p className="min-h-[5em] text-body-m-m text-bone/80 md:text-body-m lg:min-h-[5.7em] lg:text-caption lg:leading-[1.4] xl:min-h-[5em] xl:text-body-m-m">
                         {stage.body}
                       </p>
                     </div>
