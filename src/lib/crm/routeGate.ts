@@ -16,6 +16,7 @@ export async function runCrm(
   const access = await resolveDeskAccess();
   const result = await handle({
     actorId: access.actorId,
+    actorEmail: access.email ?? null,
     grants: access.grants,
     request,
     store: getCrmStore(),

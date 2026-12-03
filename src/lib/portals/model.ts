@@ -17,11 +17,11 @@ export type PortalRole = (typeof PORTAL_ROLES)[number];
 
 export const PORTAL_BRAND = 'cedargrowth' as const;
 
-// Portals that exist as pages in this build. Only Sales is built. Purchasing
-// and Admin are in the role model (so access rules and allowlists are settled
-// once) but have no pages, no screens and no data yet. Nothing routes to an
-// unbuilt portal.
-export const BUILT_PORTALS: readonly Portal[] = ['sales'];
+// Portals that exist as pages in this build. Sales is built. Admin has one
+// page (market data, priority ranking, crossover alerts and data imports;
+// Gary, Dec 3 2026: market data and priority ranking on both Sales and Admin).
+// Purchasing is in the role model only: no page, no screens, no data.
+export const BUILT_PORTALS: readonly Portal[] = ['sales', 'admin'];
 
 export const PORTAL_PATH: Record<Portal, string> = {
   sales: '/sales',
@@ -70,10 +70,10 @@ export function normalizeEmail(value: unknown): string | null {
 
 // Portal route detection for the middleware (cache headers only). It never
 // authorizes. /sales/signin and /sales/field are existing routes and are not
-// portal pages. /admin/crm and /admin/kelvin keep their own gates. Only the
-// Sales home is a portal page in this build.
+// portal pages. /admin/crm and /admin/kelvin keep their own gates. The Sales
+// home and the Admin home are the portal pages in this build.
 export function isPortalPath(pathname: string): boolean {
-  return pathname === '/sales';
+  return pathname === '/sales' || pathname === '/admin';
 }
 
 export function isBuiltPortal(portal: Portal): boolean {

@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import { requirePortal } from '@/lib/portals/gate';
 import { accountScopeFor } from '@/lib/portals/access';
 import { PortalFrame } from '@/components/portals/PortalFrame';
-import { PortalHome } from '@/components/portals/PortalHome';
-import { SALES_SECTIONS, type HomeSection } from '@/lib/portals/sections';
+import { SalesWorkspace } from '@/components/sales/SalesWorkspace';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -14,22 +13,18 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
 };
 
-// Flag off: 404. No data is read in this phase.
+// Flag off: 404. Data comes from /api/sales/*, which filters to the viewer's
+// own accounts unless they are an admin or the sales manager.
 export default async function SalesPortalPage() {
   const { access } = await requirePortal('sales');
   const scope = accountScopeFor(access);
-  const sections: HomeSection[] = SALES_SECTIONS.slice();
-  // Admins already have the CRM desk. Salespeople are not linked to it here,
-  // because the desk shows every account until the own-accounts filter is wired.
-  if (access.isAdmin) {
-    sections.push({ title: 'Wholesale CRM desk', detail: 'The existing desk with every CedarGrowth account, pipeline, batches and signals.', href: '/admin/crm' });
-  }
   const intro = scope === 'all'
-    ? 'Dispensaries and wholesale. You can see every CedarGrowth account. Nothing here is loaded yet, so empty means not built, not zero.'
-    : 'Dispensaries and wholesale. You see your own accounts only. Nothing here is loaded yet, so empty means not built, not zero.';
+    ? 'Dispensaries and wholesale. You see every CedarGrowth account.'
+    : 'Dispensaries and wholesale. You see your own accounts only.';
   return (
     <PortalFrame portal="sales" access={access} title="Sales">
-      <PortalHome intro={intro} sections={sections} />
+      <p className="max-w-prose text-body-m text-secondary">{intro}</p>
+      {scope === 'none' ? <p className="text-body-m text-secondary">Your sign-in has no Sales accounts.</p> : <SalesWorkspace scope={scope} />}
     </PortalFrame>
   );
 }

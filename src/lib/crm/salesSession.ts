@@ -21,6 +21,8 @@ export type SalesAccess = {
 export type DeskAccess = {
   actorId: string | null;
   label: string;
+  // The signed-in address, used by the own-accounts rule. Null when unknown.
+  email?: string | null;
   grants: DeskGrant[];
   source: 'kelvin_owner' | 'membership' | 'none';
 };
@@ -82,7 +84,7 @@ export async function resolveDeskAccess(): Promise<DeskAccess> {
       requestedBrand: null,
     });
     if (decision.ok) {
-      return { actorId: decision.actorId, label: kelvinEmail, grants: decision.grants, source: 'kelvin_owner' };
+      return { actorId: decision.actorId, label: kelvinEmail, email: kelvinEmail, grants: decision.grants, source: 'kelvin_owner' };
     }
   }
   const sales = await resolveSalesAccess();
@@ -94,7 +96,7 @@ export async function resolveDeskAccess(): Promise<DeskAccess> {
     requestedBrand: null,
   });
   if (!decision.ok) {
-    return { actorId: sales.userId, label: sales.email ?? 'Sales session', grants: [], source: 'none' };
+    return { actorId: sales.userId, label: sales.email ?? 'Sales session', email: sales.email, grants: [], source: 'none' };
   }
-  return { actorId: decision.actorId, label: sales.email ?? 'Sales session', grants: decision.grants, source: 'membership' };
+  return { actorId: decision.actorId, label: sales.email ?? 'Sales session', email: sales.email, grants: decision.grants, source: 'membership' };
 }
