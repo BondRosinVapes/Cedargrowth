@@ -1,4 +1,4 @@
-# Portals: role model, Sales portal and Admin sales oversight
+# Portals: role model, Sales, Admin and Purchasing
 
 Status: draft. Slice 1 of the Sales portal sits on top of P1 (PR #90).
 
@@ -9,7 +9,8 @@ Migration `0150_crm_sales_portal_slice1.sql` is applied to the hosted CedarGrowt
 No invites, no sends, no Gmail or Calendar OAuth, no logins created.
 
 ## What exists
-- Role model and access rules: `src/lib/portals/model.ts`, `access.ts`. Sales and Admin have pages. Purchasing is modeled only (no page, no data).
+- Role model and access rules: `src/lib/portals/model.ts`, `access.ts`. Sales, Admin and Purchasing have pages. Landing after sign-in: admins `/admin`, salespeople and the sales manager `/sales`, purchasing staff `/purchasing`.
+- Purchasing (`/purchasing`, thomas@, ben@ and admins): a shell with the category list (fresh frozen, cured trim, smalls for prerolls, extra rosin, distillate for new manufacturing clients, botanical terpenes, cannabis terpenes, hash, premium flower, resin, co-packing, manufacturing, white labelling, other) and supplier inquiries (list, detail, add, edit: category, supplier, status, quantity, quoted price, notes). `src/lib/purchasing/*`, `/api/purchasing/inquiries`, migration `0152_crm_purchasing_inquiries.sql` (written and tested locally, NOT applied; until it is, the page says storage is not set up). Writes: purchasing staff and admins. Reads, quoted prices included: any signed-in portal user (Gary's decision). No orders (Nabis handles orders and collections; Metrc is wholesale only), no Canix, nothing sent. Separate from the public web supplier form (`crm_supplier_inquiries`, 0138), and stores no contact email or phone.
 - Own-accounts helpers: `src/lib/portals/ownership.ts`. Desk rule: `src/lib/crm/ownScope.ts`.
 - Sales (`/sales`): Today queue, one-tap Update, My accounts (stage, next action, short "why"), Already in contact tab with a license check, Market ranking of the rep's own accounts. Link to the field app for "pick stops in a region and open Maps" (unchanged; the scored planner comes later).
 - Admin (`/admin`, admins only): a bento dashboard (`src/components/admin/AdminDashboard.tsx`, `src/lib/admin/overview.ts`, `/api/sales/overview`) built only from data already in the CRM: current accounts by status and account stage, prospects by Wave and priority, sales reporting (activity in 7 and 30 days, deals by stage with forecast sums, deals won in 30 days), a per-rep target sales table (scaffold: targets stay "Not set" until the metric is decided), tasks, regions, alerts, the import review queue, and Hoodie/Canix connection state. A panel whose source cannot be read says so instead of showing zeros. Below it: the existing market data and priority ranking, two-reps-on-one-account alerts, and data imports and review queue, now in the same grid. Links to Sales, Purchasing (once built) and the full CRM desk.
@@ -43,14 +44,16 @@ Stage, then review, then a named approver who is not the uploader, with a source
 ## Tests
 - `npm run test:sales`: unit tests, `scripts/sales-desk-selftest.ts` (desk tabs, sales manager, Hoodie label), plus `scripts/crm-0150-selftest.sh` (applies 0120..0142 + 0150 locally, exercises every function, RLS and grants, rolls back, re-applies).
 - `npm run test:admin`: dashboard counts (Bond excluded, honest empty states, targets scaffold), roster contents and gating, screen render.
+- `npm run test:purchasing`: categories, parsing, gating, screen, plus `scripts/crm-0152-selftest.sh` (applies 0120..0142, 0150, 0151, then 0152 locally; exercises the functions and table checks, grants, rollback, re-apply).
 - `npm run test:hoodie`: parser and route tests, the 0142 local migration test, and `scripts/crm-0151-selftest.sh` (reproduces the self-approval gap, applies 0151, checks the refusal, trigger, grants and state function, rolls back, re-applies).
 - `SALES_SEED_DIR=<folder> sh scripts/sales-seed-local-dryrun.sh`: LOCAL ONLY dry run of the load on synthetic accounts; prints counts only.
 
 ## Rollback
-- Switch off: `PORTALS_ENABLED=false` on the dev site. `/sales` and `/admin` return 404.
+- Switch off: `PORTALS_ENABLED=false` on the dev site. `/sales`, `/admin` and `/purchasing` return 404.
 - Schema (only if 0150 was applied): `psql --single-transaction -v ON_ERROR_STOP=1 -f scripts/crm-rollback-0150.sql`, after a backup. Restores the 0139 account guard and the 0132 activity kinds.
+- Schema 0152 (only if applied; deletes purchasing rows): `psql --single-transaction -v ON_ERROR_STOP=1 -f scripts/crm-rollback-0152.sql`.
 - Schema 0151 (only if applied): `psql --single-transaction -v ON_ERROR_STOP=1 -f scripts/crm-rollback-0151.sql`.
 - Code: revert the PR.
 
 ## Design only (not built)
-- Invites from info@, Gmail and Calendar at sign-up, emailing the crossover alerts, the scored week/month route planner, packaging, Purchasing screens.
+- Invites from info@, Gmail and Calendar at sign-up, emailing the crossover alerts, the scored week/month route planner, packaging, Purchasing orders or Canix inventory.
