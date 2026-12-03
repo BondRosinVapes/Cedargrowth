@@ -65,10 +65,10 @@ export const home = {
     ],
   },
   twoInputs: {
-    eyebrow: 'Two inputs',
-    headline: 'One method. Two materials.',
-    body: 'Dried and cured trim gives depth. Fresh frozen keeps the aromatics that drying takes away. We do not blend the distinction away, and we do not price it as though it does not exist.',
-    cta: 'Read the method',
+    eyebrow: 'The ancient way, pressed by Bond.',
+    headline: 'Ice. Water. Heat. Pressure.',
+    body: 'Solventless means exactly that. No butane, no propane, no ethanol, no CO₂. Just the plant, cold water and a press.',
+    cta: 'A closer bond to the plant',
     entries: [
       {
         heading: 'Dried. Cured. Then washed.',

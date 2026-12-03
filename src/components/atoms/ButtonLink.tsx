@@ -14,12 +14,16 @@ export function ButtonLink({
   variant = 'outline',
   tone = 'light',
   className = '',
+  target,
+  rel,
 }: {
   href: string;
   children: string;
   variant?: Variant;
   tone?: Tone;
   className?: string;
+  target?: string;
+  rel?: string;
 }) {
   const base =
     'group inline-flex items-center gap-3 text-caption uppercase tracking-eyebrow focus-visible:outline-cedar';
@@ -37,7 +41,7 @@ export function ButtonLink({
   }
 
   return (
-    <Link href={href} className={`${base} ${variantClasses} ${className}`}>
+    <Link href={href} target={target} rel={rel} className={`${base} ${variantClasses} ${className}`}>
       {children}
       <ArrowRight
         size={16}

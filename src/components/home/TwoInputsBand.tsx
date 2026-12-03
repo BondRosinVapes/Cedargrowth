@@ -51,7 +51,7 @@ const STAGES: {
   },
 ];
 
-// Home Section A. The eyebrow, heading, lede, and link stay as they are.
+// Home Section A. The header is the Bond way line, then four numbered plates.
 // Under them, four numbered plates: one column on a phone, two by two from
 // 768, four across from 1024. Square corners, no shadow. The plates rise
 // 100ms apart. Reduced motion keeps the shared reveal off and holds each poster.
@@ -68,7 +68,12 @@ export function TwoInputsBand() {
           <p className="text-body-m-m text-secondary md:text-body-l">
             {home.twoInputs.body}
           </p>
-          <ButtonLink href="/method" variant="ghost">
+          <ButtonLink
+            href="https://www.bondvapes.com/about"
+            variant="ghost"
+            target="_blank"
+            rel="noopener"
+          >
             {home.twoInputs.cta}
           </ButtonLink>
         </div>
