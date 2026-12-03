@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { DeskTab, type DeskTabName } from './DeskTab';
 import { ACCOUNT_STAGES, ACCOUNT_STAGE_LABEL, UPDATE_CHANNELS, CHANNEL_LABEL, UPDATE_OUTCOMES } from '@/lib/sales/stages';
 
 type TodayItem = { accountId: string; displayName: string; city: string | null; reason: string; detail: string; nextAction: string; priority: string | null };
@@ -13,9 +14,12 @@ type InContact = { accountId: string; accountLabel: string; otherRep: string; wo
 type TodayBody = { ok: boolean; reason?: string; detail?: string; scope?: string; today?: TodayItem[]; accounts?: AccountRow[]; inContact?: InContact[]; marketReviewed?: boolean };
 type MarketRow = { accountId: string; displayName: string; city: string | null; priority: string | null; tier: number; why: string; trend: string };
 
-const TABS = ['today', 'accounts', 'in-contact', 'market'] as const;
+const TABS = ['today', 'accounts', 'pipeline', 'tasks', 'contacts', 'notes', 'batches', 'prospects', 'in-contact', 'market'] as const;
 type Tab = (typeof TABS)[number];
-const TAB_LABEL: Record<Tab, string> = { today: 'Today', accounts: 'My accounts', 'in-contact': 'Already in contact', market: 'Market ranking' };
+const TAB_LABEL: Record<Tab, string> = {
+  today: 'Today', accounts: 'My accounts', pipeline: 'Pipeline', tasks: 'Tasks', contacts: 'Contacts', notes: 'Notes', batches: 'Batches', prospects: 'Prospects', 'in-contact': 'Already in contact', market: 'Market ranking',
+};
+const DESK_TABS: readonly Tab[] = ['pipeline', 'tasks', 'contacts', 'notes', 'batches', 'prospects'];
 
 const btn = 'min-h-[44px] border px-3 py-2 font-mono text-specimen uppercase';
 const input = 'min-h-[44px] border border-hairline bg-clinical px-3 py-2 text-body-s text-primary';
@@ -45,15 +49,13 @@ export function SalesWorkspace({ scope }: { scope: 'all' | 'own' }) {
   }, [tab, market, scope]);
 
   if (!data) return <p className="text-body-m text-secondary">Loading your accounts.</p>;
-  if (!data.ok) {
-    return (
-      <section className="border border-hairline bg-clinical p-4">
-        <p className="text-body-m text-primary">{data.reason ?? 'Sales data could not be read.'}</p>
-        {data.detail === 'schema_absent' ? <p className="text-caption text-secondary">The Sales tables arrive with migration 0150, which is applied only after review and Gary&apos;s merge call. Nothing is missing from your accounts.</p> : null}
-      </section>
-    );
-  }
-  const accounts = data.accounts ?? [];
+  const salesError = !data.ok && !DESK_TABS.includes(tab) ? (
+    <section className="border border-hairline bg-clinical p-4">
+      <p className="text-body-m text-primary">{data.reason ?? 'Sales data could not be read.'}</p>
+      {data.detail === 'schema_absent' ? <p className="text-caption text-secondary">The Sales tables arrive with migration 0150. Nothing is missing from your accounts.</p> : null}
+    </section>
+  ) : null;
+  const accounts = data.ok ? data.accounts ?? [] : [];
   const current = accounts.find((row) => row.id === editing) ?? null;
 
   return (
@@ -67,11 +69,13 @@ export function SalesWorkspace({ scope }: { scope: 'all' | 'own' }) {
         <Link href="/sales/field" className={`${btn} border-hairline text-primary`}>Field app and Maps stops</Link>
       </nav>
       {message ? <p role="status" className="border border-hairline bg-clinical p-3 text-body-s text-primary">{message}</p> : null}
+      {salesError}
+      {DESK_TABS.includes(tab) ? <DeskTab tab={tab as DeskTabName} scope={scope} /> : null}
       {current ? (
         <UpdateForm account={current} onDone={async (text) => { setEditing(null); setMessage(text); await load(); }} onCancel={() => setEditing(null)} />
       ) : null}
 
-      {tab === 'today' ? (
+      {data.ok && tab === 'today' ? (
         <section className="flex flex-col gap-3">
           <p className="text-caption text-secondary">Follow-ups due, accounts gone quiet, then priority targets not contacted yet.</p>
           {(data.today ?? []).length === 0 ? <p className="text-body-m text-secondary">Nothing due today.</p> : null}
@@ -90,7 +94,7 @@ export function SalesWorkspace({ scope }: { scope: 'all' | 'own' }) {
         </section>
       ) : null}
 
-      {tab === 'accounts' ? (
+      {data.ok && tab === 'accounts' ? (
         <section className="flex flex-col gap-2">
           {accounts.length === 0 ? <p className="text-body-m text-secondary">{scope === 'own' ? 'No accounts are assigned to you yet. The sales manager assigns them.' : 'No CedarGrowth accounts yet.'}</p> : null}
           <ul className="flex flex-col gap-2">
@@ -111,9 +115,9 @@ export function SalesWorkspace({ scope }: { scope: 'all' | 'own' }) {
         </section>
       ) : null}
 
-      {tab === 'in-contact' ? <InContactTab rows={data.inContact ?? []} scope={scope} onMessage={setMessage} /> : null}
+      {data.ok && tab === 'in-contact' ? <InContactTab rows={data.inContact ?? []} scope={scope} onMessage={setMessage} /> : null}
 
-      {tab === 'market' ? (
+      {data.ok && tab === 'market' ? (
         <section className="flex flex-col gap-2">
           {!data.marketReviewed ? <p className="text-caption text-secondary">No reviewed market data yet. Store-level sales stay hidden until Hoodie provenance is confirmed and the file is published by a named approver.</p> : null}
           {market === null ? <p className="text-body-m text-secondary">Loading.</p> : null}

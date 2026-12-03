@@ -7,14 +7,13 @@ import { normalizeEmail } from '@/lib/portals/model';
 
 export const GARY_ALERT_EMAIL = 'gary@cedargrowthco.com';
 
-// Nick's address is not in the codebase yet. It is read from
-// SALES_ALERT_NICK_EMAIL when set; until then alerts are addressed to Gary and
-// to the placeholder "nick (address pending)" so the queue shows both names.
-export const NICK_PENDING = 'nick (address pending)';
+// Nick (sales manager), confirmed by Gary Dec 3 2026. SALES_ALERT_NICK_EMAIL
+// overrides it when set.
+export const NICK_ALERT_EMAIL = 'nick@cedargrowthco.com';
 
 export function crossoverRecipients(env: Record<string, string | undefined> = process.env): string[] {
   const nick = normalizeEmail(env.SALES_ALERT_NICK_EMAIL);
-  return [GARY_ALERT_EMAIL, nick ?? NICK_PENDING];
+  return [GARY_ALERT_EMAIL, nick ?? NICK_ALERT_EMAIL];
 }
 
 export type CrossoverAlert = {

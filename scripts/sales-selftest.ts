@@ -12,7 +12,7 @@ import { ACCOUNT_STAGES, NEXT_ACTION, UPDATE_OUTCOMES, addDays, isIsoDate, mapLe
 import { buildToday, type PortalAccount } from '../src/lib/sales/today.ts';
 import { findOpportunities, gapFlag, momentum, priorityFor, rankStores, tierFor, whyLine, type StoreMetrics } from '../src/lib/sales/market.ts';
 import { AUTO_APPROVAL_ENABLED, distribution, suggestPriority, waveForRegion } from '../src/lib/sales/thresholds.ts';
-import { crossoverRecipients, inContactFor, ownerConflict, NICK_PENDING, type CrossoverAlert } from '../src/lib/sales/crossover.ts';
+import { crossoverRecipients, inContactFor, ownerConflict, type CrossoverAlert } from '../src/lib/sales/crossover.ts';
 import { normalizeLicense, parseActivitySeed, parseContacts, parseNameMap, parseSeedFile, parseStoreSales, parseTargetList, monthToIso } from '../src/lib/sales/seedParsers.ts';
 import { handleAlerts, handleContactCheck, handleImportAction, handleImports, handleMarket, handleReview, handleSetPriority, handleToday, handleUpdate, type SalesCtx } from '../src/lib/sales/handlers.ts';
 import type { SalesStore, SalesUpdateCall } from '../src/lib/sales/store.ts';
@@ -97,7 +97,7 @@ const dist = distribution([0, 1, 2, 3, 4, null]);
 check(dist.n === 5 && dist.zeros === 1 && dist.p50 === 2 && dist.max === 4, 'distribution helper');
 
 // ---- crossover helpers
-check(crossoverRecipients({}).join() === `gary@cedargrowthco.com,${NICK_PENDING}` && crossoverRecipients({ SALES_ALERT_NICK_EMAIL: ' Nick@Example.test ' }).join() === 'gary@cedargrowthco.com,nick@example.test', 'alerts go to Gary and Nick (placeholder until his address is set)');
+check(crossoverRecipients({}).join() === 'gary@cedargrowthco.com,nick@cedargrowthco.com' && crossoverRecipients({ SALES_ALERT_NICK_EMAIL: ' Nick@Example.test ' }).join() === 'gary@cedargrowthco.com,nick@example.test', 'alerts go to Gary and Nick (nick@ by default, env override)');
 const alerts: CrossoverAlert[] = [
   { id: 'a1', accountId: 'acc1', accountLabel: 'TEST One', workingRep: 'rep2@cedargrowthco.com', otherRep: 'rep1@cedargrowthco.com', reason: 'recent_touch_by_other', recipients: [], delivery: 'queued_email_not_configured', detectedOn: TODAY, createdAt: '' },
   { id: 'a2', accountId: 'acc2', accountLabel: 'TEST Two', workingRep: 'rep3@cedargrowthco.com', otherRep: 'rep4@cedargrowthco.com', reason: 'recent_touch_by_other', recipients: [], delivery: 'queued_email_not_configured', detectedOn: TODAY, createdAt: '' },

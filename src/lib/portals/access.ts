@@ -88,6 +88,11 @@ export function resolvePortalAccess(identity: PortalIdentity, config: PortalConf
       portals.add('purchasing');
       roles.add('purchasing');
     }
+    // Sales manager by allowlist (Nick). Confirmed address only.
+    if (listed(config.salesManagerEmails ?? [], email) && (grants === undefined || hasSalesGrantRole(grants, 'sales_manager') || hasActiveGrant(grants, 'sales'))) {
+      portals.add('sales');
+      roles.add('sales_manager');
+    }
   }
 
   // Sales comes from an explicit CedarGrowth membership of a signed-in user,
