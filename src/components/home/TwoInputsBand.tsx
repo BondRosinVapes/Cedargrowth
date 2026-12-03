@@ -3,6 +3,7 @@ import { ButtonLink } from '@/components/atoms/ButtonLink';
 import { Rise } from '@/components/motion/Rise';
 import { InputPlateVideo } from '@/components/home/InputPlateVideo';
 import { StageHeadline } from '@/components/home/StageHeadline';
+import { ProcessLine } from '@/components/home/ProcessLine';
 import { home } from '@/content/home';
 
 // Titles name the four plates. Bodies use only sentences already in the
@@ -56,14 +57,19 @@ const STAGES: {
 // Phone cards are 3:4. From 768 they are 3:5 (about 1.67). From 1024 they
 // are 9:16 (about 1.78), still inside the measured Bond Way range. Corners
 // follow that page: 15px, then 1.1vw from 1024. The plates rise 100ms apart.
-// Reduced motion
-// keeps the shared reveal off and holds each poster.
+// Reduced motion keeps the shared reveal off and holds each poster.
 
 export function TwoInputsBand() {
   return (
     <section className="bg-ink py-16 md:py-24">
       <div className="mx-auto flex max-w-content flex-col gap-12 px-page-margin-mobile md:gap-16 md:px-page-margin">
         <div className="flex flex-col items-start gap-8 md:gap-10">
+          <div className="flex w-full flex-col gap-2">
+            <p className="font-mono text-eyebrow-m font-medium uppercase text-bone md:text-eyebrow">
+              The Process
+            </p>
+            <ProcessLine />
+          </div>
           <Eyebrow className="!text-bone">{home.twoInputs.eyebrow}</Eyebrow>
           <StageHeadline text={home.twoInputs.headline} />
           <p className="max-w-editorial text-body-m-m text-bone/80 md:text-body-l">

@@ -293,3 +293,50 @@
     stroke-dashoffset: 0 !important;
   }
 }
+
+/*
+  Process line. The stroke is fully drawn by default. Motion preference
+  holds it undrawn until it enters view, then draws it once and lets a
+  short sheen travel the stroke. Offscreen, the sheen pauses. Reduced
+  motion keeps the drawn line and drops the sheen.
+*/
+@keyframes processDraw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes processSheen {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -1; }
+}
+.process-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.process-sheen {
+  stroke-dasharray: 0.07 0.93;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .process-line:not(.is-drawn) .process-stroke {
+    stroke-dashoffset: 1;
+  }
+  .process-line.is-drawn .process-stroke {
+    animation: processDraw 1100ms var(--ease-cedar) forwards;
+  }
+  .process-line.is-drawn .process-sheen {
+    opacity: 0.4;
+    animation: processSheen 16s linear 1100ms infinite;
+  }
+  .process-line.is-drawn:not(.is-live) .process-sheen {
+    animation-play-state: paused;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .process-stroke {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .process-sheen {
+    display: none;
+  }
+}

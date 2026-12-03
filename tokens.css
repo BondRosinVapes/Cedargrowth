@@ -39,6 +39,7 @@
 
   /* Accent and signal */
   --accent-cedar: 156 74 30;         /* #9C4A1E eyebrow labels, inline links, new markers. Max four per screen */
+  --accent-gold: 196 163 106;         /* #C4A36A process line on ink. 7.21:1 on #1C1B19 */
   --accent-verdant: 46 64 52;        /* #2E4034 method and laboratory sections, verified state */
   --signal-pass: 63 107 74;          /* #3F6B4A COA pass, batch verified */
   --signal-attention: 168 118 28;    /* #A8761C pending result, awaiting lab */
