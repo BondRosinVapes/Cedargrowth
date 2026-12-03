@@ -1,13 +1,13 @@
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { ButtonLink } from '@/components/atoms/ButtonLink';
 import { Rise } from '@/components/motion/Rise';
-import { LineReveal } from '@/components/motion/LineReveal';
 import { InputPlateVideo } from '@/components/home/InputPlateVideo';
+import { StageHeadline } from '@/components/home/StageHeadline';
 import { home } from '@/content/home';
 
 // Titles name the four plates. Bodies use only sentences already in the
-// method page, the home inputs copy, or the FAQ. Every plate needs the ink
-// scrim: bone type fails on the bright lower edge of each loop.
+// method page, the home inputs copy, or the FAQ. The ink scrim covers only
+// the lower 45 percent, behind the type. The upper plate stays untinted.
 const STAGES: {
   title: string;
   body: string;
@@ -52,20 +52,21 @@ const STAGES: {
 ];
 
 // Home Section A. The header is the Bond way line, then four numbered plates.
-// Under them, four numbered plates: one column on a phone, two by two from
-// 768, four across from 1024. Square corners, no shadow. The plates rise
-// 100ms apart. Reduced motion keeps the shared reveal off and holds each poster.
+// One column on a phone, two by two from 768, four across from 1024.
+// Phone cards are 3:4. From 768 they are 3:5 (about 1.67). From 1024 they
+// are 9:16 (about 1.78), still inside the measured Bond Way range. Corners
+// follow that page: 15px, then 1.1vw from 1024. The plates rise 100ms apart.
+// Reduced motion
+// keeps the shared reveal off and holds each poster.
 
 export function TwoInputsBand() {
   return (
     <section className="bg-ink py-16 md:py-24">
       <div className="mx-auto flex max-w-content flex-col gap-12 px-page-margin-mobile md:gap-16 md:px-page-margin">
-        <div className="flex max-w-editorial flex-col items-start gap-6">
+        <div className="flex flex-col items-start gap-8 md:gap-10">
           <Eyebrow className="!text-bone">{home.twoInputs.eyebrow}</Eyebrow>
-          <h2 className="font-display text-heading-m-m text-bone md:text-heading-m">
-            <LineReveal text={home.twoInputs.headline} />
-          </h2>
-          <p className="text-body-m-m text-bone/80 md:text-body-l">
+          <StageHeadline text={home.twoInputs.headline} />
+          <p className="max-w-editorial text-body-m-m text-bone/80 md:text-body-l">
             {home.twoInputs.body}
           </p>
           <ButtonLink
@@ -84,7 +85,7 @@ export function TwoInputsBand() {
             return (
               <li key={stage.title} className="min-w-0">
                 <Rise delay={index * 0.1} className="[--cg-dur:360ms]">
-                  <div className="relative aspect-[2/3] overflow-hidden border border-bone/50 bg-ink">
+                  <div className="relative aspect-[3/4] overflow-hidden rounded-[15px] border border-bone/40 bg-ink md:aspect-[3/5] lg:aspect-[9/16] lg:rounded-[1.1vw]">
                     <InputPlateVideo
                       mp4={stage.media.mp4}
                       webm={stage.media.webm}
@@ -92,19 +93,23 @@ export function TwoInputsBand() {
                     />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgb(28_27_25/0.85)_0%,rgb(28_27_25/0.85)_62%,transparent_100%)]"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%]"
+                      style={{
+                        backgroundImage:
+                          'linear-gradient(to top, rgb(var(--surface-ink) / 0.92) 0%, rgb(var(--surface-ink) / 0.92) 68%, transparent 100%)',
+                      }}
                     />
-                    <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-1.5 px-4 pb-4 md:px-5 md:pb-5">
+                    <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-1.5 px-4 pb-4 md:px-5 md:pb-5 lg:gap-1 lg:px-3 lg:pb-3">
                       <span
                         aria-hidden="true"
-                        className="font-display text-display-l leading-none text-bone"
+                        className="font-display text-display-l leading-none text-bone lg:text-[26px] xl:text-display-xl-m xl:leading-none"
                       >
                         {numeral}
                       </span>
-                      <h3 className="font-display text-heading-m-m text-bone md:text-heading-m lg:text-heading-s xl:text-heading-m">
+                      <h3 className="font-display text-heading-m-m text-bone md:text-heading-m lg:text-heading-s-m lg:leading-tight xl:text-heading-s">
                         {stage.title}
                       </h3>
-                      <p className="text-body-m-m text-bone/80 md:text-body-m lg:text-body-m-m xl:text-body-m">
+                      <p className="text-body-m-m text-bone/80 md:text-body-m lg:text-caption lg:leading-[1.4] xl:text-body-m-m">
                         {stage.body}
                       </p>
                     </div>
