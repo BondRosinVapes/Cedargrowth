@@ -40,10 +40,10 @@ export function AdminSales() {
   const say = async (res: Json, ok: string) => { setNote(res.ok ? ok : String(res.reason ?? 'Refused.')); await load(); };
 
   return (
-    <div className="flex flex-col gap-6">
-      {note ? <p role="status" className="border border-hairline bg-clinical p-3 text-body-s text-primary">{note}</p> : null}
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {note ? <p role="status" className="border border-hairline bg-clinical p-3 text-body-s text-primary lg:col-span-3">{note}</p> : null}
 
-      <section className={card}>
+      <section className={`${card} lg:col-span-3`}>
         <h2 className={h2}>Market data and priority ranking</h2>
         {!market ? <p className="text-body-s text-secondary">Loading.</p> : !market.ok ? <p className="text-body-s text-secondary">{String(market.reason)}</p> : (
           <>
@@ -81,7 +81,7 @@ export function AdminSales() {
         )}
       </section>
 
-      <section className={card}>
+      <section className={`${card} lg:col-span-1`}>
         <h2 className={h2}>Two reps on one account</h2>
         <p className="text-caption text-secondary">Alerts for Nick and Gary. Queued in the CRM only; outbound email for alerts is not configured, so nothing is sent.</p>
         {!alerts ? <p className="text-body-s text-secondary">Loading.</p> : !alerts.ok ? <p className="text-body-s text-secondary">{String(alerts.reason)}</p> : (
@@ -120,7 +120,7 @@ function ImportsSection({ imports, onResult }: { imports: Json | null; onResult:
   const [file, setFile] = useState<File | null>(null);
   const [linkTo, setLinkTo] = useState<Record<string, string>>({});
   return (
-    <section className={card}>
+    <section className={`${card} lg:col-span-2`}>
       <h2 className={h2}>Data imports and review queue</h2>
       <p className="text-caption text-secondary">
         Every file is staged first. Someone other than the uploader publishes it. Rows that do not match exactly one CedarGrowth account by license go to review; no account is ever created from a file.
