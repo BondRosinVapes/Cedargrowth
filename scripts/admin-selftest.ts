@@ -131,7 +131,7 @@ const input = { today: TODAY, crm, portal, alerts: [{ delivery: 'queued_email_no
   check(by('rep1@cedargrowthco.com')?.status === 'active' && by('rep1@cedargrowthco.com')?.lastSignInAt === '2026-12-01T15:00:00Z' && by('rep1@cedargrowthco.com')?.accounts === 3, 'roster: status, last sign-in and assigned account count');
   check(by('gary@cedargrowthco.com')?.status === 'active' && by('gary@cedargrowthco.com')?.lastSignInAt === null && by('gary@cedargrowthco.com')?.accounts === 0, 'roster: allowlist-only staff show no sign-in time (not recorded)');
   check(!employees.some((e) => (e.email ?? '').includes('bond') || e.name === 'Bond Person'), 'roster: no Bond membership appears');
-  check(by('gary@cedargrowthco.com')?.roles.join() === 'Admin' && by('gary@cedargrowthco.com')?.portals.map((p) => p.portal).join() === 'sales,purchasing,admin', 'roster: an admin can open all three portals');
+  check(by('gary@cedargrowthco.com')?.roles.join() === 'Admin' && by('gary@cedargrowthco.com')?.portals.map((p) => p.portal).join() === 'sales,purchasing,admin,marketing', 'roster: an admin can open every portal, Marketing included');
   check(by('nick@cedargrowthco.com')?.roles.join() === 'Sales manager' && by('nick@cedargrowthco.com')?.portals.map((p) => p.portal).join() === 'sales', 'roster: Nick is the sales manager with Sales access');
   check(by('thomas@cedargrowthco.com')?.roles.join() === 'Purchasing' && by('thomas@cedargrowthco.com')?.portals[0]?.portal === 'purchasing', 'roster: purchasing staff have Purchasing access');
   check(by('rep1@cedargrowthco.com')?.name === 'Rep One' && by('rep1@cedargrowthco.com')?.roles.join() === 'Salesperson', 'roster: a desk salesperson with name, lower-cased email and role');

@@ -2,8 +2,9 @@
 // session.ts feeds it a verified session; tests feed it fixtures.
 //
 // Rules (Gary, Dec 3 2026):
-// - admins (gary@, kevin@, ops@) can open all three portals.
+// - admins (gary@, kevin@, ops@) can open every portal, Marketing included.
 // - purchasing users (thomas@, ben@) open Purchasing only.
+// - the marketing coordinator (allowlist, empty until named) opens Marketing only.
 // - salespeople open Sales only and see only their own accounts.
 // - email and password sign-in, no MFA.
 // - purchasing costs are visible to every signed-in portal user.
@@ -88,6 +89,12 @@ export function resolvePortalAccess(identity: PortalIdentity, config: PortalConf
       portals.add('purchasing');
       roles.add('purchasing');
     }
+    // Marketing coordinator by allowlist. Confirmed address only. Opens
+    // Marketing and nothing else.
+    if (listed(config.marketingEmails ?? [], email) && (grants === undefined || hasActiveGrant(grants, 'marketing'))) {
+      portals.add('marketing');
+      roles.add('marketing');
+    }
     // Sales manager by allowlist (Nick). Confirmed address only.
     if (listed(config.salesManagerEmails ?? [], email) && (grants === undefined || hasSalesGrantRole(grants, 'sales_manager') || hasActiveGrant(grants, 'sales'))) {
       portals.add('sales');
@@ -147,16 +154,21 @@ export function builtPortals(access: PortalAccess): Portal[] {
 }
 
 // Per-role landing: the first built portal the person holds, in the order
-// Admin, Sales, Purchasing. All three are built: admins land on /admin,
+// Admin, Sales, Purchasing, Marketing. All are built: admins land on /admin,
 // salespeople and the sales manager on /sales, purchasing staff on
-// /purchasing. Someone who holds only an unbuilt portal has no landing: the
+// /purchasing, the marketing coordinator on /marketing. Someone who holds only an unbuilt portal has no landing: the
 // caller refuses, never guesses.
 export function landingFor(access: PortalAccess): string | null {
   const open = builtPortals(access);
-  for (const portal of ['admin', 'sales', 'purchasing'] as const) {
+  for (const portal of ['admin', 'sales', 'purchasing', 'marketing'] as const) {
     if (open.includes(portal)) return PORTAL_PATH[portal];
   }
   return null;
+}
+
+// Marketing portal: the coordinator and admins. Nick, reps and Purchasing never.
+export function canUseMarketing(access: PortalAccess): boolean {
+  return canOpenPortal(access, 'marketing');
 }
 
 // Purchasing costs are visible to every signed-in portal user (Gary, decision 8).
