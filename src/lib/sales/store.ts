@@ -7,7 +7,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { crmStorageDetail } from '@/lib/crm/engine';
 import type { StoreResult } from '@/lib/crm/store';
 import { getSupabaseServerClient } from '@/lib/supabase';
+import { PAGE_SIZE, pageAll } from '@/lib/crm/paging';
 import { isAccountStage } from './stages';
+
+const ACCOUNT_LIST_BOUND = 20_000;
 import type { PortalAccount } from './today';
 import type { StoreMetrics } from './market';
 import type { CrossoverAlert } from './crossover';
@@ -190,10 +193,18 @@ export class SupabaseSalesStore implements SalesStore {
     this.db = db;
   }
 
+  // Paged explicitly. A server row cap lower than the page size is handled by
+  // the pager (it advances by the rows it received). The bound is far above the
+  // current book; if it is ever hit, that is logged rather than hidden.
   async listAccounts(): Promise<StoreResult<PortalAccount[]>> {
-    const { data, error } = await this.db.from('crm_accounts').select(ACCOUNT_COLS).eq('brand', 'cedargrowth').order('display_name').limit(5000);
-    if (error || !data) return failed(error);
-    return { state: 'ok', value: (data as Record<string, unknown>[]).map(mapAccount).filter((row): row is PortalAccount => row !== null) };
+    const paged = await pageAll<Record<string, unknown>>(async (from, to) => {
+      const { data, error, count } = await this.db.from('crm_accounts').select(ACCOUNT_COLS, { count: 'exact' }).eq('brand', 'cedargrowth').order('display_name').order('id').range(from, to);
+      if (error && error.code === 'PGRST103') return { rows: [], count: null, error: null };
+      return { rows: Array.isArray(data) ? (data as unknown as Record<string, unknown>[]) : [], count: typeof count === 'number' ? count : null, error };
+    }, ACCOUNT_LIST_BOUND, PAGE_SIZE);
+    if (!paged.ok) return failed(paged.error as { code?: string; message?: string } | null);
+    if (paged.value.truncated) console.error('sales account list was cut at its bound', { shown: paged.value.rows.length, total: paged.value.total });
+    return { state: 'ok', value: paged.value.rows.map(mapAccount).filter((row): row is PortalAccount => row !== null) };
   }
 
   async salesUpdate(call: SalesUpdateCall): Promise<StoreResult<SalesUpdateResult>> {

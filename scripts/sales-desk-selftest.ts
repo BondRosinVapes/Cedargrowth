@@ -11,6 +11,7 @@ import { DESK_TABS, handleDeskRead, handleDeskWrite, type DeskCtx } from '../src
 import { accountScopeFor, canSetTargets, resolvePortalAccess, type PortalAccess } from '../src/lib/portals/access.ts';
 import { SALES_MANAGER_EMAILS } from '../src/lib/portals/model.ts';
 import { combineMarketState, marketShareLabel, supabaseMarketStateReader, MARKET_STATE_UNKNOWN } from '../src/lib/crm/marketState.ts';
+import { pagedMethods } from './crm-paged-fake.ts';
 import { handleTerritory } from '../src/lib/crm/handlers.ts';
 import type { CrmStore } from '../src/lib/crm/store.ts';
 import type { SalesStore } from '../src/lib/sales/store.ts';
@@ -78,6 +79,7 @@ function memoryCrm() {
   };
   const ok = <T,>(value: T) => Promise.resolve({ state: 'ok' as const, value });
   const store = {
+    ...pagedMethods(() => ({ accounts: state.accounts, opportunities: state.opps, tasks: state.tasks, contacts: state.contacts, notes: state.notes })),
     listAccounts: () => ok(state.accounts),
     listOpportunities: () => ok(state.opps),
     listTasks: () => ok(state.tasks.filter((t) => t.status === 'open')),

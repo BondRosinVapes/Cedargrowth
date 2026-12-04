@@ -10,6 +10,7 @@ import { normalizeEmail } from '@/lib/portals/model';
 import { filterAccountsForViewer } from '@/lib/portals/ownership';
 import { OPPORTUNITY_STAGES, parseContactWrite, parseUuid, type OpportunityStage } from '@/lib/crm/engine';
 import type { Account, CrmStore, StoreResult } from '@/lib/crm/store';
+import { ALL_ACCOUNT_CAP, ALL_ROW_CAP, OWN_ACCOUNT_CAP, OWN_ROW_CAP, shownOf, type Shown } from '@/lib/crm/limits';
 import { PRODUCTS } from '@/lib/products';
 import type { SalesCtx, SalesResult } from './handlers';
 
@@ -51,10 +52,32 @@ function actor(ctx: DeskCtx): string {
   return ctx.identity.userId ?? me(ctx);
 }
 
-export async function visibleAccounts(ctx: DeskCtx): Promise<Account[] | SalesResult> {
-  const res = await ctx.crm.listAccounts(BRAND, { q: null, status: null });
+// Everything this viewer may see, loaded directly. A rep's own accounts are
+// read by their address (paged in full up to OWN_ACCOUNT_CAP), never picked out
+// of a capped recent list. Managers and admins read the brand up to
+// ALL_ACCOUNT_CAP. The portal filter is applied last and is the authority: the
+// query is only a narrowing step. `limit` says when a bound cut anything.
+export async function visibleAccounts(ctx: DeskCtx): Promise<{ accounts: Account[]; limit: Shown } | SalesResult> {
+  const scope = accountScopeFor(ctx.access);
+  const keys = new Set<string>();
+  for (const value of [me(ctx), ctx.identity.email, ctx.identity.repLabel]) {
+    const k = typeof value === 'string' ? value.trim().toLowerCase() : '';
+    if (k) keys.add(k);
+  }
+  const res = await ctx.crm.listAccountsPaged(BRAND, { reps: scope === 'all' ? null : Array.from(keys) }, scope === 'all' ? ALL_ACCOUNT_CAP : OWN_ACCOUNT_CAP);
   if (res.state !== 'ok') return fail(res.state === 'rejected' || res.state === 'missing' ? 'unavailable' : res.state);
-  return filterAccountsForViewer(ctx.access, ctx.identity, res.value.filter((row) => row.brand === BRAND));
+  const accounts = filterAccountsForViewer(ctx.access, ctx.identity, res.value.rows.filter((row) => row.brand === BRAND));
+  return { accounts, limit: shownOf(res.value, accounts.length) };
+}
+
+// One account by id, for the write paths. Independent of every list bound.
+// true: this viewer may use it. false: not theirs or not there. A result: the
+// store failed.
+async function mayUseAccount(ctx: DeskCtx, accountId: string | null): Promise<boolean | SalesResult> {
+  if (!accountId) return false;
+  const res = await ctx.crm.readAccount(BRAND, accountId);
+  if (res.state !== 'ok') return fail(res.state === 'rejected' || res.state === 'missing' ? 'unavailable' : res.state);
+  return !!res.value && res.value.brand === BRAND && filterAccountsForViewer(ctx.access, ctx.identity, [res.value]).length === 1;
 }
 
 function isResult(value: unknown): value is SalesResult {
@@ -69,17 +92,23 @@ export async function handleDeskRead(ctx: DeskCtx, tab: unknown): Promise<SalesR
   const g = gate(ctx);
   if (g) return g;
   if (!isDeskTab(tab)) return { status: 400, body: { ok: false, reason: 'Unknown tab.' } };
-  const accounts = await visibleAccounts(ctx);
-  if (isResult(accounts)) return accounts;
+  const seen = await visibleAccounts(ctx);
+  if (isResult(seen)) return seen;
+  const { accounts, limit: accountLimit } = seen;
   const ids = new Set(accounts.map((row) => row.id));
   const nameOf = new Map(accounts.map((row) => [row.id, row.displayName]));
   const scope = accountScopeFor(ctx.access);
   const accountList = accounts.map((row) => ({ id: row.id, displayName: row.displayName }));
+  // Child rows are read for exactly this viewer's accounts (a rep) or the whole
+  // brand with a bound (manager, admin). Never from a global recent-100 list.
+  const rowCap = scope === 'all' ? ALL_ROW_CAP : OWN_ROW_CAP;
+  const scopeIds = scope === 'all' ? null : Array.from(ids);
+  const limits = (list: Shown | null): Record<string, Shown> => ({ ...(list ? { rows: list } : {}), accounts: accountLimit });
 
   if (tab === 'pipeline') {
-    const res = await ctx.crm.listOpportunities(BRAND);
+    const res = await ctx.crm.listScoped(BRAND, 'opportunities', { accountIds: scopeIds, cap: rowCap });
     if (res.state !== 'ok') return fail(res.state === 'rejected' || res.state === 'missing' ? 'unavailable' : res.state);
-    const rows = res.value
+    const rows = res.value.rows
       .filter((row) => row.brand === BRAND && ids.has(row.accountId))
       .map((row) => ({
         id: row.id,
@@ -93,35 +122,35 @@ export async function handleDeskRead(ctx: DeskCtx, tab: unknown): Promise<SalesR
         nextAction: row.nextAction,
         nextActionOn: row.nextActionOn,
       }));
-    return { status: 200, body: { ok: true, tab, scope, rows, accounts: accountList, stages: OPPORTUNITY_STAGES, forecastNote: 'Forecast, not invoiced revenue. Nabis invoices.' } };
+    return { status: 200, body: { ok: true, tab, scope, rows, accounts: accountList, stages: OPPORTUNITY_STAGES, forecastNote: 'Forecast, not invoiced revenue. Nabis invoices.', limits: limits(shownOf(res.value, rows.length)) } };
   }
   if (tab === 'tasks') {
-    const res = await ctx.crm.listTasks(BRAND, 'open');
-    if (res.state !== 'ok') return fail(res.state === 'rejected' || res.state === 'missing' ? 'unavailable' : res.state);
     const mine = new Set([actor(ctx).toLowerCase(), me(ctx)]);
-    const rows = res.value
+    const res = await ctx.crm.listScoped(BRAND, 'tasks', { accountIds: scopeIds, status: 'open', ownerActors: Array.from(new Set([actor(ctx), actor(ctx).toLowerCase(), me(ctx)])), cap: rowCap });
+    if (res.state !== 'ok') return fail(res.state === 'rejected' || res.state === 'missing' ? 'unavailable' : res.state);
+    const rows = res.value.rows
       .filter((row) => row.brand === BRAND && (row.accountId ? ids.has(row.accountId) : scope === 'all' || mine.has((row.ownerActor ?? '').toLowerCase())))
       .map((row) => ({ id: row.id, accountId: row.accountId, accountName: row.accountId ? nameOf.get(row.accountId) ?? '' : '', title: row.title, dueOn: row.dueOn, status: row.status }))
       .sort((a, b) => (a.dueOn ?? '9999').localeCompare(b.dueOn ?? '9999'));
-    return { status: 200, body: { ok: true, tab, scope, rows, accounts: accountList } };
+    return { status: 200, body: { ok: true, tab, scope, rows, accounts: accountList, limits: limits(shownOf(res.value, rows.length)) } };
   }
   if (tab === 'contacts') {
-    const res = await ctx.crm.listContacts(BRAND, null);
+    const res = await ctx.crm.listScoped(BRAND, 'contacts', { accountIds: scopeIds, cap: rowCap });
     if (res.state !== 'ok') return fail(res.state === 'rejected' || res.state === 'missing' ? 'unavailable' : res.state);
-    const rows = res.value
+    const rows = res.value.rows
       .filter((row) => row.brand === BRAND && ids.has(row.accountId))
       .map((row) => ({ id: row.id, accountId: row.accountId, accountName: nameOf.get(row.accountId) ?? '', name: row.name, title: row.title, email: row.preference === 'do_not_contact' ? null : row.email, phone: row.preference === 'do_not_contact' ? null : row.phone, preference: row.preference }));
-    return { status: 200, body: { ok: true, tab, scope, rows, accounts: accountList } };
+    return { status: 200, body: { ok: true, tab, scope, rows, accounts: accountList, limits: limits(shownOf(res.value, rows.length)) } };
   }
   if (tab === 'notes') {
-    const res = await ctx.crm.listNotes(BRAND, null);
+    const res = await ctx.crm.listScoped(BRAND, 'notes', { accountIds: scopeIds, cap: rowCap });
     if (res.state !== 'ok') return fail(res.state === 'rejected' || res.state === 'missing' ? 'unavailable' : res.state);
-    const rows = res.value
+    const rows = res.value.rows
       .filter((row) => row.brand === BRAND && ids.has(row.accountId))
       .map((row) => ({ id: row.id, accountId: row.accountId, accountName: nameOf.get(row.accountId) ?? '', body: row.body, createdAt: row.createdAt }))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, 200);
-    return { status: 200, body: { ok: true, tab, scope, rows, accounts: accountList } };
+    return { status: 200, body: { ok: true, tab, scope, rows, accounts: accountList, limits: limits({ shown: rows.length, total: res.value.total ?? rows.length, truncated: res.value.truncated || (res.value.rows.length > rows.length) }) } };
   }
   if (tab === 'batches') {
     // Released batches only: what a rep can offer. No lab file paths.
@@ -138,7 +167,7 @@ export async function handleDeskRead(ctx: DeskCtx, tab: unknown): Promise<SalesR
     .filter((row) => row.status === 'prospect')
     .map((row) => ({ id: row.id, displayName: row.displayName, city: row.city, county: row.county, assignedRep: scope === 'all' ? row.assignedRep : undefined, leadSource: row.leadSource }))
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
-  return { status: 200, body: { ok: true, tab, scope, rows } };
+  return { status: 200, body: { ok: true, tab, scope, rows, limits: { accounts: accountLimit } } };
 }
 
 function writeCheck(request: Request): SalesResult | null {
@@ -178,9 +207,6 @@ export async function handleDeskWrite(ctx: DeskCtx): Promise<SalesResult> {
   if (bad) return bad;
   const body = await readBody(ctx.request);
   if (isResult(body)) return body;
-  const accounts = await visibleAccounts(ctx);
-  if (isResult(accounts)) return accounts;
-  const ids = new Set(accounts.map((row) => row.id));
   const scope = accountScopeFor(ctx.access);
   const action = body.action;
 
@@ -198,7 +224,9 @@ export async function handleDeskWrite(ctx: DeskCtx): Promise<SalesResult> {
 
   const accountId = parseUuid(body.accountId);
   if (action === 'add_note') {
-    if (!accountId || !ids.has(accountId)) return NOT_YOURS;
+    const mayUse = await mayUseAccount(ctx, accountId);
+    if (isResult(mayUse)) return mayUse;
+    if (!mayUse || !accountId) return NOT_YOURS;
     const text = str(body.body, 4000);
     if (!text) return { status: 400, body: { ok: false, reason: 'Write a note.' } };
     const res = await ctx.crm.createNote(BRAND, actor(ctx), { accountId, body: text });
@@ -206,7 +234,9 @@ export async function handleDeskWrite(ctx: DeskCtx): Promise<SalesResult> {
     return { status: 201, body: { ok: true, id: res.value.id } };
   }
   if (action === 'add_contact') {
-    if (!accountId || !ids.has(accountId)) return NOT_YOURS;
+    const mayUse = await mayUseAccount(ctx, accountId);
+    if (isResult(mayUse)) return mayUse;
+    if (!mayUse || !accountId) return NOT_YOURS;
     const parsed = parseContactWrite({ ...body, accountId }, 'create');
     if (!parsed.ok) return { status: 400, body: { ok: false, reason: parsed.reason } };
     const res = await ctx.crm.createContact(BRAND, actor(ctx), { ...parsed.value, accountId, name: parsed.value.name as string });
@@ -214,7 +244,9 @@ export async function handleDeskWrite(ctx: DeskCtx): Promise<SalesResult> {
     return { status: 201, body: { ok: true, id: res.value.id } };
   }
   if (action === 'add_task') {
-    if (!accountId || !ids.has(accountId)) return NOT_YOURS;
+    const mayUse = await mayUseAccount(ctx, accountId);
+    if (isResult(mayUse)) return mayUse;
+    if (!mayUse || !accountId) return NOT_YOURS;
     const title = str(body.title, 160);
     if (!title) return { status: 400, body: { ok: false, reason: 'Enter what needs doing.' } };
     const dueOn = body.dueOn === undefined || body.dueOn === null || body.dueOn === '' ? null : typeof body.dueOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.dueOn) ? body.dueOn : undefined;
@@ -226,18 +258,22 @@ export async function handleDeskWrite(ctx: DeskCtx): Promise<SalesResult> {
   if (action === 'complete_task') {
     const taskId = parseUuid(body.taskId);
     if (!taskId) return { status: 400, body: { ok: false, reason: 'Task not found.' } };
-    const tasks = await ctx.crm.listTasks(BRAND, 'open');
-    if (tasks.state !== 'ok') return fail(tasks.state === 'rejected' || tasks.state === 'missing' ? 'unavailable' : tasks.state);
-    const task = tasks.value.find((row) => row.id === taskId && row.brand === BRAND);
+    const found = await ctx.crm.readById(BRAND, 'tasks', taskId);
+    if (found.state !== 'ok') return fail(found.state === 'rejected' || found.state === 'missing' ? 'unavailable' : found.state);
+    const task = found.value && found.value.brand === BRAND && found.value.status === 'open' ? found.value : null;
     const mine = new Set([actor(ctx).toLowerCase(), me(ctx)]);
-    const allowed = task && (task.accountId ? ids.has(task.accountId) : scope === 'all' || mine.has((task.ownerActor ?? '').toLowerCase()));
+    let allowed: boolean | SalesResult = false;
+    if (task) allowed = task.accountId ? await mayUseAccount(ctx, task.accountId) : scope === 'all' || mine.has((task.ownerActor ?? '').toLowerCase());
+    if (isResult(allowed)) return allowed;
     if (!task || !allowed) return { status: 404, body: { ok: false, reason: 'Task not found.' } };
     const res = await ctx.crm.updateTask(BRAND, actor(ctx), taskId, { status: 'done' });
     if (res.state !== 'ok') return fail(res.state === 'rejected' || res.state === 'missing' ? 'unavailable' : res.state);
     return { status: 200, body: { ok: true } };
   }
   if (action === 'add_deal') {
-    if (!accountId || !ids.has(accountId)) return NOT_YOURS;
+    const mayUse = await mayUseAccount(ctx, accountId);
+    if (isResult(mayUse)) return mayUse;
+    if (!mayUse || !accountId) return NOT_YOURS;
     const name = str(body.name, 160);
     if (!name) return { status: 400, body: { ok: false, reason: 'Name the deal.' } };
     const stage = (OPPORTUNITY_STAGES as readonly string[]).includes(String(body.stage)) ? (body.stage as OpportunityStage) : 'lead';
@@ -250,10 +286,12 @@ export async function handleDeskWrite(ctx: DeskCtx): Promise<SalesResult> {
     const dealId = parseUuid(body.dealId);
     if (!dealId) return { status: 400, body: { ok: false, reason: 'Deal not found.' } };
     if (!(OPPORTUNITY_STAGES as readonly string[]).includes(String(body.stage))) return { status: 400, body: { ok: false, reason: 'That stage is not recognized.' } };
-    const deals = await ctx.crm.listOpportunities(BRAND);
-    if (deals.state !== 'ok') return fail(deals.state === 'rejected' || deals.state === 'missing' ? 'unavailable' : deals.state);
-    const deal = deals.value.find((row) => row.id === dealId && row.brand === BRAND);
-    if (!deal || !ids.has(deal.accountId)) return { status: 404, body: { ok: false, reason: 'Deal not found.' } };
+    const found = await ctx.crm.readById(BRAND, 'opportunities', dealId);
+    if (found.state !== 'ok') return fail(found.state === 'rejected' || found.state === 'missing' ? 'unavailable' : found.state);
+    const deal = found.value && found.value.brand === BRAND ? found.value : null;
+    const mayMove = deal ? await mayUseAccount(ctx, deal.accountId) : false;
+    if (isResult(mayMove)) return mayMove;
+    if (!deal || !mayMove) return { status: 404, body: { ok: false, reason: 'Deal not found.' } };
     const res = await ctx.crm.updateOpportunity(BRAND, actor(ctx), dealId, { stage: body.stage as OpportunityStage });
     if (res.state !== 'ok') return res.state === 'rejected' ? { status: 400, body: { ok: false, reason: 'The deal could not be moved.' } } : fail(res.state === 'missing' ? 'unavailable' : res.state);
     return { status: 200, body: { ok: true } };

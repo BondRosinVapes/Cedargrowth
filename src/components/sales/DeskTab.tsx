@@ -4,12 +4,13 @@
 // Prospects). Reads /api/sales/desk; the server applies the own-accounts rule.
 
 import { useCallback, useEffect, useState } from 'react';
+import { showingLabel, type Shown } from '@/lib/crm/limits';
 
 export type DeskTabName = 'pipeline' | 'tasks' | 'contacts' | 'notes' | 'batches' | 'prospects';
 
 type AccountOpt = { id: string; displayName: string };
 type Row = Record<string, string | number | null | undefined>;
-type DeskBody = { ok: boolean; reason?: string; detail?: string; rows?: Row[]; accounts?: AccountOpt[]; stages?: string[]; forecastNote?: string };
+type DeskBody = { ok: boolean; reason?: string; detail?: string; rows?: Row[]; accounts?: AccountOpt[]; stages?: string[]; forecastNote?: string; limits?: Record<string, Shown> };
 
 const btn = 'min-h-[44px] border px-3 py-2 font-mono text-specimen uppercase';
 const input = 'min-h-[44px] border border-hairline bg-clinical px-3 py-2 text-body-s text-primary';
@@ -58,11 +59,15 @@ export function DeskTab({ tab, scope }: { tab: DeskTabName; scope: 'all' | 'own'
   if (!data.ok) return <p className="border border-hairline bg-clinical p-4 text-body-m text-primary">{data.reason ?? 'This tab could not be read.'}</p>;
   const rows = data.rows ?? [];
   const accounts = data.accounts ?? [];
+  const rowsCut = showingLabel(data.limits?.rows);
+  const accountsCut = showingLabel(data.limits?.accounts);
+  const cutNotes = [rowsCut ? `${rowsCut} rows` : null, accountsCut ? `${accountsCut} accounts` : null].filter((v): v is string => !!v);
 
   return (
     <section className="flex flex-col gap-3">
       {message ? <p role="status" className="border border-hairline bg-clinical p-3 text-body-s text-primary">{message}</p> : null}
       {tab === 'pipeline' && data.forecastNote ? <p className="text-caption text-secondary">{data.forecastNote}</p> : null}
+      {cutNotes.length > 0 ? <p role="status" className="text-caption text-secondary">{cutNotes.join('. ')}.</p> : null}
       {tab === 'batches' ? <p className="text-caption text-secondary">Released batches you can offer. Lab files stay in the CRM desk.</p> : null}
       <AddForm tab={tab} accounts={accounts} scope={scope} busy={busy} onSubmit={act} />
       {rows.length === 0 ? <p className="text-body-m text-secondary">{EMPTY[tab][scope]}</p> : null}
