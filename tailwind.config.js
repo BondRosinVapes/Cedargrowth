@@ -49,6 +49,7 @@ module.exports = {
       pass: rgb('--signal-pass'),
       attention: rgb('--signal-attention'),
       fail: rgb('--signal-fail'),
+      ocm: rgb('--ocm-yellow'),
 
       // Wellness line pigments, marker rule or tinted plate only
       rest: rgb('--line-rest'),

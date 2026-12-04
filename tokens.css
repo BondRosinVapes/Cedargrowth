@@ -44,6 +44,9 @@
   --signal-attention: 168 118 28;    /* #A8761C pending result, awaiting lab */
   --signal-fail: 140 47 31;          /* #8C2F1F failed or expired batch, data layer only, never marketing */
 
+  /* OCM warning bar. Bond's live footer yellow, #FFFF00, with ink type on it. */
+  --ocm-yellow: 255 255 0;           /* #FFFF00 New York OCM warning band */
+
   /*
     Wellness line pigments. Used only as a 3px marker rule, a tinted plate, or
     a single line of text. Never a full bleed background, never a button.
