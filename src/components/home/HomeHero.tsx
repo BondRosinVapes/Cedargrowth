@@ -8,8 +8,9 @@ import { LineReveal } from '@/components/motion/LineReveal';
 import { home } from '@/content/home';
 
 // Below 768px the video frame is 28rem so the phone is not all picture.
-// From the md breakpoint up it is the locked 82vh frame. The headline stays
-// three lines.
+// From the md breakpoint up it is the locked 82vh frame. The first two
+// headline lines stay on one line. The third uses the approved words and
+// wraps inside the frame when those words are wider than the measure.
 export function HomeHero() {
   return (
     <section className="relative flex min-h-[28rem] flex-col justify-end overflow-hidden bg-ink md:min-h-[82vh]">
@@ -36,7 +37,12 @@ export function HomeHero() {
           </Rise>
           <h1 className="font-display text-[clamp(34px,calc((100vw-2.5rem)*0.11),44px)] leading-[1.08] md:text-[48px] md:leading-[1.08] xl:text-display-xl xl:leading-[1.05] text-inverse [text-shadow:0_1px_2px_rgb(28_27_25_/_0.6),0_0_16px_rgb(28_27_25_/_0.5)]">
             {home.hero.headlineLines.map((line, index) => (
-              <LineReveal key={line} text={line} delay={0.32 + index * 0.08} className="whitespace-nowrap" />
+              <LineReveal
+                key={line}
+                text={line}
+                delay={0.32 + index * 0.08}
+                className={index < 2 ? 'whitespace-nowrap' : undefined}
+              />
             ))}
           </h1>
           <Rise delay={0.64}>

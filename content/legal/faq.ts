@@ -27,7 +27,7 @@ export const faq: LegalDoc = {
       blocks: [
         {
           kind: 'p',
-          text: 'A solventless cannabis processor licensed in New York State, operating from Buffalo. We separate resin with cold water, ice, and mechanical pressure, and we formulate it into five wellness lines organized by intended state rather than by strain name.',
+          text: 'A New York licensed processor operating from Buffalo. Our CedarGrowth solventless line separates resin with cold water, ice, and mechanical pressure, and that line is formulated into five wellness lines organized by intended state rather than by strain name.',
         },
       ],
     },

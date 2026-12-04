@@ -6,7 +6,7 @@
 // Reused verbatim for the page metadata description (D-LIVEROSIN) so the
 // meta description and the on-page hero copy never drift apart.
 const heroBody =
-  'CedarGrowth produces solventless live rosin in Buffalo, New York, formulated for outcome rather than potency.';
+  'CedarGrowth produces a solventless live rosin line in Buffalo, New York, formulated for outcome rather than potency.';
 
 export const home = {
   hero: {
@@ -14,7 +14,7 @@ export const home = {
     headlineLines: [
       'Premium Cannabis.',
       'Ice. Pressure.',
-      'Nothing else.',
+      'Nothing else in this line.',
     ],
     body: heroBody,
     cta: 'The Method',
@@ -26,7 +26,7 @@ export const home = {
     posterAvif: '/hero/video_of_the_rosin_gold-poster.avif',
   },
   position: {
-    headline: 'We are a wellness company that produces solventless premium cannabis extracts',
+    headline: 'We are a wellness company. Our CedarGrowth line is solventless premium cannabis extracts.',
     sub: 'Every formulation begins with intention.',
     subDetail:
       'Three numbers. Not thirty. Each number is a moment in the day, pressed the same way: solventless live rosin from fresh-frozen cannabis, in a rechargeable all-in-one. All three are coming soon to licensed New York dispensaries.',
@@ -67,7 +67,7 @@ export const home = {
   twoInputs: {
     eyebrow: 'The ancient way, pressed by Bond.',
     headline: 'Ice. Water. Heat. Pressure.',
-    body: 'Solventless means exactly that. No butane, no propane, no ethanol, no CO₂. Just the plant, cold water and a press.',
+    body: 'For the CedarGrowth solventless line, solventless means exactly that. No butane, no propane, no ethanol, no CO₂. Just the plant, cold water and a press.',
     cta: 'A closer bond to the plant',
     entries: [
       {
