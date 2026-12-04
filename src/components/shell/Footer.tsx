@@ -4,14 +4,18 @@ import { AGE_LINE, FACILITY_ADDRESS, UNKNOWNS, BRAND } from '@/lib/site';
 import { Unknown } from '@/components/atoms/Unknown';
 import { Logo } from './Logo';
 import { NewsletterForm } from './NewsletterForm';
+import { OcmWarning } from './OcmWarning';
 
-// Footer on ink (Block 9). Four link columns, license identifier, address, the
-// 21 plus line, the required state warning block, and a small newsletter row.
-// License and warnings are UNKNOWN until confirmed.
+// Footer on ink (Block 9). The yellow OCM band sits above the dark columns.
+// Four link columns, license identifier, address, the 21 plus line, the
+// required state warning block, and a small newsletter row.
+// License and the older warning caption stay UNKNOWN until confirmed.
 
 export function Footer() {
   return (
-    <footer className="bg-ink text-inverse">
+    <footer>
+      <OcmWarning />
+      <div className="bg-ink text-inverse">
       <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin py-16 md:py-24">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
           {FOOTER_COLUMNS.map((col) => (
@@ -78,6 +82,7 @@ export function Footer() {
             Admin
           </Link>
         </div>
+      </div>
       </div>
     </footer>
   );

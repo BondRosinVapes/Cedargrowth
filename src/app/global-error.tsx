@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { ButtonLink } from '@/components/atoms/ButtonLink';
+import { OcmWarning } from '@/components/shell/OcmWarning';
 import '../../tokens.css';
 import './globals.css';
 
@@ -24,8 +25,8 @@ export default function GlobalError({
 
   return (
     <html lang="en">
-      <body className="bg-parchment text-primary font-sans">
-        <section className="flex min-h-screen flex-col justify-center bg-parchment py-16 md:py-24">
+      <body className="flex min-h-screen flex-col bg-parchment text-primary font-sans">
+        <section className="flex flex-1 flex-col justify-center bg-parchment py-16 md:py-24">
           <div className="mx-auto w-full max-w-content px-page-margin-mobile md:px-page-margin">
             <div className="flex max-w-editorial flex-col gap-6">
               <Eyebrow>500</Eyebrow>
@@ -43,6 +44,7 @@ export default function GlobalError({
             </div>
           </div>
         </section>
+        <OcmWarning />
       </body>
     </html>
   );

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { ageGate } from '@/content/ageGate';
 import { canEnter, readVerified, writeVerified } from '@/lib/ageVerification';
 import { Logo } from './Logo';
+import { OcmWarning } from './OcmWarning';
 
 // Full screen 21 plus age gate (spec Section C item 6). Only mounted when
 // src/lib/flags.ts#isAgeGateEnabled() is true; the guard lives at the mount
@@ -81,8 +82,9 @@ export function AgeGate() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="age-gate-heading"
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-parchment px-page-margin-mobile py-16 md:px-page-margin"
+      className="fixed inset-0 z-50 flex flex-col bg-parchment"
     >
+      <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-page-margin-mobile py-16 md:px-page-margin">
       <div className="flex w-full max-w-editorial flex-col gap-8 border border-hairline bg-parchment p-8 md:p-12">
         <div className="flex flex-col gap-4">
           <Logo linked={false} heightClass="h-[26px] md:h-[34px]" sizes="(min-width: 768px) 171px, 131px" />
@@ -160,6 +162,8 @@ export function AgeGate() {
           </nav>
         </div>
       </div>
+      </div>
+      <OcmWarning />
     </div>
   );
 }
