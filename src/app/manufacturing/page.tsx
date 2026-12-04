@@ -8,6 +8,16 @@ import { Rise } from '@/components/motion/Rise';
 import { FrameWipe } from '@/components/motion/FrameWipe';
 import { manufacturing, type ManufacturingService } from '@/content/manufacturing';
 import { WholesaleInsights } from '@/components/crm/WholesaleInsights';
+import {
+  SOFT_CELL,
+  SOFT_CELL_INVERSE,
+  SOFT_CHIP,
+  SOFT_LABEL,
+  SOFT_LABEL_INVERSE,
+  SOFT_TILE,
+  SOFT_TILE_INVERSE,
+  SOFT_VALUE,
+} from '@/components/shell/soft';
 
 // CG Prompt 10: contract manufacturing, white label, post-production, and bulk
 // solventless supply, on CedarGrowth's own New York licence. Copy lives in
@@ -39,23 +49,17 @@ function ServiceSpecs({
   tone: 'light' | 'inverse';
 }) {
   if (service.specs.length === 0) return null;
-  const label = tone === 'inverse' ? 'text-inverse/70' : 'text-tertiary';
-  const value = tone === 'inverse' ? 'text-inverse' : 'text-secondary';
+  const label = tone === 'inverse' ? SOFT_LABEL_INVERSE : SOFT_LABEL;
+  const value = tone === 'inverse' ? 'text-inverse' : '';
+  const cell = tone === 'inverse' ? SOFT_CELL_INVERSE : SOFT_CELL;
   return (
-    <dl className="mt-2 flex flex-col gap-3">
+    <dl className="grid w-full grid-cols-1 gap-2 md:min-w-[18rem]">
       {service.specs.map((spec) => (
-        <div
-          key={spec.label}
-          className="flex flex-wrap items-baseline gap-x-6 gap-y-1"
-        >
-          <dt
-            className={`min-w-[7rem] font-mono text-specimen uppercase tracking-specimen ${label}`}
-          >
-            {spec.label}
-          </dt>
+        <div key={spec.label} className={`${cell} flex min-w-0 flex-col gap-1`}>
+          <dt className={label}>{spec.label}</dt>
           <dd>
             {'value' in spec ? (
-              <span className={`font-mono text-data uppercase tracking-specimen ${value}`}>
+              <span className={`${SOFT_VALUE} ${value}`}>
                 {spec.value}
               </span>
             ) : (
@@ -84,17 +88,14 @@ export default function ManufacturingPage() {
                 one line the period convention separates them; at 390 they stack
                 one fact per line without any type-size reduction. The hairline
                 sits above with 24px clear (border-t + pt-6). */}
-            <p
-              style={{ letterSpacing: '0.04em' }}
-              className="flex flex-col gap-y-1 border-t border-hairline pt-6 font-mono text-caption-m md:text-caption uppercase text-tertiary md:flex-row md:flex-wrap md:items-baseline md:gap-x-2"
-            >
+            <p className="flex flex-col items-start gap-2 md:flex-row md:flex-wrap md:items-center">
               {/* 0.04em set inline: text-caption bakes in 0.01em letter-spacing
                   that would otherwise win the cascade over tracking-specimen. */}
               {m.hero.specimen.map((fact, i) => (
                 <Fragment key={fact}>
-                  <span className="md:whitespace-nowrap">{fact}</span>
+                  <span className={`${SOFT_CHIP} md:whitespace-nowrap`}>{fact}</span>
                   {i < m.hero.specimen.length - 1 ? (
-                    <span aria-hidden="true" className="hidden md:inline">
+                    <span aria-hidden="true" className="hidden">
                       .
                     </span>
                   ) : null}
@@ -136,11 +137,11 @@ export default function ManufacturingPage() {
       <section className="bg-parchment py-16 md:py-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <Eyebrow className="mb-10">{m.servicesEyebrow}</Eyebrow>
-          <div className="flex flex-col">
+          <div className="flex flex-col gap-6">
             {PRODUCTION_SERVICES.map((service) => (
               <Rise
                 key={service.key}
-                className="flex flex-col gap-4 border-t border-hairline py-10 first:border-t-0 first:pt-0 md:flex-row md:gap-16"
+                className={`flex flex-col gap-6 p-6 md:flex-row md:items-start md:gap-16 md:p-10 ${SOFT_TILE}`}
               >
                 <div className="flex flex-col gap-4 md:max-w-editorial">
                   <h3 className="font-display text-heading-s-m md:text-heading-s text-primary">
@@ -150,7 +151,7 @@ export default function ManufacturingPage() {
                     {service.body}
                   </p>
                 </div>
-                <div className="md:ml-auto md:pt-1">
+                <div className="md:ml-auto">
                   <ServiceSpecs service={service} tone="light" />
                 </div>
               </Rise>
@@ -201,13 +202,16 @@ export default function ManufacturingPage() {
             </h2>
             <p className="text-body-m-m md:text-body-m text-secondary">{m.capability.body}</p>
           </Rise>
-          <dl className="mt-10 grid grid-cols-1 gap-8 border-t border-hairline pt-10 md:grid-cols-3">
+          <dl className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
             {m.capability.equipment.map((item) => (
-              <div key={item.name} className="flex flex-col gap-2">
-                <dt className="font-display text-heading-s-m md:text-heading-s text-primary">
+              <div
+                key={item.name}
+                className={`flex flex-col gap-3 p-6 md:p-8 ${SOFT_TILE} motion-safe:transition motion-safe:duration-hover motion-safe:hover:-translate-y-0.5 hover:border-cedar/40 hover:shadow-lift`}
+              >
+                <dt className="font-display text-heading-s-m font-medium text-primary md:text-heading-s">
                   {item.name}
                 </dt>
-                <dd className="font-mono text-specimen uppercase tracking-specimen text-tertiary">
+                <dd className={`${SOFT_LABEL} !text-secondary`}>
                   {item.role}
                 </dd>
               </div>
@@ -225,26 +229,32 @@ export default function ManufacturingPage() {
               {m.compliance.headline}
             </h2>
           </Rise>
-          <div className="mt-10 grid grid-cols-1 gap-10 border-t border-hairline-inverse pt-10 md:grid-cols-2">
-            <div className="flex flex-col gap-4">
-              <p className="font-mono text-specimen uppercase tracking-specimen text-inverse/70">
+          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className={`flex flex-col gap-4 p-6 md:p-8 ${SOFT_TILE_INVERSE}`}>
+              <p className={SOFT_LABEL_INVERSE}>
                 {m.compliance.handlesHeading}
               </p>
               <ul className="flex flex-col gap-2">
                 {m.compliance.handles.map((item) => (
-                  <li key={item} className="text-body-m-m md:text-body-m text-inverse/80">
+                  <li
+                    key={item}
+                    className={`${SOFT_CELL_INVERSE} text-body-m-m md:text-body-m text-inverse/80 motion-safe:transition motion-safe:duration-hover hover:bg-inverse/10`}
+                  >
                     {item}
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="flex flex-col gap-4">
-              <p className="font-mono text-specimen uppercase tracking-specimen text-inverse/70">
+            <div className={`flex flex-col gap-4 p-6 md:p-8 ${SOFT_TILE_INVERSE}`}>
+              <p className={SOFT_LABEL_INVERSE}>
                 {m.compliance.retainsHeading}
               </p>
               <ul className="flex flex-col gap-2">
                 {m.compliance.retains.map((item) => (
-                  <li key={item} className="text-body-m-m md:text-body-m text-inverse/80">
+                  <li
+                    key={item}
+                    className={`${SOFT_CELL_INVERSE} text-body-m-m md:text-body-m text-inverse/80 motion-safe:transition motion-safe:duration-hover hover:bg-inverse/10`}
+                  >
                     {item}
                   </li>
                 ))}

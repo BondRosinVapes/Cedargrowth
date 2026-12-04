@@ -5,6 +5,13 @@ import { ButtonLink } from '@/components/atoms/ButtonLink';
 import { LineReveal } from '@/components/motion/LineReveal';
 import { FrameWipe } from '@/components/motion/FrameWipe';
 import { LINES, PIGMENT_MARK } from '@/lib/lines';
+import {
+  SOFT_CELL,
+  SOFT_LABEL,
+  SOFT_TILE,
+  SOFT_VALUE,
+  SOFT_VALUE_MUTED,
+} from '@/components/shell/soft';
 
 export const metadata: Metadata = {
   title: 'Wellness',
@@ -13,8 +20,9 @@ export const metadata: Metadata = {
 };
 
 // The Wellness index (CG Prompt 11A). Five full-width alternating rows, each one
-// entry (not a card, not a grid cell): a pigment marker, a specimen plate, the
-// line name, its descriptor, and a mono block of anchor and formats. Every
+// entry. P18: each entry now sits in one soft rounded tile on its band, with the
+// anchor and formats as two small cells instead of a mono block. A pigment marker, a specimen plate, the
+// line name, its descriptor, and the anchor and formats. Every
 // descriptor states what a line was formulated around and nothing implies an
 // outcome, effect, or benefit. Rows link to their line page, which is a real
 // route. The FAQ deliberately does not appear here; it lives in the footer.
@@ -43,52 +51,46 @@ export default function WellnessPage() {
         const tone = imageFirst ? 'bg-parchment' : 'bg-bone';
         return (
           <section key={line.key} className={tone}>
-            <div className="mx-auto grid max-w-content grid-cols-1 items-center gap-10 px-page-margin-mobile py-16 md:grid-cols-2 md:gap-16 md:px-page-margin md:py-24">
-              <FrameWipe
-                className={imageFirst ? 'md:order-1' : 'md:order-2'}
-              >
-                <Placeholder
-                  family="specimen plate"
-                  alt={`Placeholder, specimen plate for the ${line.name} line`}
-                  className="aspect-[4/3]"
-                />
-              </FrameWipe>
-              <div
-                className={`flex flex-col items-start gap-5 ${imageFirst ? 'md:order-2' : 'md:order-1'}`}
-              >
+            <div className="mx-auto max-w-content px-page-margin-mobile py-8 md:px-page-margin md:py-10">
+              <div className={`grid grid-cols-1 items-center gap-8 p-4 md:grid-cols-2 md:gap-14 md:p-8 ${SOFT_TILE}`}>
+                <FrameWipe
+                  className={imageFirst ? 'md:order-1' : 'md:order-2'}
+                >
+                  <Placeholder
+                    family="specimen plate"
+                    alt={`Placeholder, specimen plate for the ${line.name} line`}
+                    className="aspect-[4/3] !rounded-tile"
+                  />
+                </FrameWipe>
                 <div
-                  className={`h-[3px] w-10 ${PIGMENT_MARK[line.pigment]}`}
-                  aria-hidden="true"
-                />
-                <h2 className="font-display text-heading-m-m md:text-display-l text-primary">
-                  {line.name}
-                </h2>
-                <p className="text-body-l-m md:text-body-l text-secondary">
-                  {line.descriptor}
-                </p>
-                <dl className="flex flex-col gap-2">
-                  <div className="flex items-baseline gap-3">
-                    <dt className="min-w-[5rem] font-mono text-specimen uppercase tracking-specimen text-tertiary">
-                      Anchor
-                    </dt>
-                    <dd className="font-mono text-data uppercase tracking-specimen text-primary">
-                      {line.anchor}
-                    </dd>
-                  </div>
-                  <div className="flex items-baseline gap-3">
-                    <dt className="min-w-[5rem] font-mono text-specimen uppercase tracking-specimen text-tertiary">
-                      Formats
-                    </dt>
-                    <dd
-                      className={`font-mono text-data uppercase tracking-specimen ${line.formats ? 'text-primary' : 'text-tertiary'}`}
-                    >
-                      {line.formats ?? 'UNKNOWN'}
-                    </dd>
-                  </div>
-                </dl>
-                <ButtonLink href={line.href} variant="ghost">
-                  View the line
-                </ButtonLink>
+                  className={`flex flex-col items-start gap-5 ${imageFirst ? 'md:order-2' : 'md:order-1'}`}
+                >
+                  <div
+                    className={`h-1.5 w-12 rounded-pill ${PIGMENT_MARK[line.pigment]}`}
+                    aria-hidden="true"
+                  />
+                  <h2 className="font-display text-heading-m-m md:text-display-l text-primary">
+                    {line.name}
+                  </h2>
+                  <p className="text-body-l-m md:text-body-l text-secondary">
+                    {line.descriptor}
+                  </p>
+                  <dl className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className={`${SOFT_CELL} flex min-w-0 flex-col gap-1`}>
+                      <dt className={SOFT_LABEL}>Anchor</dt>
+                      <dd className={`break-words ${SOFT_VALUE}`}>{line.anchor}</dd>
+                    </div>
+                    <div className={`${SOFT_CELL} flex min-w-0 flex-col gap-1`}>
+                      <dt className={SOFT_LABEL}>Formats</dt>
+                      <dd className={`break-words ${line.formats ? SOFT_VALUE : SOFT_VALUE_MUTED}`}>
+                        {line.formats ?? 'UNKNOWN'}
+                      </dd>
+                    </div>
+                  </dl>
+                  <ButtonLink href={line.href} variant="ghost">
+                    View the line
+                  </ButtonLink>
+                </div>
               </div>
             </div>
           </section>

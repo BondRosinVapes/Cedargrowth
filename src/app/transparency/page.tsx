@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { Unknown } from '@/components/atoms/Unknown';
 import { BatchLookup } from './BatchLookup';
+import { SOFT_TILE, SOFT_TILE_LINK } from '@/components/shell/soft';
 
 export const metadata: Metadata = {
   title: 'Transparency',
@@ -41,8 +42,8 @@ export default function TransparencyPage() {
       <section className="bg-parchment py-16 md:py-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <Eyebrow className="reveal mb-10">What is tested</Eyebrow>
-          <div className="reveal grid grid-cols-1 gap-10 border-t border-hairline pt-10 md:grid-cols-3">
-            <div className="flex flex-col gap-3">
+          <div className="reveal grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className={`flex flex-col items-start gap-3 p-6 md:p-8 ${SOFT_TILE_LINK}`}>
               <h2 className="font-display text-heading-s-m md:text-heading-s text-primary">
                 Cannabinoid profile
               </h2>
@@ -52,7 +53,7 @@ export default function TransparencyPage() {
                 each cannabinoid present.
               </p>
             </div>
-            <div className="flex flex-col gap-3">
+            <div className={`flex flex-col items-start gap-3 p-6 md:p-8 ${SOFT_TILE_LINK}`}>
               <h2 className="font-display text-heading-s-m md:text-heading-s text-primary">
                 Terpene profile
               </h2>
@@ -62,7 +63,7 @@ export default function TransparencyPage() {
                 another.
               </p>
             </div>
-            <div className="flex flex-col gap-3">
+            <div className={`flex flex-col items-start gap-3 p-6 md:p-8 ${SOFT_TILE_LINK}`}>
               <h2 className="font-display text-heading-s-m md:text-heading-s text-primary">
                 Contaminant screens
               </h2>
@@ -80,7 +81,7 @@ export default function TransparencyPage() {
       <section className="bg-clinical py-16 md:py-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <Eyebrow className="reveal mb-10">Laboratory partners</Eyebrow>
-          <div className="reveal border-t border-hairline pt-10">
+          <div className={`reveal flex max-w-editorial p-6 md:p-8 ${SOFT_TILE}`}>
             <Unknown label="Laboratory partners" caption="UNKNOWN, PENDING CONFIRMATION" />
           </div>
         </div>

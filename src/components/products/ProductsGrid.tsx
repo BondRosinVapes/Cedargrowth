@@ -3,9 +3,19 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Placeholder } from '@/components/shell/Placeholder';
-import { RuleDraw } from '@/components/motion/RuleDraw';
 import { FrameWipe } from '@/components/motion/FrameWipe';
 import { PRODUCTS, FORMAT_GROUPS, type Product } from '@/lib/products';
+import {
+  SOFT_CELL,
+  SOFT_FILTER_BASE,
+  SOFT_FILTER_OFF,
+  SOFT_FILTER_ON,
+  SOFT_LABEL,
+  SOFT_TILE,
+  SOFT_TILE_LINK,
+  SOFT_VALUE,
+  SOFT_VALUE_MUTED,
+} from '@/components/shell/soft';
 
 // The Products index (CG Prompt 11). Two composing chip rows filter by line and
 // by input. An active filter narrows the groups rather than reordering them, and
@@ -17,25 +27,26 @@ import { PRODUCTS, FORMAT_GROUPS, type Product } from '@/lib/products';
 const LINE_FILTERS = ['REST', 'RELIEF', 'FOCUS', 'CALM', 'RESTORE'] as const;
 const INPUT_FILTERS = ['CURED TRIM', 'FRESH FROZEN'] as const;
 
+// P18: the portal filter-chip look (rounded pill, colour change on hover and
+// when pressed). Behaviour is unchanged.
 function chipClass(on: boolean): string {
-  return `rounded-[2px] border px-3 py-1 font-mono text-specimen uppercase tracking-specimen transition-colors duration-hover ease-cedar focus-visible:outline-cedar ${
-    on
-      ? 'border-ink bg-ink text-bone'
-      : 'border-secondary text-tertiary hover:border-ink hover:bg-ink hover:text-bone'
-  }`;
+  return `${SOFT_FILTER_BASE} focus-visible:outline-cedar ${on ? SOFT_FILTER_ON : SOFT_FILTER_OFF}`;
 }
 
-function SpecRow({ label, value }: { label: string; value?: string }) {
+// A label and value pair as a small soft cell instead of a ruled row.
+function SpecRow({
+  label,
+  value,
+  wide = false,
+}: {
+  label: string;
+  value?: string;
+  wide?: boolean;
+}) {
   return (
-    <div className="flex items-baseline gap-3">
-      <dt className="min-w-[5.5rem] font-mono text-specimen uppercase tracking-specimen text-tertiary">
-        {label}
-      </dt>
-      <dd
-        className={`font-mono text-specimen uppercase tracking-specimen ${
-          value ? 'text-secondary' : 'text-tertiary'
-        }`}
-      >
+    <div className={`${SOFT_CELL} flex min-w-0 flex-col gap-1 ${wide ? 'col-span-2' : ''}`}>
+      <dt className={SOFT_LABEL}>{label}</dt>
+      <dd className={`break-words ${value ? SOFT_VALUE : SOFT_VALUE_MUTED}`}>
         {value ?? 'UNKNOWN'}
       </dd>
     </div>
@@ -44,25 +55,27 @@ function SpecRow({ label, value }: { label: string; value?: string }) {
 
 function Entry({ product, index }: { product: Product; index: number }) {
   return (
-    <li>
-      <RuleDraw axis="x" className="mb-6 h-px w-full origin-left bg-hairline" />
-      <Link href={`/products/${product.slug}`} className="group block">
+    <li className="flex">
+      <Link
+        href={`/products/${product.slug}`}
+        className={`group flex w-full flex-col gap-4 p-3 ${SOFT_TILE_LINK}`}
+      >
         <FrameWipe delay={index * 0.08}>
           <Placeholder
             family="specimen plate"
             alt={`Placeholder, specimen plate of ${product.name}`}
-            className="aspect-[4/5]"
+            className="aspect-[4/5] rounded-tile"
             label={false}
           />
         </FrameWipe>
-        <h3 className="mt-4 font-display text-heading-s-m md:text-heading-s text-primary">
+        <h3 className="px-2 font-display text-heading-s-m font-medium leading-snug text-primary motion-safe:transition motion-safe:duration-hover group-hover:text-cedar md:text-heading-s">
           {product.name}
         </h3>
-        <dl className="mt-3 flex flex-col gap-1.5">
+        <dl className="grid grid-cols-2 gap-2">
           <SpecRow label="Line" value={product.line} />
           <SpecRow label="Input" value={product.input} />
-          <SpecRow label="Format" value={product.spec} />
-          <SpecRow label="Terpenes" value={product.terpenes} />
+          <SpecRow label="Format" value={product.spec} wide />
+          <SpecRow label="Terpenes" value={product.terpenes} wide />
         </dl>
       </Link>
     </li>
@@ -95,15 +108,13 @@ export function ProductsGrid() {
   return (
     <div className="flex flex-col gap-12">
       {/* Two composing chip rows */}
-      <div className="flex flex-col gap-4">
+      <div className={`${SOFT_TILE} flex flex-col gap-4 p-5 md:p-6`}>
         <div
           className="flex flex-wrap items-center gap-2"
           role="group"
           aria-label="Filter by line"
         >
-          <span className="mr-2 font-mono text-specimen uppercase tracking-specimen text-tertiary">
-            Line
-          </span>
+          <span className={`mr-2 ${SOFT_LABEL}`}>Line</span>
           {LINE_FILTERS.map((f) => {
             const on = lines.has(f);
             return (
@@ -124,9 +135,7 @@ export function ProductsGrid() {
           role="group"
           aria-label="Filter by input"
         >
-          <span className="mr-2 font-mono text-specimen uppercase tracking-specimen text-tertiary">
-            Input
-          </span>
+          <span className={`mr-2 ${SOFT_LABEL}`}>Input</span>
           {INPUT_FILTERS.map((f) => {
             const on = inputs.has(f);
             return (
@@ -151,16 +160,13 @@ export function ProductsGrid() {
         const shown = all.filter(matches);
         return (
           <section key={group.format} className="flex flex-col gap-6">
-            <div className="flex flex-col gap-4">
-              <h2 className="font-mono text-specimen uppercase tracking-specimen text-tertiary">
-                {group.label === 'Vape'
-                  ? 'Vapes'
-                  : group.label === 'Infused pre-roll'
-                    ? 'Infused pre-rolls'
-                    : 'Gummies'}
-              </h2>
-              <RuleDraw axis="x" className="h-px w-full origin-left bg-hairline" />
-            </div>
+            <h2 className={SOFT_LABEL}>
+              {group.label === 'Vape'
+                ? 'Vapes'
+                : group.label === 'Infused pre-roll'
+                  ? 'Infused pre-rolls'
+                  : 'Gummies'}
+            </h2>
             {shown.length > 0 ? (
               <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 md:grid-cols-3">
                 {shown.map((product, i) => (
@@ -168,7 +174,7 @@ export function ProductsGrid() {
                 ))}
               </ul>
             ) : (
-              <p className="font-mono text-specimen uppercase tracking-specimen text-tertiary">
+              <p className={`${SOFT_CELL} ${SOFT_VALUE_MUTED}`}>
                 {filtering
                   ? 'No products carry this filter yet'
                   : 'None'}

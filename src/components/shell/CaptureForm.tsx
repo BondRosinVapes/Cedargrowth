@@ -1,6 +1,12 @@
 'use client';
 
 import { useId, useState } from 'react';
+import {
+  SOFT_FIELD_LABEL,
+  SOFT_INPUT,
+  SOFT_NOTICE_FAIL,
+  SOFT_NOTICE_OK,
+} from '@/components/shell/soft';
 
 // The one reusable "real submission" form. Every intent that captures an
 // address on this site (newsletter, DNA kit interest, find a dispensary,
@@ -42,7 +48,7 @@ export function CaptureForm({
 
   if (status === 'success') {
     return (
-      <p className="text-body-m-m md:text-body-l text-secondary" role="status">
+      <p className={SOFT_NOTICE_OK} role="status">
         Your request is received. CedarGrowth uses this address only as described above.
       </p>
     );
@@ -135,17 +141,14 @@ export function CaptureForm({
       ) : null}
       {showNote ? (
         <div className="flex flex-col gap-2">
-          <label
-            htmlFor={`${formId}-note`}
-            className="font-mono text-specimen uppercase tracking-specimen text-tertiary"
-          >
+          <label htmlFor={`${formId}-note`} className={SOFT_FIELD_LABEL}>
             Note, optional
           </label>
           <textarea
             id={`${formId}-note`}
             name={`${formId}-note`}
             rows={3}
-            className="border-b border-hairline bg-transparent py-2 text-body-m-m md:text-body-m text-primary focus-visible:border-cedar focus-visible:outline-none"
+            className={SOFT_INPUT}
           />
         </div>
       ) : null}
@@ -153,7 +156,7 @@ export function CaptureForm({
       {error ? (
         <p
           id={`${formId}-error`}
-          className="text-caption-m md:text-caption text-fail"
+          className={SOFT_NOTICE_FAIL}
           role="alert"
         >
           {error}
@@ -189,10 +192,7 @@ function CaptureField({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <label
-        htmlFor={id}
-        className="font-mono text-specimen uppercase tracking-specimen text-tertiary"
-      >
+      <label htmlFor={id} className={SOFT_FIELD_LABEL}>
         {label}
         {required ? '' : ', optional'}
       </label>
@@ -204,7 +204,7 @@ function CaptureField({
         autoComplete={autoComplete}
         aria-describedby={ariaDescribedBy}
         aria-invalid={ariaInvalid || undefined}
-        className="border-b border-hairline bg-transparent py-2 text-body-m-m md:text-body-m text-primary focus-visible:border-cedar focus-visible:outline-none"
+        className={SOFT_INPUT}
       />
     </div>
   );

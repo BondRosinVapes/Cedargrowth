@@ -4,10 +4,15 @@ import { ButtonLink } from '@/components/atoms/ButtonLink';
 import { CaptureForm } from '@/components/shell/CaptureForm';
 import { Rise } from '@/components/motion/Rise';
 import { LineReveal } from '@/components/motion/LineReveal';
-import { RuleDraw } from '@/components/motion/RuleDraw';
 import { FrameWipe } from '@/components/motion/FrameWipe';
 import { MarkerTable } from '@/components/dna/MarkerTable';
 import { dna, kitsShipping } from '@/content/dna';
+import {
+  SOFT_BADGE,
+  SOFT_CELL,
+  SOFT_TILE,
+  SOFT_VALUE_MUTED,
+} from '@/components/shell/soft';
 
 // CannabisIQ, the DNA test page (CG Prompt 07 v1.1). Built onto the former
 // /dna hold page: its headline, body, capture form, consent line, and onward
@@ -32,13 +37,13 @@ export default function DnaPage() {
       {/* Block 1, hero. Split layout. The form is deliberately not here. */}
       <section className="bg-bone py-16 md:py-40">
         <div className="mx-auto grid max-w-content grid-cols-1 items-center gap-10 px-page-margin-mobile md:grid-cols-2 md:gap-16 md:px-page-margin">
-          <FrameWipe className="relative aspect-[4/5] overflow-hidden border border-hairline bg-parchment">
+          <FrameWipe className="relative aspect-[4/5] overflow-hidden rounded-card border border-hairline/60 bg-parchment shadow-card">
             <div
               role="img"
               aria-label={dna.hero.placeholder.alt}
-              className="flex h-full w-full items-end p-3"
+              className="flex h-full w-full items-end p-4"
             >
-              <span className="font-mono text-specimen uppercase tracking-specimen text-tertiary">
+              <span className={SOFT_VALUE_MUTED}>
                 {dna.hero.placeholder.caption}
               </span>
             </div>
@@ -78,24 +83,19 @@ export default function DnaPage() {
       <section className="bg-bone py-16 md:py-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <Eyebrow className="mb-10">{dna.process.eyebrow}</Eyebrow>
-          <ol>
-            {dna.process.steps.map((step, i) => (
-              <li key={step.n}>
-                <RuleDraw
-                  delay={i * 0.08}
-                  className="h-px w-full bg-hairline"
-                />
-                <div className="grid grid-cols-1 gap-2 py-8 md:grid-cols-12 md:gap-8">
-                  <span className="font-mono text-data text-tertiary md:col-span-2">
-                    {step.n}
-                  </span>
-                  <p className="font-display text-heading-s-m md:text-heading-s text-primary md:col-span-4">
-                    {step.title}
-                  </p>
-                  <p className="max-w-editorial text-body-m-m md:text-body-m text-secondary md:col-span-6">
-                    {step.body}
-                  </p>
-                </div>
+          <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {dna.process.steps.map((step) => (
+              <li
+                key={step.n}
+                className={`flex flex-col gap-4 p-6 md:p-8 ${SOFT_TILE} motion-safe:transition motion-safe:duration-hover motion-safe:hover:-translate-y-0.5 hover:border-cedar/40 hover:shadow-lift`}
+              >
+                <span className={SOFT_BADGE}>{step.n}</span>
+                <p className="font-display text-heading-s-m font-medium text-primary md:text-heading-s">
+                  {step.title}
+                </p>
+                <p className="text-body-m-m md:text-body-m text-secondary">
+                  {step.body}
+                </p>
               </li>
             ))}
           </ol>
@@ -123,12 +123,11 @@ export default function DnaPage() {
                 {domain.explanation}
               </Rise>
             ) : (
-              <p className="mt-4 font-mono text-specimen uppercase tracking-specimen text-tertiary">
+              <p className={`mt-4 ${SOFT_CELL} inline-block ${SOFT_VALUE_MUTED}`}>
                 PENDING CLINICAL REVIEW
               </p>
             )}
             <div className="mt-10">
-              <RuleDraw className="mb-0 h-px w-full bg-hairline" />
               <MarkerTable domain={domain} />
             </div>
           </div>
@@ -150,7 +149,7 @@ export default function DnaPage() {
       <section className="bg-clinical py-16 md:py-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <Eyebrow className="mb-6">What this is, and what it is not</Eyebrow>
-          <div className="flex max-w-editorial flex-col gap-5 border border-hairline p-6 md:p-8">
+          <div className={`flex max-w-editorial flex-col gap-5 p-6 md:p-8 ${SOFT_TILE}`}>
             <p className="font-display text-heading-s-m md:text-heading-s text-primary">
               {dna.scope.lead}
             </p>
@@ -167,11 +166,11 @@ export default function DnaPage() {
           <h2 className="mt-6 font-display text-heading-m-m md:text-heading-m text-primary">
             <LineReveal text={dna.privacy.headline} />
           </h2>
-          <ul className="mt-10 max-w-editorial border-t border-hairline">
+          <ul className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
             {dna.privacy.points.map((point) => (
               <li
                 key={point}
-                className="border-b border-hairline py-6 text-body-m-m md:text-body-l text-secondary"
+                className={`p-6 text-body-m-m md:p-8 md:text-body-l text-secondary ${SOFT_TILE} motion-safe:transition motion-safe:duration-hover motion-safe:hover:-translate-y-0.5 hover:border-cedar/40 hover:shadow-lift`}
               >
                 {point}
               </li>
@@ -209,7 +208,7 @@ export default function DnaPage() {
               // WAITLIST MODE. The form is preserved exactly from the hold page:
               // optional name, required email, verbatim consent line, and the
               // "Tell me when kits ship" button. It does not animate on entry.
-              <div className="flex flex-col gap-6">
+              <div className={`flex flex-col gap-6 p-6 md:p-8 ${SOFT_TILE}`}>
                 <CaptureForm
                   intent={dna.closing.capture.intent}
                   fields={{ name: true }}
@@ -239,18 +238,18 @@ export default function DnaPage() {
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <Eyebrow className="mb-6">References</Eyebrow>
           {dna.references.length === 0 ? (
-            <p className="font-mono text-data uppercase tracking-specimen text-tertiary">
+            <p className={`${SOFT_CELL} inline-block ${SOFT_VALUE_MUTED}`}>
               CITATIONS PENDING
             </p>
           ) : (
-            <ol className="max-w-editorial border-t border-hairline">
+            <ol className="flex max-w-editorial flex-col gap-2">
               {dna.references.map((ref) => (
                 <li
                   key={ref.n}
                   id={`ref-${ref.n}`}
-                  className="flex gap-4 border-b border-hairline py-4 text-body-m-m md:text-body-m text-secondary"
+                  className={`${SOFT_CELL} flex gap-4 text-body-m-m md:text-body-m text-secondary`}
                 >
-                  <span className="font-mono text-specimen text-tertiary">{ref.n}</span>
+                  <span className="font-sans text-specimen-m md:text-specimen font-medium tabular-nums text-tertiary">{ref.n}</span>
                   <span>{ref.text}</span>
                 </li>
               ))}
