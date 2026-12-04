@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PRODUCT_LINES, PRODUCT_LINE_LABELS, brandLabel, type CrmBrand } from '@/lib/crm/engine';
 import { VISIT_OUTCOMES, VISIT_OUTCOME_LABELS, mapsDirectionsUrl, type VisitOutcome } from '@/lib/crm/field';
+import { showingLabel, type Shown } from '@/lib/crm/limits';
 import { NextActions } from '@/app/admin/crm/TerritoryMap';
 
 type Account = { id: string; displayName: string; city: string | null };
@@ -50,6 +51,7 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [visits, setVisits] = useState<Visit[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [accountsCut, setAccountsCut] = useState<string | null>(null);
   const [region, setRegion] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
   const [accountId, setAccountId] = useState<string | null>(null);
@@ -67,6 +69,7 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
     setAccounts((json.accounts as Account[]) || []);
     setVisits((json.visits as Visit[]) || []);
     setTasks((json.tasks as Task[]) || []);
+    setAccountsCut(showingLabel((json.limits as { accounts?: Shown } | undefined)?.accounts));
   }, [brand]);
 
   useEffect(() => { load().catch(() => setMessage('Not saved yet, retry')); }, [load]);
@@ -196,6 +199,7 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
 
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-heading-s text-primary">Route</h2>
+        {accountsCut ? <p role="status" className="text-caption text-secondary">{accountsCut} accounts.</p> : null}
         <label className="flex flex-col gap-1 text-caption text-tertiary">Region
           <select value={region} onChange={(event) => { setRegion(event.target.value); setPicked([]); }} className="min-h-[44px] border border-hairline bg-clinical px-3 text-body-m text-primary">
             <option value="">Choose</option>

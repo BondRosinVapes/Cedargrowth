@@ -22,6 +22,7 @@ import { handleAccountCollection, handleField, handleSample, handleVisit, type C
 import type { CrmStore } from '../src/lib/crm/store.ts';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { pagedMethods } from './crm-paged-fake.ts';
 import { SalesWorkspace } from '../src/components/sales/SalesWorkspace.tsx';
 import { AdminSales } from '../src/components/sales/AdminSales.tsx';
 
@@ -269,8 +270,17 @@ const crmAccounts = [
   { id: U1, brand: 'cedargrowth', displayName: 'Rep1 Store', city: null, assignedRep: 'rep1@cedargrowthco.com' },
   { id: U2, brand: 'cedargrowth', displayName: 'Rep2 Store', city: null, assignedRep: 'rep2@cedargrowthco.com' },
 ];
+const crmData = {
+  accounts: crmAccounts,
+  visits: [{ id: 'v1', brand: 'cedargrowth', accountId: U1 }, { id: 'v2', brand: 'cedargrowth', accountId: U2 }],
+  tasks: [{ id: 't1', brand: 'cedargrowth', status: 'open', accountId: U2, ownerActor: null, title: 'Follow up on samples at Rep2 Store', dueOn: '2020-01-01' }, { id: 't2', brand: 'cedargrowth', status: 'open', accountId: U1, ownerActor: 'u-rep1', title: 'x', dueOn: null }] as Record<string, unknown>[],
+  samples: [{ id: 's1', brand: 'cedargrowth', accountId: U2 }],
+  media: [{ id: 'm1', brand: 'cedargrowth', accountId: U2 }],
+};
+const paged = pagedMethods(() => crmData);
 const fakeCrm = new Proxy({} as CrmStore, {
   get: (_t, prop) => {
+    if (typeof prop === 'string' && prop in paged) return (paged as Record<string, unknown>)[prop];
     if (prop === 'listAccounts') return async () => ({ state: 'ok', value: crmAccounts });
     if (prop === 'listVisits') return async () => ({ state: 'ok', value: [{ id: 'v1', accountId: U1 }, { id: 'v2', accountId: U2 }] });
     if (prop === 'listTasks') return async () => ({ state: 'ok', value: [{ id: 't1', accountId: U2, ownerActor: null, title: 'Follow up on samples at Rep2 Store', dueOn: '2020-01-01' }, { id: 't2', accountId: U1, ownerActor: 'u-rep1', title: 'x', dueOn: null }] });

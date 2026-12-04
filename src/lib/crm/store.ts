@@ -32,6 +32,7 @@ import { AGENT_ACTOR, AGENT_BRAND, applyAgentOps, type AgentOp, type AgentRowFai
 import { forecastDealFilter, readForecastInputs, type ForecastWindow } from './forecastRead';
 import { wonMergeOnSave, type ContactPrior, type MergeRow } from './distributionMerge';
 import { removeStoredPlacePhotos } from './placePhotoBucket';
+import { PAGE_SIZE, chunk, exactRepMatch, mergePaged, pageAll, repPrefilterPattern, type Paged } from './paging';
 import { placeCardOnly, shouldPurgePlaceDetails, storedPlaceCard, type PlaceCache } from './places';
 
 export type StoreResult<T> =
@@ -318,14 +319,36 @@ function classify(error: DbError): 'absent' | 'unavailable' | null {
   return crmStorageDetail(error) === 'schema_absent' ? 'absent' : 'unavailable';
 }
 
+function mapNote(row: Record<string, unknown>): Note | null {
+  const b = asBrand(row.brand);
+  if (!b || typeof row.id !== 'string' || typeof row.account_id !== 'string') return null;
+  return { id: row.id, publicId: String(row.public_id ?? ''), brand: b, accountId: row.account_id, body: String(row.body ?? ''), actor: String(row.actor ?? ''), createdAt: String(row.created_at ?? '') };
+}
+
 function asBrand(value: unknown): CrmBrand | null {
   return value === 'cedargrowth' || value === 'bond' ? value : null;
 }
+
+
+export type ScopedKind = 'opportunities' | 'tasks' | 'contacts' | 'notes' | 'visits' | 'samples' | 'media';
+export type ScopedRows = { opportunities: Opportunity; tasks: Task; contacts: Contact; notes: Note; visits: Visit; samples: Sample; media: Media };
+// accountIds null: every row in the brand. A list: only rows on those accounts.
+// ownerActors adds rows with no account that belong to one of those actors
+// (tasks only). cap is the most rows returned.
+export type ScopeFilter = { accountIds: readonly string[] | null; ownerActors?: readonly string[]; status?: TaskStatus | null; cap: number };
+export type { Paged } from './paging';
 
 export interface CrmStore {
   counts(brand: CrmBrand): Promise<StoreResult<Counts>>;
   listAccounts(brand: CrmBrand, filter: { q: string | null; status: AccountStatus | null }): Promise<StoreResult<Account[]>>;
   readAccount(brand: CrmBrand, id: string): Promise<StoreResult<Account | null>>;
+  // Explicit, paged reads (see paging.ts). `reps` null means every account in
+  // the brand; otherwise only accounts whose assigned_rep is exactly one of the
+  // given addresses (trim, lowercase). The answer says whether it was cut short.
+  listAccountsPaged(brand: CrmBrand, filter: { reps: readonly string[] | null }, cap: number): Promise<StoreResult<Paged<Account>>>;
+  listScoped<K extends ScopedKind>(brand: CrmBrand, kind: K, filter: ScopeFilter): Promise<StoreResult<Paged<ScopedRows[K]>>>;
+  // One row by id, independent of any list cap.
+  readById<K extends ScopedKind>(brand: CrmBrand, kind: K, id: string): Promise<StoreResult<ScopedRows[K] | null>>;
   createAccount(brand: CrmBrand, actor: string, input: { displayName: string; status: AccountStatus; city: string | null; county?: string | null; notes: string; licenseRef?: string | null; facilityRef?: string | null; licenseJurisdiction?: string | null; licenseExpiry?: string | null; assignedRep?: string | null; accountType?: AccountType | null; leadSource?: LeadSource | null; distributor?: Distributor | null; distributorAccountRef?: string | null }): Promise<StoreResult<Account>>;
   listNotes(brand: CrmBrand, accountId: string | null): Promise<StoreResult<Note[]>>;
   createNote(brand: CrmBrand, actor: string, input: { accountId: string; body: string }): Promise<StoreResult<Note>>;
@@ -814,8 +837,33 @@ function mapAlert(row: Record<string, unknown>): AlertRecord | null {
   };
 }
 
-class SupabaseCrmStore implements CrmStore {
-  constructor(private readonly db: SupabaseClient) {}
+const SCOPED: Record<ScopedKind, { table: string; cols: string; order: string; asc: boolean; map: (row: Record<string, unknown>) => unknown }> = {
+  opportunities: { table: 'crm_opportunities', cols: OPP_COLS, order: 'updated_at', asc: false, map: (r) => mapOpportunity(r) },
+  tasks: { table: 'crm_tasks', cols: TASK_COLS, order: 'due_on', asc: true, map: (r) => mapTask(r) },
+  contacts: { table: 'crm_contacts', cols: CONTACT_COLS, order: 'updated_at', asc: false, map: (r) => mapContact(r) },
+  notes: { table: 'crm_notes', cols: 'id,public_id,brand,account_id,body,actor,created_at', order: 'created_at', asc: false, map: (r) => mapNote(r) },
+  visits: { table: 'crm_visits', cols: 'id,public_id,brand,account_id,rep_actor,checked_in_at,checked_out_at,latitude,longitude,outcome,notes', order: 'checked_in_at', asc: false, map: (r) => mapVisit(r) },
+  samples: { table: 'crm_samples', cols: 'id,public_id,brand,account_id,visit_id,product_line,quantity_units,left_on,follow_up_on,notes', order: 'follow_up_on', asc: true, map: (r) => mapSample(r) },
+  media: { table: 'crm_media', cols: 'id,public_id,brand,account_id,visit_id,kind,storage_path,content_type,byte_size,duration_seconds,created_by,created_at', order: 'created_at', asc: false, map: (r) => mapMedia(r) },
+};
+
+function compareRaw(col: string, asc: boolean) {
+  return (a: Record<string, unknown>, b: Record<string, unknown>): number => {
+    const x = a[col] === null || a[col] === undefined ? null : String(a[col]);
+    const y = b[col] === null || b[col] === undefined ? null : String(b[col]);
+    if (x === y) return String(a.id).localeCompare(String(b.id));
+    if (x === null) return 1;
+    if (y === null) return -1;
+    return asc ? x.localeCompare(y) : y.localeCompare(x);
+  };
+}
+
+export class SupabaseCrmStore implements CrmStore {
+  private readonly db: SupabaseClient;
+
+  constructor(db: SupabaseClient) {
+    this.db = db;
+  }
 
   private async rows<T>(
     brand: CrmBrand,
@@ -872,6 +920,89 @@ class SupabaseCrmStore implements CrmStore {
     if (filter.status) query = query.eq('status', filter.status);
     if (filter.q) query = query.ilike('display_name', `%${filter.q}%`);
     return this.rows(brand, query, mapAccount);
+  }
+
+  // One page-range read with an exact total. A server cap lower than asked is
+  // handled by pageAll; an offset past the end (PGRST103) is an empty page.
+  private async pageRaw(build: (from: number, to: number) => PromiseLike<{ data: unknown; error: DbError; count: number | null }>, cap: number): Promise<{ state: 'ok'; value: Paged<Record<string, unknown>> } | { state: 'absent' | 'unavailable' }> {
+    const result = await pageAll<Record<string, unknown>>(async (from, to) => {
+      const { data, error, count } = await build(from, to);
+      if (error && error.code === 'PGRST103') return { rows: [], count: null, error: null };
+      return { rows: (Array.isArray(data) ? data : []) as Record<string, unknown>[], count: typeof count === 'number' ? count : null, error };
+    }, cap, PAGE_SIZE);
+    if (!result.ok) return { state: classify(result.error as DbError) ?? 'unavailable' };
+    return { state: 'ok', value: result.value };
+  }
+
+  private mapPaged<T>(brand: CrmBrand, paged: Paged<Record<string, unknown>>, map: (row: Record<string, unknown>) => T | null): StoreResult<Paged<T>> {
+    const mapped: T[] = [];
+    for (const row of paged.rows) {
+      const item = map(row);
+      if (!item) return { state: 'unavailable' };
+      mapped.push(item);
+    }
+    const scoped = isolateBrand(mapped as ({ brand: CrmBrand })[], brand);
+    if (!scoped.ok) return { state: 'unavailable' };
+    return { state: 'ok', value: { rows: scoped.rows as T[], total: paged.total, truncated: paged.truncated } };
+  }
+
+  async listAccountsPaged(brand: CrmBrand, filter: { reps: readonly string[] | null }, cap: number): Promise<StoreResult<Paged<Account>>> {
+    const keys = filter.reps === null ? null : new Set(filter.reps.map((r) => r.trim().toLowerCase()).filter((r) => r.length > 0));
+    if (keys !== null && keys.size === 0) return { state: 'ok', value: { rows: [], total: 0, truncated: false } };
+    const patterns = keys === null ? [] : Array.from(keys).map(repPrefilterPattern);
+    const res = await this.pageRaw((from, to) => {
+      let q = this.db.from('crm_accounts').select(ACCOUNT_COLS, { count: 'exact' }).eq('brand', brand).order('display_name', { ascending: true }).order('id', { ascending: true });
+      if (patterns.length === 1) q = q.ilike('assigned_rep', patterns[0]);
+      else if (patterns.length > 1) q = q.or(patterns.map((pt) => `assigned_rep.ilike.${pt}`).join(','));
+      return q.range(from, to);
+    }, cap);
+    if (res.state !== 'ok') return { state: res.state };
+    // The query is a prefilter only. Ownership is decided here, by exact match.
+    const rows = keys === null ? res.value.rows : res.value.rows.filter((row) => exactRepMatch(row.assigned_rep as string | null, keys));
+    return this.mapPaged(brand, { rows, total: keys === null || res.value.truncated ? res.value.total : rows.length, truncated: res.value.truncated }, mapAccount);
+  }
+
+  async listScoped<K extends ScopedKind>(brand: CrmBrand, kind: K, filter: ScopeFilter): Promise<StoreResult<Paged<ScopedRows[K]>>> {
+    const cfg = SCOPED[kind];
+    const base = () => {
+      let q = this.db.from(cfg.table).select(cfg.cols, { count: 'exact' }).eq('brand', brand);
+      if (kind === 'tasks' && filter.status) q = q.eq('status', filter.status);
+      return q.order(cfg.order, { ascending: cfg.asc, nullsFirst: false }).order('id', { ascending: true });
+    };
+    const parts: Paged<Record<string, unknown>>[] = [];
+    if (filter.accountIds === null) {
+      const res = await this.pageRaw((from, to) => base().range(from, to), filter.cap);
+      if (res.state !== 'ok') return { state: res.state };
+      parts.push(res.value);
+    } else {
+      for (const ids of chunk(filter.accountIds)) {
+        const res = await this.pageRaw((from, to) => base().in('account_id', ids as string[]).range(from, to), filter.cap);
+        if (res.state !== 'ok') return { state: res.state };
+        parts.push(res.value);
+      }
+      if (kind === 'tasks' && filter.ownerActors && filter.ownerActors.length > 0) {
+        const res = await this.pageRaw((from, to) => base().is('account_id', null).in('owner_actor', filter.ownerActors as string[]).range(from, to), filter.cap);
+        if (res.state !== 'ok') return { state: res.state };
+        parts.push(res.value);
+      }
+    }
+    // Sort the whole merge first, then apply the cap, so a cut keeps the rows
+    // the screen would have shown first.
+    const merged = mergePaged(parts, Number.MAX_SAFE_INTEGER);
+    merged.rows.sort(compareRaw(cfg.order, cfg.asc));
+    if (merged.rows.length > filter.cap) { merged.rows.length = filter.cap; merged.truncated = true; }
+    return this.mapPaged(brand, merged, cfg.map as (row: Record<string, unknown>) => ScopedRows[K] | null);
+  }
+
+  async readById<K extends ScopedKind>(brand: CrmBrand, kind: K, id: string): Promise<StoreResult<ScopedRows[K] | null>> {
+    const cfg = SCOPED[kind];
+    const { data, error } = await this.db.from(cfg.table).select(cfg.cols).eq('id', id).eq('brand', brand).maybeSingle();
+    const failed = classify(error);
+    if (failed) return { state: failed };
+    if (!data) return { state: 'ok', value: null };
+    const item = cfg.map(data as unknown as Record<string, unknown>) as (ScopedRows[K] & { brand: CrmBrand }) | null;
+    if (!item || item.brand !== brand) return { state: 'ok', value: null };
+    return { state: 'ok', value: item };
   }
 
   async readAccount(brand: CrmBrand, id: string): Promise<StoreResult<Account | null>> {
@@ -1293,22 +1424,14 @@ class SupabaseCrmStore implements CrmStore {
   listNotes(brand: CrmBrand, accountId: string | null) {
     let query = this.db.from('crm_notes').select('id,public_id,brand,account_id,body,actor,created_at').eq('brand', brand).order('created_at', { ascending: false }).limit(100);
     if (accountId) query = query.eq('account_id', accountId);
-    return this.rows(brand, query, (row) => {
-      const b = asBrand(row.brand);
-      if (!b || typeof row.id !== 'string' || typeof row.account_id !== 'string') return null;
-      return { id: row.id, publicId: String(row.public_id ?? ''), brand: b, accountId: row.account_id, body: String(row.body ?? ''), actor: String(row.actor ?? ''), createdAt: String(row.created_at ?? '') };
-    });
+    return this.rows(brand, query, mapNote);
   }
 
   async createNote(brand: CrmBrand, actor: string, input: { accountId: string; body: string }): Promise<StoreResult<Note>> {
     const { data, error } = await this.db.from('crm_notes').insert({
       brand, account_id: input.accountId, body: input.body, actor,
     }).select('id,public_id,brand,account_id,body,actor,created_at').maybeSingle();
-    return this.one(brand, data as Record<string, unknown> | null, error, (row) => {
-      const b = asBrand(row.brand);
-      if (!b || typeof row.id !== 'string' || typeof row.account_id !== 'string') return null;
-      return { id: row.id, publicId: String(row.public_id ?? ''), brand: b, accountId: row.account_id, body: String(row.body ?? ''), actor: String(row.actor ?? ''), createdAt: String(row.created_at ?? '') };
-    });
+    return this.one(brand, data as Record<string, unknown> | null, error, mapNote);
   }
 
   listDistributorOrders(brand: CrmBrand) {
