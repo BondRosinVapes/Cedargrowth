@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { ButtonLink } from '@/components/atoms/ButtonLink';
+import { SOFT_TILE } from '@/components/shell/soft';
 
 // Shared shell for a route that is real (full site chrome, a real URL) but
 // not built yet. It says so plainly and offers one useful action instead of
@@ -39,7 +40,7 @@ export function HoldPage({
           <p className="text-body-m-m md:text-body-l text-secondary">
             {body}
           </p>
-          {capture ? <div>{capture}</div> : null}
+          {capture ? <div className={`${SOFT_TILE} p-6 md:p-8`}>{capture}</div> : null}
           {onward && onward.length > 0 ? (
             <div className="flex flex-wrap gap-8">
               {onward.map((link) => (

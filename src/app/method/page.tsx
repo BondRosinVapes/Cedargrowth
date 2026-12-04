@@ -5,6 +5,12 @@ import { Placeholder } from '@/components/shell/Placeholder';
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { Unknown } from '@/components/atoms/Unknown';
 import {
+  SOFT_BADGE,
+  SOFT_LABEL,
+  SOFT_TILE,
+  SOFT_TILE_INVERSE,
+} from '@/components/shell/soft';
+import {
   METHOD_STEPS,
   METHOD_ECONOMICS,
   METHOD_ABSENCES,
@@ -39,15 +45,15 @@ export default function MethodPage() {
       {/* Eight steps */}
       <section className="bg-parchment pb-16 md:pb-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
-          <ol>
+          <ol className="flex flex-col gap-6">
             {METHOD_STEPS.map((step) => (
               <li
                 key={step.n}
-                className="reveal grid grid-cols-1 gap-6 border-t border-hairline py-10 md:grid-cols-12 md:gap-16 md:py-16"
+                className={`reveal grid grid-cols-1 items-center gap-6 p-4 md:grid-cols-12 md:gap-12 md:p-8 ${SOFT_TILE}`}
               >
                 <div className="md:col-span-5">
                   {step.video ? (
-                    <div className="relative aspect-[5/4] overflow-hidden border border-hairline bg-bone">
+                    <div className="relative aspect-[5/4] overflow-hidden rounded-tile bg-bone">
                       <HeroVideo
                         src={step.video.src}
                         poster={step.video.poster}
@@ -55,7 +61,7 @@ export default function MethodPage() {
                       />
                     </div>
                   ) : step.image ? (
-                    <div className="relative aspect-[5/4] overflow-hidden border border-hairline bg-bone">
+                    <div className="relative aspect-[5/4] overflow-hidden rounded-tile bg-bone">
                       <Image
                         src={step.image}
                         alt={`Process documentary of ${step.title.toLowerCase()}`}
@@ -68,13 +74,13 @@ export default function MethodPage() {
                     <Placeholder
                       family="process documentary"
                       alt={`Placeholder, process documentary of ${step.title.toLowerCase()}`}
-                      className="aspect-[5/4]"
+                      className="aspect-[5/4] !rounded-tile"
                       label={false}
                     />
                   )}
                 </div>
                 <div className="flex flex-col gap-4 md:col-span-7">
-                  <span className="font-mono text-data text-tertiary">
+                  <span className={SOFT_BADGE}>
                     {step.n}
                   </span>
                   <h2 className="font-display text-heading-m-m md:text-heading-m text-primary">
@@ -100,20 +106,20 @@ export default function MethodPage() {
       <section className="bg-clinical py-16 md:py-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <Eyebrow className="reveal mb-10">Input economics</Eyebrow>
-          <div className="reveal grid grid-cols-1 gap-10 border-t border-hairline pt-10 md:grid-cols-3">
-            <div>
-              <p className="mb-3 font-mono text-specimen uppercase tracking-specimen text-tertiary">
+          <div className="reveal grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className={`${SOFT_TILE} flex flex-col items-start gap-3 p-6 md:p-8`}>
+              <p className={SOFT_LABEL}>
                 Input material
               </p>
               <Unknown caption={METHOD_ECONOMICS.inputCaption} />
             </div>
-            <div>
-              <p className="mb-3 font-mono text-specimen uppercase tracking-specimen text-tertiary">
+            <div className={`${SOFT_TILE} flex flex-col items-start gap-3 p-6 md:p-8`}>
+              <p className={SOFT_LABEL}>
                 Yield
               </p>
               <Unknown caption={METHOD_ECONOMICS.yieldCaption} />
             </div>
-            <p className="max-w-editorial text-body-m-m md:text-body-m text-secondary">
+            <p className={`${SOFT_TILE} max-w-editorial p-6 text-body-m-m md:p-8 md:text-body-m text-secondary`}>
               {METHOD_ECONOMICS.note}
             </p>
           </div>
@@ -127,11 +133,11 @@ export default function MethodPage() {
             <h2 className="font-display text-heading-m-m md:text-heading-m text-inverse">
               What we do not do.
             </h2>
-            <ul className="grid grid-cols-1 border-t border-hairline-inverse sm:grid-cols-2 md:grid-cols-4">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
               {METHOD_ABSENCES.map((label) => (
                 <li
                   key={label}
-                  className="border-b border-hairline-inverse py-8 text-body-l-m md:text-body-l text-inverse md:border-b-0 md:border-l md:first:border-l-0 md:pl-6"
+                  className={`${SOFT_TILE_INVERSE} p-6 text-body-l-m md:text-body-l text-inverse motion-safe:transition motion-safe:duration-hover hover:border-inverse/30 hover:bg-inverse/10`}
                 >
                   {label}
                 </li>

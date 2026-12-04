@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { practiceMode, hasPracticeSession } from '@/lib/practice/store';
 import { Logo } from '@/components/shell/Logo';
+import { SOFT_CHIP, SOFT_LABEL, SOFT_TILE } from '@/components/shell/soft';
 
 // PRACTICE, the employee front door (CG Prompt 09, wired in 09G). In live mode it
 // routes to the floor when a session is present and to the sign-in door when it
@@ -22,14 +23,14 @@ export default function PracticeDoor() {
   if (mode === 'preview') redirect('/practice/floor');
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-clinical px-6">
-      <div className="flex w-full max-w-sm flex-col items-center gap-8">
+    <main className="flex min-h-screen items-center justify-center bg-parchment px-6">
+      <div className="flex w-full max-w-md flex-col items-center gap-8">
         <div className="flex flex-col items-center gap-2">
           <Logo linked={false} heightClass="h-[34px]" sizes="171px" />
-          <span className="font-mono text-specimen uppercase tracking-specimen text-tertiary">PRACTICE</span>
+          <span className={SOFT_LABEL}>PRACTICE</span>
         </div>
-        <div className="flex w-full flex-col items-center gap-3 border border-hairline p-6 text-center">
-          <p className="font-mono text-specimen uppercase tracking-specimen text-tertiary">UNAVAILABLE</p>
+        <div className={`${SOFT_TILE} flex w-full flex-col items-center gap-4 p-6 text-center md:p-8`}>
+          <p className={SOFT_CHIP}>UNAVAILABLE</p>
           <p className="text-body-m-m md:text-body-m text-secondary">
             Practice is being provisioned. It is not yet accepting sign-ins.
           </p>

@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { ButtonLink } from '@/components/atoms/ButtonLink';
 import { Rise } from '@/components/motion/Rise';
 import { LineReveal } from '@/components/motion/LineReveal';
 import { Resolve } from '@/components/motion/Resolve';
 import { research, NOTES } from '@/content/research';
+import { SOFT_CHIP, SOFT_TILE_LINK } from '@/components/shell/soft';
 
 export const metadata: Metadata = {
   title: 'Research',
@@ -37,17 +39,25 @@ export default function ResearchPage() {
       <section className="bg-bone py-16 md:py-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <Eyebrow className="mb-8">Pillars</Eyebrow>
-          <ul className="border-t border-hairline">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {research.pillars.map((p) => (
-              <li key={p.key}>
+              <li key={p.key} className="flex">
                 <Link
                   href={p.href}
-                  className="grid grid-cols-1 gap-2 border-b border-hairline py-8 md:grid-cols-[18rem_1fr] md:gap-10"
+                  className={`group flex w-full flex-col gap-4 p-6 md:p-8 ${SOFT_TILE_LINK}`}
                 >
-                  <h2 className="font-display text-heading-s-m md:text-heading-s text-primary">
-                    {p.title}
-                  </h2>
-                  <p className="max-w-editorial text-body-m-m md:text-body-l text-secondary">
+                  <div className="flex items-start justify-between gap-4">
+                    <h2 className="font-display text-heading-s-m font-medium text-primary motion-safe:transition motion-safe:duration-hover group-hover:text-cedar md:text-heading-s">
+                      {p.title}
+                    </h2>
+                    <ArrowRight
+                      size={18}
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                      className="mt-1 shrink-0 text-tertiary motion-safe:transition-transform motion-safe:duration-hover group-hover:translate-x-1 group-hover:text-cedar"
+                    />
+                  </div>
+                  <p className="text-body-m-m md:text-body-m text-secondary">
                     {p.count != null ? (
                       <span className="font-mono text-data text-primary">{p.count} </span>
                     ) : null}
@@ -64,21 +74,21 @@ export default function ResearchPage() {
       <section className="bg-parchment py-16 md:py-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <Eyebrow className="mb-8">Notes</Eyebrow>
-          <ul className="border-t border-hairline">
+          <ul className="flex flex-col gap-4">
             {recentNotes.map((note, i) => (
               <li key={note.slug}>
                 <Link
                   href={note.redirectTo ?? `/research/notes/${note.slug}`}
-                  className="grid grid-cols-1 gap-2 border-b border-hairline py-6 md:grid-cols-[8rem_7rem_1fr] md:gap-6"
+                  className={`group grid grid-cols-1 items-start gap-3 p-6 md:grid-cols-[auto_1fr] md:gap-8 md:p-8 ${SOFT_TILE_LINK}`}
                 >
-                  <span className="font-mono text-specimen text-tertiary">
-                    <Resolve text={note.date} delay={i * 0.08} />
+                  <span className="flex flex-wrap items-center gap-2 md:w-56 md:flex-col md:items-start">
+                    <span className="font-sans text-specimen-m md:text-specimen font-medium tabular-nums text-tertiary">
+                      <Resolve text={note.date} delay={i * 0.08} />
+                    </span>
+                    <span className={SOFT_CHIP}>{note.category}</span>
                   </span>
-                  <span className="font-mono text-specimen uppercase tracking-specimen text-tertiary">
-                    {note.category}
-                  </span>
-                  <span className="flex flex-col gap-1">
-                    <span className="font-display text-heading-s-m md:text-heading-s text-primary">
+                  <span className="flex flex-col gap-2">
+                    <span className="font-display text-heading-s-m font-medium text-primary motion-safe:transition motion-safe:duration-hover group-hover:text-cedar md:text-heading-s">
                       {note.title}
                     </span>
                     <span className="text-body-m-m md:text-body-m text-secondary">
@@ -103,9 +113,9 @@ export default function ResearchPage() {
           <div
             role="img"
             aria-label="Placeholder, facility interior in winter light"
-            className="flex aspect-[16/9] w-full items-end border border-hairline bg-parchment p-3"
+            className="flex aspect-[16/9] w-full items-end rounded-card border border-hairline/60 bg-parchment p-4 shadow-card"
           >
-            <span className="font-mono text-specimen uppercase tracking-specimen text-tertiary">
+            <span className="font-sans text-specimen-m md:text-specimen font-medium uppercase text-tertiary">
               {research.facilityCaption}
             </span>
           </div>

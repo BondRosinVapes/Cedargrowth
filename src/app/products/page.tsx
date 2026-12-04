@@ -3,6 +3,7 @@ import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { ButtonLink } from '@/components/atoms/ButtonLink';
 import { LineReveal } from '@/components/motion/LineReveal';
 import { ProductsGrid } from '@/components/products/ProductsGrid';
+import { SOFT_TILE } from '@/components/shell/soft';
 
 export const metadata: Metadata = {
   title: 'Products',
@@ -43,7 +44,7 @@ export default function ProductsPage() {
 
       <section className="bg-bone py-16 md:py-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
-          <div className="flex flex-col gap-6">
+          <div className={`${SOFT_TILE} flex flex-col gap-6 p-6 md:p-10`}>
             <Eyebrow>Where to buy</Eyebrow>
             <p className="text-body-m-m md:text-body-l text-secondary max-w-editorial">
               CedarGrowth does not sell directly. Find the nearest licensed

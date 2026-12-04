@@ -2,6 +2,12 @@
 
 import { useState } from 'react';
 import { Eyebrow } from '@/components/atoms/Eyebrow';
+import {
+  SOFT_CELL,
+  SOFT_FIELD_LABEL,
+  SOFT_INPUT,
+  SOFT_TILE,
+} from '@/components/shell/soft';
 
 type Found = { id: string; batchNumber: string; product: string; labName: string; testedOn: string };
 
@@ -36,10 +42,10 @@ export function BatchLookup() {
   return (
     <section className="bg-clinical py-16 md:py-24">
       <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
-        <form onSubmit={lookup} className="reveal flex max-w-editorial flex-col gap-6">
+        <form onSubmit={lookup} className={`reveal flex max-w-editorial flex-col gap-6 p-6 md:p-8 ${SOFT_TILE}`}>
           <Eyebrow>Batch lookup</Eyebrow>
           <div className="flex flex-col gap-3">
-            <label htmlFor="transparency-batch" className="font-mono text-specimen uppercase tracking-specimen text-tertiary">
+            <label htmlFor="transparency-batch" className={SOFT_FIELD_LABEL}>
               Batch number
             </label>
             <input
@@ -49,15 +55,15 @@ export function BatchLookup() {
               onChange={(event) => setNumber(event.target.value)}
               placeholder="BATCH ID"
               autoComplete="off"
-              className="min-h-[44px] border-b border-hairline bg-transparent py-2 font-mono text-data uppercase tracking-specimen text-primary placeholder:text-tertiary focus-visible:outline-none"
+              className={`${SOFT_INPUT} uppercase`}
             />
-            <button type="submit" className="min-h-[44px] self-start border border-ink px-4 py-2 font-mono text-specimen uppercase text-primary">Look up</button>
+            <button type="submit" className="cg-btn self-start">Look up</button>
           </div>
           {found ? (
-            <div className="flex flex-col gap-2 border border-hairline bg-clinical p-4">
+            <div className={`${SOFT_CELL} flex flex-col gap-2 !p-5`}>
               <p className="font-display text-heading-s text-primary">{found.product}</p>
               <p className="text-body-m text-secondary">Batch {found.batchNumber}. {found.labName}. Tested {found.testedOn}.</p>
-              <button type="button" onClick={openReport} className="min-h-[44px] self-start border border-ink px-3 py-2 font-mono text-specimen uppercase text-primary">Lab report</button>
+              <button type="button" onClick={openReport} className="cg-btn self-start">Lab report</button>
               {report ? <a href={report} className="text-body-m text-primary" target="_blank" rel="noreferrer">Open the lab report for 10 minutes</a> : null}
             </div>
           ) : null}
