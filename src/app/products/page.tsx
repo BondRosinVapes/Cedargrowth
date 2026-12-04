@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 // The Products page (P19): what is on. Three sections, in order: the three Bond
-// vapes releasing this month, Bond infused pre-rolls coming soon, and the
+// vapes coming soon, Bond infused pre-rolls coming soon, and the
 // CedarGrowth pipeline (names and formats only). The Where to buy tile and the
 // age gate and footer warnings from the site shell are unchanged. The
 // product detail pages at /products/[slug] are real routes and are untouched.

@@ -15,19 +15,19 @@ export const showcase = {
   meta: {
     title: 'Products',
     description:
-      'What is on at CedarGrowth: three Bond vapes releasing this month, Bond infused pre-rolls coming soon, and CedarGrowth products in development.',
+      'What is on at CedarGrowth: three Bond vapes and Bond infused pre-rolls coming soon, and CedarGrowth products in development.',
   },
   hero: {
     eyebrow: 'Products',
     headline: 'What is on at CedarGrowth.',
-    body: 'Releasing this month, coming soon, and in development.',
+    body: 'Coming soon from Bond, and in development at CedarGrowth.',
   },
   releasing: {
     eyebrow: 'From Bond',
-    headline: 'Releasing this month.',
+    headline: 'Coming soon.',
     // Bond's lede on the collection page, verbatim.
     lede: 'Each number is a moment in the day, pressed the same way: solventless live rosin from fresh-frozen cannabis, in a rechargeable all-in-one. All three are coming soon to licensed New York dispensaries.',
-    chip: 'Releasing this month',
+    chip: 'Coming soon',
     meta: 'Licensed NY dispensaries',
     linkLabel: 'View on bondvapes.com',
     aromaLabel: 'Target aroma',
