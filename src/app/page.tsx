@@ -75,6 +75,9 @@ export default function HomePage() {
           apart, and each label rises 240ms after its own counter starts. */}
       <section className="bg-ink pb-16 md:pb-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
+          <Eyebrow tone="inverse" className="mb-8">
+            The CedarGrowth solventless line.
+          </Eyebrow>
           <div className="relative">
             <ul className="grid grid-cols-1 border-t border-hairline-inverse sm:grid-cols-3 md:grid-cols-5">
               {ABSENCES.map((item, index) => (

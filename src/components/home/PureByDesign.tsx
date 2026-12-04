@@ -1,5 +1,6 @@
 import { Droplets, FlaskConical, MapPin, QrCode, Snowflake } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { Rise } from '@/components/motion/Rise';
 
 // Claims checked against the site canon before they were set:
@@ -23,6 +24,9 @@ export function PureByDesign() {
       <div className="mx-auto flex max-w-content flex-col gap-8 px-page-margin-mobile py-8 md:px-page-margin md:py-12">
         <div className="mx-auto flex max-w-editorial flex-col items-center gap-3 text-center">
           <Rise>
+            <Eyebrow>The CedarGrowth solventless line.</Eyebrow>
+          </Rise>
+          <Rise delay={0.04}>
             <h2
               id="pure-by-design"
               className="font-display text-heading-m-m text-primary md:text-heading-m"
