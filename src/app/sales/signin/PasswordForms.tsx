@@ -1,0 +1,93 @@
+'use client';
+
+// Set-password and reset-password forms for portal users. Email and password
+// only. The reset form never sends anything yet: the server replies that
+// password emails are not set up.
+
+import Link from 'next/link';
+import { useState } from 'react';
+
+const input = 'border border-hairline bg-clinical px-3 py-3 text-body-m text-primary';
+const label = 'font-mono text-specimen uppercase tracking-specimen text-tertiary';
+const button = 'border border-ink px-4 py-3 font-mono text-specimen uppercase disabled:opacity-40';
+
+async function post(path: string, payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+  try {
+    const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-cedargrowth-sales': '1' }, body: JSON.stringify(payload) });
+    return (await res.json().catch(() => ({ ok: false, reason: 'That did not resolve.' }))) as Record<string, unknown>;
+  } catch {
+    return { ok: false, reason: 'That did not resolve.' };
+  }
+}
+
+export function SetPasswordForm({ tokenHash, type }: { tokenHash: string | null; type: 'recovery' | 'invite' | null }) {
+  const mode = tokenHash && type ? 'token' : 'change';
+  const [current, setCurrent] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setPending(true);
+    setMessage(null);
+    const res = await post('/api/sales/password/set', mode === 'token' ? { mode, tokenHash, type, password, confirm } : { mode, currentPassword: current, password, confirm });
+    setMessage({ ok: res.ok === true, text: String(res.message ?? res.reason ?? (res.ok ? 'Saved.' : 'That did not resolve.')) });
+    if (res.ok) { setCurrent(''); setPassword(''); setConfirm(''); }
+    setPending(false);
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <p className="text-body-s text-secondary">
+        {mode === 'token' ? 'Choose a password for your portal sign-in.' : 'Change the password you use to sign in. You need to be signed in and know your current password.'}
+        {' '}At least 12 characters. Email and password only.
+      </p>
+      {mode === 'change' ? (
+        <label className="flex flex-col gap-1">
+          <span className={label}>Current password</span>
+          <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required className={input} />
+        </label>
+      ) : null}
+      <label className="flex flex-col gap-1">
+        <span className={label}>New password</span>
+        <input type="password" autoComplete="new-password" minLength={12} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} required className={input} />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className={label}>New password again</span>
+        <input type="password" autoComplete="new-password" minLength={12} maxLength={128} value={confirm} onChange={(e) => setConfirm(e.target.value)} required className={input} />
+      </label>
+      {message ? <p role={message.ok ? 'status' : 'alert'} className={`text-caption ${message.ok ? 'text-primary' : 'text-fail'}`}>{message.text}</p> : null}
+      <button type="submit" disabled={pending} className={button}>{pending ? 'Saving' : mode === 'token' ? 'Set password' : 'Change password'}</button>
+      <Link href="/sales/signin" className="text-caption text-secondary underline">Back to sign in</Link>
+    </form>
+  );
+}
+
+export function ResetPasswordForm() {
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setPending(true);
+    const res = await post('/api/sales/password/reset', { email });
+    setMessage(String(res.reason ?? res.message ?? 'That did not resolve.'));
+    setPending(false);
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <p className="text-body-s text-secondary">Enter your work email to get a reset link.</p>
+      <label className="flex flex-col gap-1">
+        <span className={label}>Email</span>
+        <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required className={input} />
+      </label>
+      {message ? <p role="status" className="text-caption text-primary">{message}</p> : null}
+      <button type="submit" disabled={pending} className={button}>{pending ? 'Sending' : 'Send reset link'}</button>
+      <Link href="/sales/signin" className="text-caption text-secondary underline">Back to sign in</Link>
+    </form>
+  );
+}
