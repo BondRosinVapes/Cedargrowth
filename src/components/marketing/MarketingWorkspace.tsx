@@ -163,7 +163,7 @@ function Search({ selected, onSelect }: { selected: string | null; onSelect: (id
     <div className="flex flex-col gap-4">
       <form className={card} onSubmit={(e) => { e.preventDefault(); apply(); }}>
         <h2 className={h2}>Find stores</h2>
-        <div className="grid gap-3 md:grid-cols-4">
+        <div className="grid gap-3 md:grid-cols-4 2xl:grid-cols-6">
           <label className="flex flex-col gap-1 text-caption text-secondary md:col-span-2">Store name or license number
             <input className={input} value={filters.q} onChange={(e) => set('q', e.target.value)} maxLength={80} />
           </label>
@@ -293,7 +293,7 @@ function AccountDetail({ id }: { id: string }) {
               ))}
             </ul>
           )}
-          <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void addContact(e.currentTarget); }}>
+          <form className="flex w-full max-w-editorial flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void addContact(e.currentTarget); }}>
             <label className="flex flex-col gap-1 text-caption text-secondary">Name<input name="name" required maxLength={160} className={input} /></label>
             <label className="flex flex-col gap-1 text-caption text-secondary">Role<input name="title" maxLength={120} className={input} /></label>
             <label className="flex flex-col gap-1 text-caption text-secondary">Email<input name="email" type="email" maxLength={200} className={input} /></label>
@@ -313,7 +313,7 @@ function AccountDetail({ id }: { id: string }) {
               ))}
             </ul>
           )}
-          <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void addNote(e.currentTarget); }}>
+          <form className="flex w-full max-w-editorial flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void addNote(e.currentTarget); }}>
             <label className="flex flex-col gap-1 text-caption text-secondary">Note<textarea name="text" required maxLength={2000} rows={3} className={input} /></label>
             <p className="text-caption text-tertiary">Sales can see notes added here on the store.</p>
             <div><button type="submit" disabled={busy} className={`${btn} border-ink bg-ink text-inverse`}>Add note</button></div>
@@ -354,7 +354,7 @@ function Notes({ onOpen }: { onOpen: (id: string) => void }) {
 
 function Checklists() {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       {CHECKLISTS.map((c) => (
         <div key={c.id} className={card}>
           <h2 className={h2}>{c.title}</h2>
@@ -364,7 +364,7 @@ function Checklists() {
           </ul>
         </div>
       ))}
-      <p className="text-caption text-tertiary md:col-span-2">Saved checklists per event arrive with the schedule slice.</p>
+      <p className="text-caption text-tertiary md:col-span-2 xl:col-span-4">Saved checklists per event arrive with the schedule slice.</p>
     </div>
   );
 }

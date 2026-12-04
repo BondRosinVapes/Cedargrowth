@@ -89,7 +89,7 @@ export function PurchasingWorkspace() {
   const filtered = filter.category !== 'all' || filter.status !== 'all' || filter.query.trim() !== '';
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
       <section className={`${card} lg:col-span-1`} aria-label="Categories">
         <h2 className={h2}>Categories</h2>
         <ul className="flex flex-col gap-1">
@@ -106,7 +106,7 @@ export function PurchasingWorkspace() {
         </ul>
       </section>
 
-      <div className="flex flex-col gap-4 lg:col-span-3">
+      <div className="flex flex-col gap-4 lg:col-span-3 xl:col-span-4 2xl:col-span-5">
         {message ? <p role="status" className="border border-hairline bg-clinical p-3 text-body-s text-primary">{message}</p> : null}
         {!data ? <p className="text-body-m text-secondary">Loading supplier inquiries.</p> : !data.ok ? (
           <section className={card}>
@@ -263,7 +263,7 @@ function InquiryForm({ initial, defaultCategory, onCancel, onSave }: { initial: 
   const set = (k: string) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   return (
     <form
-      className={card}
+      className={`${card} w-full max-w-editorial`}
       onSubmit={async (e) => { e.preventDefault(); setBusy(true); await onSave(f); setBusy(false); }}
     >
       <h2 className={h2}>{initial ? 'Edit inquiry' : 'New supplier inquiry'}</h2>

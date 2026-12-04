@@ -85,7 +85,7 @@ function Dashboard({ purchasingBuilt, onOpen, alertCount }: { purchasingBuilt: b
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6">
         <Panel title="Current accounts" section={o?.accounts}>
           {(v) => (
             <>
@@ -109,7 +109,7 @@ function Dashboard({ purchasingBuilt, onOpen, alertCount }: { purchasingBuilt: b
           )}
         </Panel>
 
-        <Panel title="Sales reporting" section={o?.sales} className="md:col-span-2">
+        <Panel title="Sales reporting" section={o?.sales} className="md:col-span-2 2xl:col-span-4">
           {(v) => (
             <>
               <div className="flex flex-wrap gap-6">
@@ -125,7 +125,7 @@ function Dashboard({ purchasingBuilt, onOpen, alertCount }: { purchasingBuilt: b
           )}
         </Panel>
 
-        <Panel title="Target sales" section={o?.targets} className="md:col-span-2 lg:col-span-3">
+        <Panel title="Target sales" section={o?.targets} className="md:col-span-2 lg:col-span-3 2xl:col-span-5">
           {(v) => (
             <>
               <p className="text-caption text-secondary">{v.note}</p>
@@ -162,7 +162,7 @@ function Dashboard({ purchasingBuilt, onOpen, alertCount }: { purchasingBuilt: b
 
         <Panel title="Regions" section={o?.regions} className="md:col-span-2">
           {(v) => (v.length === 0 ? <Empty text="No accounts with a county yet." /> : (
-            <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {v.map((r) => <p key={r.region} className={row}><span>{r.region}</span><span>{r.accounts}{r.active ? ` · ${r.active} active` : ''}</span></p>)}
             </div>
           ))}

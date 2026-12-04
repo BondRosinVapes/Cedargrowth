@@ -204,7 +204,7 @@ function UpdateForm({ account, onDone, onCancel }: { account: AccountRow; onDone
   const [busy, setBusy] = useState(false);
   return (
     <form
-      className="flex flex-col gap-3 border border-ink bg-clinical p-4"
+      className="flex w-full max-w-editorial flex-col gap-3 border border-ink bg-clinical p-4"
       onSubmit={async (event) => {
         event.preventDefault();
         setBusy(true);

@@ -213,6 +213,12 @@ check(frame.includes('CedarGrowth Sales') && frame.includes('href="/sales"') && 
 const repFrame = renderToStaticMarkup(createElement(PortalFrame, { portal: 'sales', access: rep, title: 'Sales' }, createElement('p', null, 'body')));
 check(repFrame.includes('href="/sales"') && !repFrame.includes('href="/purchasing"') && !repFrame.includes('href="/admin"'), 'a rep sees only the Sales link, never Purchasing or Admin');
 check(!/bond/i.test(frame), 'no Bond branding or text in the portal frame');
+const shell = src('src/components/portals/shell.ts');
+check(shell.includes('xl:max-w-none') && shell.includes('xl:px-portal-margin') && shell.includes('max-w-editorial'), 'the portal shell keeps the 720px column below xl and uses the full page from 1280px');
+check(frame.includes('xl:max-w-none') && frame.includes('xl:px-portal-margin'), 'the live frame uses the shared full-width shell');
+const frameSrc = src('src/components/portals/PortalFrame.tsx');
+check(frameSrc.includes('PORTAL_HEADER_SHELL') && frameSrc.includes('PORTAL_MAIN_SHELL') && !/className=.*max-w-editorial/.test(frameSrc), 'PortalFrame no longer hard-caps the page at the editorial width');
+
 
 // ---- source guards (cheap structural checks that the gates cannot be dropped)
 const page = src('src/app/sales/page.tsx');
