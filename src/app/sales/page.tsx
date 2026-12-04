@@ -3,6 +3,7 @@ import { requirePortal } from '@/lib/portals/gate';
 import { accountScopeFor } from '@/lib/portals/access';
 import { PortalFrame } from '@/components/portals/PortalFrame';
 import { SalesWorkspace } from '@/components/sales/SalesWorkspace';
+import { TYPE } from '@/components/sales/look';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -23,7 +24,7 @@ export default async function SalesPortalPage() {
     : 'Dispensaries and wholesale. You see your own accounts only.';
   return (
     <PortalFrame portal="sales" access={access} title="Sales">
-      <p className="max-w-prose text-body-m text-secondary">{intro}</p>
+      <p className={`max-w-prose ${TYPE.intro}`}>{intro}</p>
       {scope === 'none' ? <p className="text-body-m text-secondary">Your sign-in has no Sales accounts.</p> : <SalesWorkspace scope={scope} />}
     </PortalFrame>
   );

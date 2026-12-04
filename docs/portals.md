@@ -60,11 +60,17 @@ Stage, then review, then a named approver who is not the uploader, with a source
 - Code: revert the PR.
 
 ## Sales visual system (KCCC-10)
-- Sales only. Admin, Purchasing and Marketing are unchanged and follow one at a time.
+- Sales (KCCC-10) and Admin (KCCC-11) use it. Purchasing and Marketing workspaces are unchanged and follow one at a time.
 - Primitives live in `src/components/sales/look.ts` (type scale `TYPE`, button roles `BTN_*`, `MODERN_LOOK`) and `ui.tsx` (Chip, StatTile, Ring, ProgressBar, MixBar, EmptyState, CollapsibleTile, FilterChip, CopyButton, SkeletonBlock, bento grid helpers).
-- Shared panels (`TargetsPanel`, `NotificationsPanel`, `ThresholdSignoff`) take an optional `modern` prop. Sales passes it; Admin does not, so Admin keeps its original look.
+- Shared panels (`TargetsPanel`, `NotificationsPanel`, `ThresholdSignoff`) take an optional `modern` prop. Sales and Admin pass it; anywhere that does not keeps the original look.
 - Soft geometry is additive in `tailwind.config.js` (`rounded-tile`, `rounded-card`, `rounded-pill`, `shadow-card`, `shadow-lift`). Colours are the existing tokens with alpha tints. Motion is `motion-safe:` only.
 - Visual only: no data reads, endpoints, scoping or write paths changed. Filters, sorting, expand and copy work on rows already loaded.
+
+## Admin visual pass (KCCC-11) and shared portal header
+- Admin tabs (Dashboard, Targets, Sales reporting, Current accounts, Alerts, Threshold sign-off, Employees) and the Admin sections of market ranking, two-rep alerts and imports use the same bento tiles, `TYPE` scale and `BTN_*` roles. `/admin/crm` and `/admin/kelvin` are separate desks and are untouched.
+- `ui.tsx` gained table, tab bar, `StatRow`, `SortHead` and `Avatar` helpers (additions only; existing Sales exports are unchanged).
+- The shared `PortalFrame` header (eyebrow, email, portal nav, Sign out, title and intro) is restyled for all four portals: filled active nav, hover colour shift, distinct Sign out. Routing, role gating, which links appear and the sign-out request are unchanged.
+- Visual only: Admin genomics stays counts by status. No data, API, permission or copy-meaning changes.
 
 ## Design only (not built)
 - Invites from info@, Gmail and Calendar at sign-up, emailing the crossover alerts, the scored week/month route planner, packaging, Purchasing orders or Canix inventory.
