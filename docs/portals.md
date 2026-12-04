@@ -60,7 +60,7 @@ Stage, then review, then a named approver who is not the uploader, with a source
 - Code: revert the PR.
 
 ## Sales visual system (KCCC-10)
-- Sales (KCCC-10), Admin (KCCC-11) and Purchasing (KCCC-12) use it. The Marketing workspace is unchanged and follows next.
+- Sales (KCCC-10), Admin (KCCC-11), Purchasing (KCCC-12) and Marketing (KCCC-13) use it, so all four portals now share one look.
 - Primitives live in `src/components/sales/look.ts` (type scale `TYPE`, button roles `BTN_*`, `MODERN_LOOK`) and `ui.tsx` (Chip, StatTile, Ring, ProgressBar, MixBar, EmptyState, CollapsibleTile, FilterChip, CopyButton, SkeletonBlock, bento grid helpers).
 - Shared panels (`TargetsPanel`, `NotificationsPanel`, `ThresholdSignoff`) take an optional `modern` prop. Sales and Admin pass it; anywhere that does not keeps the original look.
 - Soft geometry is additive in `tailwind.config.js` (`rounded-tile`, `rounded-card`, `rounded-pill`, `shadow-card`, `shadow-lift`). Colours are the existing tokens with alpha tints. Motion is `motion-safe:` only.
@@ -76,4 +76,9 @@ Stage, then review, then a named approver who is not the uploader, with a source
 - `/purchasing` (categories, summary tiles, filters, inquiry list, detail, add and edit form, loading, empty, no-match, error and view-only states) uses the same tiles, `TYPE` scale and `BTN_*` roles. The inquiry table became a card grid with status chips; every field is still shown.
 - `ui.tsx` and `look.ts` are unchanged. Visual only: no data, API, permission or copy-meaning changes; quoted-price visibility is as before.
 
+## Marketing visual pass (KCCC-13)
+- `/marketing` (Home, Target search with the contacts and notes panel, Notes, Checklists, and the loading, empty and error states) uses the same tiles, `TYPE` scale and `BTN_*` roles. `ui.tsx` and `look.ts` are unchanged.
+- Visual only: no data, API, permission or copy-meaning changes, and no scheduling, events or street-team features.
+
+## Design only (not built)
 - Invites from info@, Gmail and Calendar at sign-up, emailing the crossover alerts, the scored week/month route planner, packaging, Purchasing orders or Canix inventory.
