@@ -31,14 +31,22 @@ function BondTile({ product }: { product: BondProduct }) {
             className="object-cover motion-safe:transition-transform motion-safe:duration-hover motion-safe:group-hover:scale-105"
           />
           <div aria-hidden="true" className="absolute inset-0 bg-ink/25" />
-          <Image
-            src={product.device}
-            alt={product.alt}
-            width={412}
-            height={1600}
-            sizes="140px"
-            className="absolute inset-y-[7%] left-1/2 h-[86%] w-auto -translate-x-1/2 motion-safe:transition-transform motion-safe:duration-hover motion-safe:group-hover:-translate-y-1"
-          />
+          <a
+            href={product.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`View ${product.name} on bondvapes.com`}
+            className="absolute inset-y-[7%] left-1/2 block h-[86%] w-auto max-w-none -translate-x-1/2 border-0 bg-transparent p-0 text-inherit no-underline shadow-none motion-safe:transition-transform motion-safe:duration-hover motion-safe:group-hover:-translate-y-1 hover:border-0 hover:bg-transparent hover:text-inherit hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar"
+          >
+            <Image
+              src={product.device}
+              alt={product.alt}
+              width={412}
+              height={1600}
+              sizes="140px"
+              className="h-full w-auto max-w-none"
+            />
+          </a>
           <span className="absolute left-3 top-3 rounded-pill bg-ink/70 px-3 py-1 text-caption font-medium text-inverse">
             {product.number}
           </span>
