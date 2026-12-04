@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { resolveDeskAccess } from '@/lib/crm/salesSession';
+import { PORTAL_FIELD_EMPTY_SHELL } from '@/components/portals/shell';
 import { FieldApp } from './FieldApp';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +12,7 @@ export default async function FieldPage() {
   if (!access.actorId || access.grants.length === 0) {
     if (access.actorId) {
       return (
-        <section className="mx-auto flex min-h-full max-w-editorial flex-col gap-4 px-page-margin-mobile py-16">
+        <section className={PORTAL_FIELD_EMPTY_SHELL}>
           <h1 className="font-display text-heading-m-m text-primary">Sales access is not provisioned.</h1>
           <Link href="/sales/signin" className="min-h-[44px] font-mono text-specimen uppercase text-primary">Sign in</Link>
         </section>

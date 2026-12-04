@@ -163,7 +163,7 @@ function AddForm({ tab, accounts, scope, busy, onSubmit }: { tab: DeskTabName; a
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 border border-hairline bg-clinical p-4">
+    <form onSubmit={submit} className="flex w-full max-w-editorial flex-col gap-3 border border-hairline bg-clinical p-4">
       {needsAccount ? (
         <label className="flex flex-col gap-1 text-caption text-secondary">Account
           <select className={input} value={fields.accountId ?? accounts[0]?.id} onChange={set('accountId')}>

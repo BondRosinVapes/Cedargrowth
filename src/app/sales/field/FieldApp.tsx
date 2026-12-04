@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { PRODUCT_LINES, PRODUCT_LINE_LABELS, brandLabel, type CrmBrand } from '@/lib/crm/engine';
 import { VISIT_OUTCOMES, VISIT_OUTCOME_LABELS, mapsDirectionsUrl, type VisitOutcome } from '@/lib/crm/field';
 import { showingLabel, type Shown } from '@/lib/crm/limits';
+import { PORTAL_FIELD_SHELL } from '@/components/portals/shell';
 import { NextActions } from '@/app/admin/crm/TerritoryMap';
 
 type Account = { id: string; displayName: string; city: string | null };
@@ -174,7 +175,7 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
   }
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-editorial flex-col gap-4 px-page-margin-mobile py-6">
+    <div className={PORTAL_FIELD_SHELL}>
       <header className="flex flex-col gap-3">
         <p className="font-sans text-eyebrow-m font-medium uppercase text-cedar">Field</p>
         <h1 className="font-display text-heading-m-m text-primary">{brandLabel(brand)}</h1>
@@ -216,7 +217,7 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
       </section>
 
       {account ? (
-        <section className="flex flex-col gap-3 border border-hairline bg-clinical p-3">
+        <section className="flex w-full max-w-editorial flex-col gap-3 border border-hairline bg-clinical p-3">
           <h2 className="font-display text-heading-s text-primary">{account.displayName}</h2>
           <div className="grid grid-cols-2 gap-2">
             {VISIT_OUTCOMES.map((item) => (

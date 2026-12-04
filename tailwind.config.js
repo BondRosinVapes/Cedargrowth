@@ -110,6 +110,7 @@ module.exports = {
         section: '200px',
         'page-margin': 'var(--page-margin)',
         'page-margin-mobile': 'var(--page-margin-mobile)',
+        'portal-margin': 'var(--portal-page-margin)',
         gutter: 'var(--gutter)',
         'gutter-mobile': 'var(--gutter-mobile)',
       },

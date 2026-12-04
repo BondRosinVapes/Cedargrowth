@@ -91,6 +91,8 @@
   --gutter-mobile: 16px;
   --max-content: 1280px;
   --max-editorial: 720px;   /* body copy capped at 68 characters */
+  /* CRM portals: full viewport from 1280px, with this side padding. */
+  --portal-page-margin: 32px;
 
   /* Radius. Square geometry. 0 everywhere, 2px only on data layer status chips. */
   --radius-none: 0px;
