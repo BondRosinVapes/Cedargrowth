@@ -39,9 +39,9 @@ export const manufacturing = {
     // screenshot of the hero. Rendered uppercase. On one line the established
     // period convention separates them; at 390 they stack one per line.
     specimen: [
-      'Solventless production',
+      'CedarGrowth solventless line',
       'Post-production on client-owned material',
-      'No extraction',
+      'Client distillate finished here',
     ],
     cta: 'Request a conversation',
     placeholderAlt:
@@ -69,7 +69,7 @@ export const manufacturing = {
     {
       key: 'solventless-manufacturing',
       title: 'Solventless manufacturing',
-      body: 'Rosin vapes, infused pre-rolls, and gummies, produced to your specification under your brand. The same process, the same equipment, and the same standards as everything we make for ourselves.',
+      body: 'Rosin vapes, infused pre-rolls, and gummies, produced to your specification under your brand. The same process, the same equipment, and the same standards as the CedarGrowth solventless line.',
       specs: [
         { label: 'Formats', value: 'Vapes . Infused pre-rolls . Gummies' },
         { label: 'Minimum', value: '5,000 units per SKU' },
@@ -96,8 +96,8 @@ export const manufacturing = {
 
   boundary: {
     eyebrow: 'What we do not do',
-    headline: 'We extract nothing we did not press.',
-    body: 'CedarGrowth operates no solvent extraction of any kind. We do not distil, refine, or remediate. Everything we produce ourselves is separated with ice, water, and pressure. Where we work with distillate, it belongs to the brand that supplies it, and our part begins after extraction ends.',
+    headline: 'The CedarGrowth solventless line is pressed.',
+    body: 'The CedarGrowth solventless line is separated with ice, water, and pressure. We do not distil, refine, or remediate that line. Where we manufacture finished products from client-owned distillate, that material belongs to the brand that supplies it, and our part begins after their extraction ends.',
   },
 
   capability: {

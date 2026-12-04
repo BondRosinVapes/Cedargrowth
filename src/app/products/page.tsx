@@ -7,7 +7,7 @@ import { ProductsGrid } from '@/components/products/ProductsGrid';
 export const metadata: Metadata = {
   title: 'Products',
   description:
-    'Eight products in three formats: vape, infused pre-roll, and gummy. Every format begins as the same material, separated with ice, water, and pressure.',
+    'Eight products in three formats: vape, infused pre-roll, and gummy. The CedarGrowth solventless line begins as the same material, separated with ice, water, and pressure.',
 };
 
 // The Products index (CG Prompt 11). All eight products on one page, no

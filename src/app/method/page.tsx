@@ -13,7 +13,7 @@ import {
 export const metadata: Metadata = {
   title: 'Method',
   description:
-    'From trim to rosin. The eight step solventless protocol, written like a protocol document.',
+    'From trim to rosin. The eight step protocol for the CedarGrowth solventless line, written like a protocol document.',
 };
 
 export default function MethodPage() {
@@ -127,6 +127,9 @@ export default function MethodPage() {
             <h2 className="font-display text-heading-m-m md:text-heading-m text-inverse">
               What we do not do.
             </h2>
+            <p className="max-w-editorial text-body-m-m text-inverse/80 md:text-body-m">
+              These limits describe the CedarGrowth solventless line.
+            </p>
             <ul className="grid grid-cols-1 border-t border-hairline-inverse sm:grid-cols-2 md:grid-cols-4">
               {METHOD_ABSENCES.map((label) => (
                 <li

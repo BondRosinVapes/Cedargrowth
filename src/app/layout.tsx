@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     template: '%s, CedarGrowth Organics',
   },
   description:
-    'CedarGrowth produces solventless live rosin in Buffalo, New York, formulated for outcome rather than potency.',
+    'CedarGrowth produces a solventless live rosin line in Buffalo, New York, formulated for outcome rather than potency.',
 };
 
 export default function RootLayout({
