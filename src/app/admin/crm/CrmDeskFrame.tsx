@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
+import { OcmWarning } from '@/components/shell/OcmWarning';
 
 // The desk covers the public shell. Mark that shell inert so keyboard focus
 // stays on the desk controls, and draw a cedar outline on the focused control.
@@ -33,7 +34,10 @@ export function CrmDeskFrame({ children }: { children: ReactNode }) {
       tabIndex={-1}
       className="crm-desk fixed inset-0 z-[80] overflow-auto bg-parchment text-primary outline-none [&_:focus-visible]:outline [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-cedar"
     >
-      {children}
+      <div className="flex min-h-full flex-col">
+        <div className="flex-1">{children}</div>
+        <OcmWarning />
+      </div>
     </div>
   );
 }
