@@ -4,7 +4,7 @@ import { Rise } from '@/components/motion/Rise';
 
 // Claims checked against the site canon before they were set:
 // 0 Solvents and 0 Distillate match the home absences (No solvents, No distillate).
-// Fresh-Frozen names one of the two documented inputs, with dried and cured trim.
+// Fresh-Frozen names the input: fresh frozen whole plant.
 // Made for New York matches licensed production in Buffalo for New York.
 // QR to batch results names a scan the repo does not implement. The transparency
 // page looks up a typed batch number, and the home field is disabled.

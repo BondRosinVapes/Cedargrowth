@@ -25,7 +25,7 @@ const STAGES: {
   },
   {
     title: 'Ice water',
-    body: 'The trim is agitated in ice water. Cold keeps the resin heads intact and brittle so they separate cleanly.',
+    body: 'The fresh frozen plant is agitated in ice water. Cold keeps the resin heads intact and brittle so they separate cleanly.',
     media: {
       mp4: '/inputs/stage-02-ice-water.mp4',
       webm: '/inputs/stage-02-ice-water.webm',

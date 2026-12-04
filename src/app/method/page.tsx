@@ -19,7 +19,7 @@ import {
 export const metadata: Metadata = {
   title: 'Method',
   description:
-    'From trim to rosin. The eight step solventless protocol, written like a protocol document.',
+    'From fresh frozen whole plant to rosin. The eight step solventless protocol, written like a protocol document.',
 };
 
 export default function MethodPage() {
@@ -31,7 +31,7 @@ export default function MethodPage() {
           <div className="reveal flex max-w-editorial flex-col gap-6">
             <Eyebrow>The method</Eyebrow>
             <h1 className="font-display text-display-l-m md:text-display-xl text-primary">
-              From trim to rosin.
+              From fresh frozen whole plant to rosin.
             </h1>
             <p className="text-body-m-m md:text-body-l text-secondary">
               A protocol document, not a story. Eight sequential steps, each one

@@ -66,7 +66,7 @@ export default function HomePage() {
 
       <BondBrand />
 
-      {/* Section A, the two inputs band */}
+      {/* Section A, the process band */}
       <TwoInputsBand />
 
       {/* Block 4, the five absences centerpiece. The 4 interior verticals
