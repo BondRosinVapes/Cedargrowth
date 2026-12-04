@@ -2,47 +2,41 @@ import type { Metadata } from 'next';
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { ButtonLink } from '@/components/atoms/ButtonLink';
 import { LineReveal } from '@/components/motion/LineReveal';
-import { ProductsGrid } from '@/components/products/ProductsGrid';
+import { BondReleasing, ComingSoon, Pipeline } from '@/components/products/ProductsShowcase';
 import { SOFT_TILE } from '@/components/shell/soft';
+import { showcase } from '@/content/products-showcase';
 
 export const metadata: Metadata = {
-  title: 'Products',
-  description:
-    'Eight products in three formats: vape, infused pre-roll, and gummy. Every format begins as the same material, separated with ice, water, and pressure.',
+  title: showcase.meta.title,
+  description: showcase.meta.description,
 };
 
-// The Products index (CG Prompt 11). All eight products on one page, no
-// pagination, in three fixed format groups. No cart, no price, no per-product
-// action: the commerce constraint means the only page action is finding a
-// dispensary. Filtering lives in ProductsGrid (client). Detail pages at
-// /products/[slug] are real routes.
+// The Products page (P19): what is on. Three sections, in order: the three Bond
+// vapes releasing this month, Bond infused pre-rolls coming soon, and the
+// CedarGrowth pipeline (names and formats only). The Where to buy tile and the
+// age gate and footer warnings from the site shell are unchanged. The
+// product detail pages at /products/[slug] are real routes and are untouched.
 export default function ProductsPage() {
   return (
     <>
       <section className="bg-parchment py-16 md:py-32">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <div className="flex max-w-editorial flex-col gap-6">
-            <Eyebrow>Products</Eyebrow>
+            <Eyebrow>{showcase.hero.eyebrow}</Eyebrow>
             <LineReveal
-              text="Eight products. One process."
+              text={showcase.hero.headline}
               className="font-display text-display-l-m md:text-display-xl text-primary"
             />
-            <p className="text-body-m-m md:text-body-l text-secondary">
-              Every format begins as the same material: resin separated with
-              ice, water, and pressure, then formulated around an intended state
-              rather than a strain name.
-            </p>
+            <p className="text-body-m-m md:text-body-l text-secondary">{showcase.hero.body}</p>
           </div>
         </div>
       </section>
 
-      <section className="bg-parchment pb-16 md:pb-24">
-        <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
-          <ProductsGrid />
-        </div>
-      </section>
+      <BondReleasing />
+      <ComingSoon />
+      <Pipeline />
 
-      <section className="bg-bone py-16 md:py-24">
+      <section className="bg-parchment py-16 md:py-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <div className={`${SOFT_TILE} flex flex-col gap-6 p-6 md:p-10`}>
             <Eyebrow>Where to buy</Eyebrow>
