@@ -16,7 +16,7 @@
     "test:hoodie": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/hoodie-import-selftest.ts && sh scripts/hoodie-migration-selftest.sh && sh scripts/crm-0151-selftest.sh",
     "test:portals": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/portals-selftest.ts",
     "provenance": "node scripts/research-provenance.mjs",
-    "test:sales": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/sales-selftest.ts && node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/sales-desk-selftest.ts && sh scripts/crm-0150-selftest.sh"
+    "test:sales": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/sales-selftest.ts && node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/sales-desk-selftest.ts && node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/sales-signoff-selftest.ts && sh scripts/crm-0150-selftest.sh && sh scripts/crm-0153-selftest.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.111.0",

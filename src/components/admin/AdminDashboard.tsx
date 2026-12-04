@@ -7,6 +7,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AdminSales } from '@/components/sales/AdminSales';
+import { NotificationsPanel, ThresholdSignoff, alertTabLabel, useAlertCount } from '@/components/sales/ManagerTools';
 import type { Employee } from '@/lib/admin/employees';
 import type { Overview, Section } from '@/lib/admin/overview';
 
@@ -16,7 +17,8 @@ const h2 = 'font-mono text-specimen uppercase tracking-specimen text-tertiary';
 const big = 'font-display text-heading-m-m md:text-heading-m text-primary';
 const row = 'flex items-baseline justify-between gap-3 border-t border-hairline pt-1 text-caption';
 
-type Tab = 'dashboard' | 'employees';
+type Tab = 'dashboard' | 'alerts' | 'thresholds' | 'employees';
+const TAB_LABEL: Record<Exclude<Tab, 'alerts'>, string> = { dashboard: 'Dashboard', thresholds: 'Threshold sign-off', employees: 'Employees' };
 
 function money(cents: number): string {
   return `$${Math.round(cents / 100).toLocaleString('en-US')}`;
@@ -37,16 +39,20 @@ function Empty({ text }: { text: string }) {
 
 export function AdminDashboard({ purchasingBuilt }: { purchasingBuilt: boolean }) {
   const [tab, setTab] = useState<Tab>('dashboard');
+  const [alertCount, reloadCount] = useAlertCount();
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="Admin views" className="flex flex-wrap gap-2">
-        {(['dashboard', 'employees'] as const).map((item) => (
+        {(['dashboard', 'alerts', 'thresholds', 'employees'] as const).map((item) => (
           <button key={item} type="button" aria-pressed={tab === item} onClick={() => setTab(item)} className={`${btn} ${tab === item ? 'border-ink bg-ink text-inverse' : 'border-hairline text-primary'}`}>
-            {item === 'dashboard' ? 'Dashboard' : 'Employees'}
+            {item === 'alerts' ? alertTabLabel(alertCount) : TAB_LABEL[item]}
           </button>
         ))}
       </nav>
-      {tab === 'dashboard' ? <Dashboard purchasingBuilt={purchasingBuilt} /> : <Employees />}
+      {tab === 'dashboard' ? <Dashboard purchasingBuilt={purchasingBuilt} /> : null}
+      {tab === 'alerts' ? <NotificationsPanel onChange={reloadCount} /> : null}
+      {tab === 'thresholds' ? <ThresholdSignoff /> : null}
+      {tab === 'employees' ? <Employees /> : null}
     </div>
   );
 }

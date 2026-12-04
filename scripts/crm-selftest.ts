@@ -366,6 +366,21 @@ const ranked = evaluateProspects({
 });
 assert(ranked.candidates.length === 2 && ranked.candidates[0].rank === 1 && ranked.intentInferred === false, 'rank is an order, not intent');
 assert(hasForbiddenSignal([{ email: 'person@example.com' }]) === true, 'personal fields are refused');
+// E4: near-name keys and values are refused too; ordinary market fields pass.
+for (const key of ['scraped_at', 'scrapedAt', 'scrape', 'scraper', 'scrape_source', 'crawled', 'crawl', 'crawled_on', 'crawler_id', 'spider_run', 'e-mail', 'Email_Address', 'phone_number', 'mobile', 'cell', 'patient_ref', 'consumer_id', 'genomic_panel', 'date_of_birth', 'birthday', 'ssn_last4', 'home_address', 'first_name', 'loyalty_id', 'shopper_segment']) {
+  assert(hasForbiddenSignal({ [key]: 'x' }) === true, `near-name key ${key} is refused`);
+}
+for (const value of ['reach me at person@example.com', '(585) 555-0134', '585-555-0134', '+1 585.555.0134', '123-45-6789', 'scraped from a menu site', 'Crawled 2026-03-01', 'via scraper']) {
+  assert(hasForbiddenSignal([{ note: value }]) === true, `value "${value}" is refused`);
+}
+assert(hasForbiddenSignal({ nested: { deeper: [{ source: 'menu scraping run' }] } }) === true, 'a nested scraped value is refused');
+for (const ok of [
+  { source: 'hoodie_heatmap', geography: 'Western New York', category: 'Rosin', observedAt: '2026-03-10', synthetic: true },
+  { source: 'authorized_retailer_coverage', retailerRef: 'OCM-AUCP-24-000123', geography: 'Monroe', licensed: true, synthetic: true },
+  { harvestDate: '2026-09-30', total: 1234567, rank: 42, period: '2026-10', note: 'Cultivator 12 lots, 5550134 g' },
+]) {
+  assert(hasForbiddenSignal([ok]) === false, `ordinary field set passes (${Object.keys(ok).join(',')})`);
+}
 assert(evaluateProspects({
   policy,
   heat: [{ source: 'hoodie_heatmap', geography: 'fixture-geo', category: 'fixture-category', observedAt: '2026-03-10', synthetic: true, email: 'nope' } as never],

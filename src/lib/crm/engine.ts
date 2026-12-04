@@ -1060,21 +1060,55 @@ export function evaluateStock(input: {
   };
 }
 
+// Keys refused outright (after lower-casing and stripping punctuation).
 const FORBIDDEN_KEYS = new Set([
   'email', 'phone', 'patient', 'patientid', 'genome', 'genetic', 'genetics', 'dna',
   'ssn', 'dob', 'birthdate', 'personaladdress', 'consumer', 'scraped',
+  'tel', 'telephone', 'mobile', 'cell', 'cellphone', 'fax', 'homeaddress', 'streetaddress',
+  'firstname', 'lastname', 'fullname', 'surname', 'customername', 'contactname',
+  'dateofbirth', 'birthday', 'socialsecurity', 'driverslicense', 'medicalcard',
 ]);
+
+// Key fragments refused anywhere inside a key, so near names such as
+// scraped_at, scrapeSource, scraper, crawled_on, crawl_id, e_mail, phone_number,
+// patient_ref, consumer_id or genomic_panel are caught too.
+const FORBIDDEN_KEY_PARTS = [
+  'email', 'phone', 'patient', 'genom', 'genetic', 'scrape', 'scraping', 'crawl', 'spider',
+  'consumer', 'birth', 'socialsecurity', 'ssn', 'personaladdress', 'homeaddress',
+  'medicalcard', 'loyalty', 'shopper',
+];
 
 function normalKey(key: string): string {
   return key.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+function forbiddenKey(key: string): boolean {
+  const k = normalKey(key);
+  if (!k) return false;
+  if (FORBIDDEN_KEYS.has(k)) return true;
+  return FORBIDDEN_KEY_PARTS.some((part) => k.includes(part));
+}
+
+const EMAIL_VALUE = /[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/i;
+// North American phone shapes with separators, so plain counts, dates and
+// license numbers are not mistaken for phones.
+const PHONE_VALUE = /(?:\+?1[\s.-]?)?(?:\(\d{3}\)\s?|\b\d{3}[\s.-])\d{3}[\s.-]\d{4}\b/;
+const SSN_VALUE = /\b\d{3}-\d{2}-\d{4}\b/;
+const SCRAPE_VALUE = /\b(?:scrap(?:e|ed|er|ers|ing)|crawl(?:ed|er|ers|ing)?|spider(?:ed|ing)?)\b/i;
+
+// True when a string value itself looks personal or scraped.
+export function forbiddenValue(value: string): boolean {
+  if (value.length > 20_000) return true;
+  return EMAIL_VALUE.test(value) || SSN_VALUE.test(value) || PHONE_VALUE.test(value) || SCRAPE_VALUE.test(value);
+}
+
 export function hasForbiddenSignal(value: unknown, depth = 0): boolean {
   if (depth > 6) return true;
+  if (typeof value === 'string') return forbiddenValue(value);
   if (Array.isArray(value)) return value.some((item) => hasForbiddenSignal(item, depth + 1));
   if (value && typeof value === 'object') {
     for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-      if (FORBIDDEN_KEYS.has(normalKey(key))) return true;
+      if (forbiddenKey(key)) return true;
       if (hasForbiddenSignal(child, depth + 1)) return true;
     }
   }
