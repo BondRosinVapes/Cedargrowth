@@ -145,7 +145,7 @@ check(html.includes('Loading targets'), 'the panel renders a loading state first
 const dash = src('src/components/admin/AdminDashboard.tsx');
 const ws = src('src/components/sales/SalesWorkspace.tsx');
 check(dash.includes('<TargetsPanel />') && dash.includes("targets: 'Targets'"), 'Admin has a Targets tab');
-check(ws.includes("tab === 'targets' ? <TargetsPanel />") && ws.includes("'My target'"), 'Sales has Targets (manager) or My target (rep)');
+check(ws.includes("tab === 'targets' ? <TargetsPanel modern />") && ws.includes("'My target'"), 'Sales has Targets (manager) or My target (rep)');
 const code = ['src/lib/sales/targets.ts', 'src/lib/sales/targetMetrics.ts', 'src/lib/sales/targetsStore.ts', 'src/components/sales/TargetsPanel.tsx'].map(src).join('\n');
 check(!/invoicedCents\s*[+*]|paidCents\s*[+*]|resend|nodemailer|gmail|canix/i.test(code), 'no invoiced or paid amounts are summed; no email, Gmail or Canix code');
 const mig = src('supabase/migrations/0154_crm_sales_targets.sql').replace(/--.*$/gm, '');

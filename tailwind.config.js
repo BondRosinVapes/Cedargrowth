@@ -63,6 +63,18 @@ module.exports = {
       none: 'var(--radius-none)',
       DEFAULT: 'var(--radius-none)',
       chip: 'var(--radius-chip)',
+      // Sales portal only (KCCC-10): soft geometry for cards, tiles and pills.
+      // Admin, Purchasing and Marketing keep square corners and never use these.
+      tile: '14px',
+      card: '24px',
+      pill: '9999px',
+    },
+
+    // Soft elevation for the Sales portal cards. Tinted with the ink token.
+    boxShadow: {
+      none: 'none',
+      card: '0 1px 2px rgb(var(--surface-ink) / 0.05), 0 6px 18px -8px rgb(var(--surface-ink) / 0.12)',
+      lift: '0 2px 4px rgb(var(--surface-ink) / 0.06), 0 14px 28px -12px rgb(var(--surface-ink) / 0.2)',
     },
 
     // Families are loaded by next/font in the root layout, which sets the

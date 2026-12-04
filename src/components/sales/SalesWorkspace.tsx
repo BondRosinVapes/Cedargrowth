@@ -5,6 +5,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { DeskTab, type DeskTabName } from './DeskTab';
 import { TargetsPanel } from './TargetsPanel';
 import { NotificationsPanel, ThresholdSignoff, alertTabLabel, useAlertCount } from './ManagerTools';
+import { AlertTriangle, ArrowDownAZ, ArrowUpRight, CalendarCheck, CalendarClock, Check, ChevronDown, Flag, Handshake, Layers, MapPin, ShieldCheck, Store, TrendingUp, Users } from 'lucide-react';
+import { MODERN_LOOK, TYPE, BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, LINK_BTN_QUIET, ITEM_CARD, ITEM_GRID } from './look';
+import { BENTO_GRID, BENTO_TILE, BENTO_TILE_HOVER, Chip, CollapsibleTile, EmptyState, FilterChip, MixBar, NOTICE, SectionHeader, SkeletonBlock, Spinner, StatTile, bentoSpan, priorityTone, stageTone, trendTone } from './ui';
 import { ACCOUNT_STAGES, ACCOUNT_STAGE_LABEL, UPDATE_CHANNELS, CHANNEL_LABEL, UPDATE_OUTCOMES } from '@/lib/sales/stages';
 
 type TodayItem = { accountId: string; displayName: string; city: string | null; reason: string; detail: string; nextAction: string; priority: string | null };
@@ -25,13 +28,20 @@ const TAB_LABEL: Record<Tab, string> = {
 const MANAGER_TABS: readonly Tab[] = ['alerts', 'thresholds'];
 const DESK_TABS: readonly Tab[] = ['pipeline', 'tasks', 'contacts', 'notes', 'batches', 'prospects'];
 
-const btn = 'min-h-[44px] border px-3 py-2 font-mono text-specimen uppercase';
-const input = 'min-h-[44px] border border-hairline bg-clinical px-3 py-2 text-body-s text-primary';
+const btn = MODERN_LOOK.btn;
+const input = MODERN_LOOK.input;
+// Tab icons are decorative; the visible label is the same text as before.
+const TAB_ICON = { today: CalendarCheck, accounts: Store, 'in-contact': Users, market: TrendingUp, alerts: AlertTriangle, thresholds: ShieldCheck } as const;
 
 async function post(path: string, body: Record<string, unknown>) {
   const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-cedargrowth-portal': '1' }, body: JSON.stringify(body) });
   const json = await res.json().catch(() => ({ ok: false, reason: 'The reply could not be read.' }));
   return json as Record<string, unknown>;
+}
+
+function stageBar(stage: string | null): string {
+  const tone = stageTone(stage);
+  return tone === 'pass' ? 'bg-pass' : tone === 'fail' ? 'bg-fail' : tone === 'cedar' ? 'bg-cedar' : 'bg-tertiary/50';
 }
 
 export function SalesWorkspace({ scope }: { scope: 'all' | 'own' }) {
@@ -42,6 +52,10 @@ export function SalesWorkspace({ scope }: { scope: 'all' | 'own' }) {
   const [market, setMarket] = useState<MarketRow[] | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // View-only controls: they filter and sort the accounts already loaded, nothing is requested.
+  const [stageFilter, setStageFilter] = useState<string | null>(null);
+  const [priorityFilter, setPriorityFilter] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<'name' | 'follow' | 'priority' | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch('/api/sales/today', { cache: 'no-store' });
@@ -54,133 +68,247 @@ export function SalesWorkspace({ scope }: { scope: 'all' | 'own' }) {
     void fetch('/api/sales/market', { cache: 'no-store' }).then((r) => r.json()).then((body) => setMarket(Array.isArray(body.ranked) ? (scope === 'own' ? body.ranked : body.ranked.filter((row: { account: unknown }) => row.account).map((row: { account: { id: string; displayName: string; priority: string | null }; tier: number; why: string; momentum: string }) => ({ accountId: row.account.id, displayName: row.account.displayName, city: null, priority: row.account.priority, tier: row.tier, why: row.why, trend: row.momentum }))) : []));
   }, [tab, market, scope]);
 
-  if (!data) return <p className="text-body-m text-secondary">Loading your accounts.</p>;
+  if (!data) return <SkeletonBlock label="Loading your accounts." />;
   const salesError = !data.ok && !DESK_TABS.includes(tab) && !MANAGER_TABS.includes(tab) && tab !== 'targets' ? (
-    <section className="border border-hairline bg-clinical p-4">
-      <p className="text-body-m text-primary">{data.reason ?? 'Sales data could not be read.'}</p>
-      {data.detail === 'schema_absent' ? <p className="text-caption text-secondary">The Sales tables arrive with migration 0150. Nothing is missing from your accounts.</p> : null}
+    <section className="flex flex-col gap-1 rounded-card border border-hairline/70 bg-clinical p-5 shadow-card">
+      <p className={TYPE.bodyStrong}>{data.reason ?? 'Sales data could not be read.'}</p>
+      {data.detail === 'schema_absent' ? <p className={TYPE.meta}>The Sales tables arrive with migration 0150. Nothing is missing from your accounts.</p> : null}
     </section>
   ) : null;
   const accounts = data.ok ? data.accounts ?? [] : [];
   const current = accounts.find((row) => row.id === editing) ?? null;
+  const stageMix = (() => {
+    const byLabel = new Map<string, { label: string; count: number; stage: string | null }>();
+    for (const row of accounts) {
+      const entry = byLabel.get(row.stageLabel) ?? { label: row.stageLabel, count: 0, stage: row.stage };
+      entry.count += 1;
+      byLabel.set(row.stageLabel, entry);
+    }
+    return [...byLabel.values()];
+  })();
+  const PRIORITY_ORDER: Record<string, number> = { A: 0, B: 1, verify_open: 2 };
+  const visibleAccounts = accounts
+    .filter((row) => (stageFilter === null || row.stageLabel === stageFilter) && (priorityFilter === null || row.priority === priorityFilter))
+    .sort((x, y) => {
+      if (sortBy === 'name') return x.displayName.localeCompare(y.displayName);
+      if (sortBy === 'follow') return (x.followUpOn ?? '9999').localeCompare(y.followUpOn ?? '9999');
+      if (sortBy === 'priority') return (PRIORITY_ORDER[x.priority ?? ''] ?? 9) - (PRIORITY_ORDER[y.priority ?? ''] ?? 9);
+      return 0;
+    });
+  const priorities = [...new Set(accounts.map((row) => row.priority).filter((v): v is string => !!v))];
 
   return (
     <div className="flex flex-col gap-6">
-      <nav aria-label="Sales views" className="flex flex-wrap gap-2">
-        {TABS.filter((item) => manager || !MANAGER_TABS.includes(item)).map((item) => (
-          <button key={item} type="button" onClick={() => setTab(item)} aria-pressed={tab === item} className={`${btn} ${tab === item ? 'border-ink bg-ink text-inverse' : 'border-hairline text-primary'}`}>
-            {item === 'alerts' ? alertTabLabel(alertCount) : item === 'targets' && !manager ? 'My target' : TAB_LABEL[item]}{item === 'in-contact' && (data.inContact?.length ?? 0) > 0 ? ` (${data.inContact?.length})` : ''}
-          </button>
-        ))}
-        <Link href="/sales/field" className={`${btn} border-hairline text-primary`}>Field app and Maps stops</Link>
+      <nav aria-label="Sales views" className="flex flex-wrap items-center gap-1.5 rounded-card border border-hairline/60 bg-bone/50 p-1.5">
+        {TABS.filter((item) => manager || !MANAGER_TABS.includes(item)).map((item) => {
+          const Icon = (TAB_ICON as Partial<Record<Tab, typeof Store>>)[item];
+          return (
+            <button key={item} type="button" onClick={() => setTab(item)} aria-pressed={tab === item} className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-tile px-3.5 py-2 text-body-s font-medium leading-none active:translate-y-px motion-safe:transition motion-safe:duration-hover ${tab === item ? 'bg-clinical text-primary shadow-card ring-1 ring-hairline/70 hover:bg-clinical hover:text-cedar' : 'text-secondary hover:bg-cedar/10 hover:text-cedar active:bg-cedar/20'}`}>
+              {Icon ? <Icon aria-hidden="true" className={`h-4 w-4 ${tab === item ? 'text-cedar' : 'text-tertiary'}`} strokeWidth={1.75} /> : null}
+              {item === 'alerts' ? alertTabLabel(alertCount) : item === 'targets' && !manager ? 'My target' : TAB_LABEL[item]}{item === 'in-contact' && (data.inContact?.length ?? 0) > 0 ? ` (${data.inContact?.length})` : ''}
+            </button>
+          );
+        })}
+        <Link href="/sales/field" className={`inline-flex min-h-[44px] items-center gap-2 rounded-tile border px-3.5 py-2 text-body-s font-medium leading-none active:translate-y-px motion-safe:transition motion-safe:duration-hover ${LINK_BTN_QUIET}`}><MapPin aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />Field app and Maps stops<ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.75} /></Link>
       </nav>
-      {message ? <p role="status" className="border border-hairline bg-clinical p-3 text-body-s text-primary">{message}</p> : null}
-      {salesError}
-      {DESK_TABS.includes(tab) ? <DeskTab tab={tab as DeskTabName} scope={scope} /> : null}
-      {tab === 'targets' ? <TargetsPanel /> : null}
-      {manager && tab === 'alerts' ? <NotificationsPanel onChange={reloadCount} /> : null}
-      {manager && tab === 'thresholds' ? <ThresholdSignoff /> : null}
-      {current ? (
-        <UpdateForm account={current} onDone={async (text) => { setEditing(null); setMessage(text); await load(); }} onCancel={() => setEditing(null)} />
-      ) : null}
+      {/* Keyed on the tab so each view fades in; motion-safe keeps it still for reduced motion. */}
+      <div key={tab} className="flex flex-col gap-6 motion-safe:animate-fade">
+        {message ? <p role="status" className={NOTICE}>{message}</p> : null}
+        {salesError}
+        {DESK_TABS.includes(tab) ? <DeskTab tab={tab as DeskTabName} scope={scope} /> : null}
+        {tab === 'targets' ? <TargetsPanel modern /> : null}
+        {manager && tab === 'alerts' ? <NotificationsPanel modern onChange={reloadCount} /> : null}
+        {manager && tab === 'thresholds' ? <ThresholdSignoff modern /> : null}
+        {current ? (
+          <UpdateForm account={current} onDone={async (text) => { setEditing(null); setMessage(text); await load(); }} onCancel={() => setEditing(null)} />
+        ) : null}
 
-      {data.ok && tab === 'today' ? (
-        <section className="flex flex-col gap-3">
-          <p className="text-caption text-secondary">Follow-ups due, accounts gone quiet, then priority targets not contacted yet.</p>
-          {(data.today ?? []).length === 0 ? <p className="text-body-m text-secondary">Nothing due today.</p> : null}
-          <ul className="flex flex-col gap-2">
-            {(data.today ?? []).map((item) => (
-              <li key={`${item.accountId}-${item.reason}`} className="flex flex-wrap items-center justify-between gap-3 border border-hairline bg-clinical p-3">
-                <div className="flex flex-col gap-1">
-                  <p className="text-body-m text-primary">{item.displayName}{item.city ? `, ${item.city}` : ''}</p>
-                  <p className="font-mono text-specimen uppercase text-tertiary">{item.detail}{item.priority ? ` · Priority ${item.priority}` : ''}</p>
-                  <p className="text-caption text-secondary">Next: {item.nextAction}</p>
+        {data.ok && tab === 'today' ? (
+          <section className="flex flex-col gap-5">
+            <div className={BENTO_GRID}>
+              <StatTile
+                className="md:col-span-6 xl:col-span-6"
+                icon={CalendarCheck}
+                label="Due today"
+                value={(data.today ?? []).length}
+                tone={(data.today ?? []).length > 0 ? 'cedar' : 'neutral'}
+                hint={accounts.length > 0 ? `of ${accounts.length} accounts` : undefined}
+                ring={accounts.length > 0 ? { percent: ((data.today ?? []).length / accounts.length) * 100, label: 'Share of your accounts due today' } : undefined}
+              />
+              <StatTile className="md:col-span-3 xl:col-span-3" icon={Store} label={TAB_LABEL.accounts} value={accounts.length} tone="neutral" />
+              <StatTile className="md:col-span-3 xl:col-span-3" icon={Users} label={TAB_LABEL['in-contact']} value={(data.inContact ?? []).length} tone={(data.inContact ?? []).length > 0 ? 'attention' : 'neutral'} />
+            </div>
+            <SectionHeader icon={CalendarCheck}>Follow-ups due, accounts gone quiet, then priority targets not contacted yet.</SectionHeader>
+            {(data.today ?? []).length === 0 ? <EmptyState icon={Check}>Nothing due today.</EmptyState> : null}
+            <ul className={ITEM_GRID}>
+              {(data.today ?? []).map((item, index, all) => (
+                <li key={`${item.accountId}-${item.reason}`} className={`${ITEM_CARD} ${bentoSpan(index, all.length)}`}>
+                  <div className="flex min-w-0 flex-1 flex-col gap-3">
+                    <p className={TYPE.title}>{item.displayName}{item.city ? `, ${item.city}` : ''}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Chip tone="cedar">{item.detail}</Chip>
+                      {item.priority ? <Chip tone={priorityTone(item.priority)}>Priority {item.priority}</Chip> : null}
+                    </div>
+                    <p className={TYPE.body}>Next: {item.nextAction}</p>
+                  </div>
+                  <button type="button" className={`${btn} ${BTN_OUTLINE}`} onClick={() => setEditing(item.accountId)}>Update</button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {data.ok && tab === 'accounts' ? (
+          <section className="flex flex-col gap-5">
+            {accounts.length === 0 ? <EmptyState icon={Store}>{scope === 'own' ? 'No accounts are assigned to you yet. The sales manager assigns them.' : 'No CedarGrowth accounts yet.'}</EmptyState> : null}
+            {accounts.length > 0 ? (
+              <div className={BENTO_GRID}>
+                <CollapsibleTile title="Accounts by stage" icon={Layers} className="md:col-span-6 xl:col-span-5">
+                  <MixBar label="Accounts by stage" parts={stageMix.map((m) => ({ key: m.label, count: m.count, className: stageBar(m.stage) }))} />
+                  <div className="flex flex-wrap gap-1.5">
+                    {stageMix.map((m) => <Chip key={m.label} tone={stageTone(m.stage)}>{m.label} · {m.count}</Chip>)}
+                  </div>
+                </CollapsibleTile>
+                <div className={`${BENTO_TILE} flex flex-col gap-4 p-5 md:col-span-6 md:p-6 xl:col-span-7`}>
+                  <div className="flex flex-col gap-2">
+                    <p className={TYPE.label}>Filter by stage</p>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by stage">
+                      <FilterChip active={stageFilter === null} onClick={() => setStageFilter(null)}>All</FilterChip>
+                      {stageMix.map((m) => <FilterChip key={m.label} active={stageFilter === m.label} onClick={() => setStageFilter(stageFilter === m.label ? null : m.label)}>{m.label} · {m.count}</FilterChip>)}
+                    </div>
+                  </div>
+                  {priorities.length > 0 ? (
+                    <div className="flex flex-col gap-2">
+                      <p className={TYPE.label}>Filter by priority</p>
+                      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by priority">
+                        <FilterChip active={priorityFilter === null} onClick={() => setPriorityFilter(null)}>All</FilterChip>
+                        {priorities.map((value) => <FilterChip key={value} active={priorityFilter === value} onClick={() => setPriorityFilter(priorityFilter === value ? null : value)}>{value === 'verify_open' ? 'Verify open' : `Priority ${value}`}</FilterChip>)}
+                      </div>
+                    </div>
+                  ) : null}
+                  <div className="flex flex-col gap-2">
+                    <p className={TYPE.label}>Sort</p>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Sort accounts">
+                      <FilterChip active={sortBy === 'name'} onClick={() => setSortBy(sortBy === 'name' ? null : 'name')}><ArrowDownAZ aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />Name</FilterChip>
+                      <FilterChip active={sortBy === 'follow'} onClick={() => setSortBy(sortBy === 'follow' ? null : 'follow')}><CalendarClock aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />Follow-up</FilterChip>
+                      <FilterChip active={sortBy === 'priority'} onClick={() => setSortBy(sortBy === 'priority' ? null : 'priority')}><Flag aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />Priority</FilterChip>
+                    </div>
+                  </div>
                 </div>
-                <button type="button" className={`${btn} border-ink text-primary`} onClick={() => setEditing(item.accountId)}>Update</button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+              </div>
+            ) : null}
+            {accounts.length > 0 ? <p role="status" className={TYPE.meta}>Showing {visibleAccounts.length} of {accounts.length}</p> : null}
+            <ul className={ITEM_GRID}>
+              {visibleAccounts.map((row, index) => <AccountCard key={row.id} row={row} scope={scope} span={bentoSpan(index, visibleAccounts.length)} onUpdate={() => setEditing(row.id)} />)}
+            </ul>
+          </section>
+        ) : null}
 
-      {data.ok && tab === 'accounts' ? (
-        <section className="flex flex-col gap-2">
-          {accounts.length === 0 ? <p className="text-body-m text-secondary">{scope === 'own' ? 'No accounts are assigned to you yet. The sales manager assigns them.' : 'No CedarGrowth accounts yet.'}</p> : null}
-          <ul className="flex flex-col gap-2">
-            {accounts.map((row) => (
-              <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 border border-hairline bg-clinical p-3">
-                <div className="flex flex-col gap-1">
-                  <p className="text-body-m text-primary">{row.displayName}{row.city ? `, ${row.city}` : ''}</p>
-                  <p className="font-mono text-specimen uppercase text-tertiary">
-                    {row.stageLabel}{row.wave ? ` · Wave ${row.wave}` : ''}{row.priority ? ` · Priority ${row.priority === 'verify_open' ? 'verify open' : row.priority}` : ''}{row.followUpOn ? ` · Follow up ${row.followUpOn}` : ''}{scope === 'all' && row.assignedRep ? ` · ${row.assignedRep}` : ''}
-                  </p>
-                  <p className="text-caption text-secondary">Next: {row.nextAction}</p>
-                  <p className="text-caption text-tertiary">Why: {row.why}</p>
-                </div>
-                <button type="button" className={`${btn} border-ink text-primary`} onClick={() => setEditing(row.id)}>Update</button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+        {data.ok && tab === 'in-contact' ? <InContactTab rows={data.inContact ?? []} scope={scope} onMessage={setMessage} /> : null}
 
-      {data.ok && tab === 'in-contact' ? <InContactTab rows={data.inContact ?? []} scope={scope} onMessage={setMessage} /> : null}
-
-      {data.ok && tab === 'market' ? (
-        <section className="flex flex-col gap-2">
-          {!data.marketReviewed ? <p className="text-caption text-secondary">No reviewed market data yet. Store-level sales stay hidden until Hoodie provenance is confirmed and the file is published by a named approver.</p> : null}
-          {market === null ? <p className="text-body-m text-secondary">Loading.</p> : null}
-          <ol className="flex flex-col gap-2">
-            {(market ?? []).map((row, index) => (
-              <li key={row.accountId} className="flex flex-col gap-1 border border-hairline bg-clinical p-3">
-                <p className="text-body-m text-primary">{index + 1}. {row.displayName}</p>
-                <p className="font-mono text-specimen uppercase text-tertiary">Tier {row.tier}{row.priority ? ` · Priority ${row.priority}` : ''}{row.trend !== 'unknown' ? ` · ${row.trend}` : ''}</p>
-                <p className="text-caption text-secondary">{row.why}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
+        {data.ok && tab === 'market' ? (
+          <section className="flex flex-col gap-4">
+            {!data.marketReviewed ? <p className={`rounded-tile bg-parchment/70 px-4 py-3 ${TYPE.body}`}>No reviewed market data yet. Store-level sales stay hidden until Hoodie provenance is confirmed and the file is published by a named approver.</p> : null}
+            {market === null ? <SkeletonBlock label="Loading." /> : null}
+            <ol className={ITEM_GRID}>
+              {(market ?? []).map((row, index, all) => (
+                <li key={row.accountId} className={`${ITEM_CARD} flex-nowrap ${bentoSpan(index, all.length)}`}>
+                  <span aria-hidden="true" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-pill bg-cedar/10 text-cedar group-hover:bg-cedar group-hover:text-inverse motion-safe:transition motion-safe:duration-hover ${TYPE.figureS}`}>{index + 1}</span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-3">
+                    <p className={TYPE.title}><span className="sr-only">{index + 1}. </span>{row.displayName}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Chip tone="cedar">Tier {row.tier}</Chip>
+                      {row.priority ? <Chip tone={priorityTone(row.priority)}>Priority {row.priority}</Chip> : null}
+                      {row.trend !== 'unknown' ? <Chip tone={trendTone(row.trend)}>{row.trend}</Chip> : null}
+                    </div>
+                    <p className={TYPE.body}>{row.why}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
+      </div>
     </div>
+  );
+}
+
+// One account tile. The Update button is the same single click as before;
+// the chevron only unfolds fields that were already loaded.
+function AccountCard({ row, scope, span, onUpdate }: { row: AccountRow; scope: 'all' | 'own'; span: string; onUpdate: () => void }) {
+  const [open, setOpen] = useState(false);
+  const detailId = `account-more-${row.id}`;
+  return (
+    <li className={`${ITEM_CARD} ${span}`}>
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <p className={TYPE.title}>{row.displayName}{row.city ? `, ${row.city}` : ''}</p>
+        <div className="flex flex-wrap gap-1.5">
+          <Chip tone={stageTone(row.stage)}>{row.stageLabel}</Chip>
+          {row.wave ? <Chip tone="neutral" dot={false}>Wave {row.wave}</Chip> : null}
+          {row.priority ? <Chip tone={priorityTone(row.priority)}>Priority {row.priority === 'verify_open' ? 'verify open' : row.priority}</Chip> : null}
+          {row.followUpOn ? <Chip tone="neutral" dot={false}>Follow up {row.followUpOn}</Chip> : null}
+          {scope === 'all' && row.assignedRep ? <Chip tone="neutral" dot={false}>{row.assignedRep}</Chip> : null}
+        </div>
+        <p className={TYPE.body}>Next: {row.nextAction}</p>
+        <p className={TYPE.meta}>Why: {row.why}</p>
+        {open ? (
+          <dl id={detailId} className="flex flex-wrap gap-x-6 gap-y-1 rounded-tile bg-parchment/70 px-4 py-3">
+            <div className="flex gap-2"><dt className={TYPE.meta}>Last touch</dt><dd className={TYPE.bodyStrong}>{row.lastTouchAt ? row.lastTouchAt.slice(0, 10) : 'None yet'}</dd></div>
+            {row.tier !== null ? <div className="flex gap-2"><dt className={TYPE.meta}>Tier</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{row.tier}</dd></div> : null}
+          </dl>
+        ) : null}
+      </div>
+      <div className="flex items-center gap-2">
+        <button type="button" aria-expanded={open} aria-controls={detailId} aria-label={open ? `Hide details for ${row.displayName}` : `Show details for ${row.displayName}`} onClick={() => setOpen(!open)} className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-pill text-tertiary hover:bg-cedar/10 hover:text-cedar active:bg-cedar/20 motion-safe:transition motion-safe:duration-hover">
+          <ChevronDown aria-hidden="true" className={`h-5 w-5 motion-safe:transition motion-safe:duration-hover ${open ? 'rotate-180' : ''}`} />
+        </button>
+        <button type="button" className={`${btn} ${BTN_OUTLINE}`} onClick={onUpdate}>Update</button>
+      </div>
+    </li>
   );
 }
 
 function InContactTab({ rows, scope, onMessage }: { rows: InContact[]; scope: 'all' | 'own'; onMessage: (text: string) => void }) {
   const [license, setLicense] = useState('');
   const [check, setCheck] = useState<Record<string, unknown> | null>(null);
+  const [checking, setChecking] = useState(false);
   return (
     <section className="flex flex-col gap-4">
-      <p className="text-caption text-secondary">
+      <SectionHeader icon={Users}>
         {scope === 'own' ? 'Accounts where another rep has also been in contact. Nick and Gary are alerted (queued in the CRM; email is not configured yet).' : 'Open crossover alerts across reps.'}
-      </p>
-      {rows.length === 0 ? <p className="text-body-m text-secondary">No other rep is in contact with your accounts.</p> : null}
-      <ul className="flex flex-col gap-2">
-        {rows.map((row) => (
-          <li key={`${row.accountId}-${row.otherRep}`} className="border border-hairline bg-clinical p-3">
-            <p className="text-body-m text-primary">{row.accountLabel}</p>
-            <p className="text-caption text-secondary">Already in contact: {row.otherRep}{row.workingRep ? ` (and ${row.workingRep})` : ''} · since {row.since}</p>
+      </SectionHeader>
+      {rows.length === 0 ? <EmptyState icon={Handshake}>No other rep is in contact with your accounts.</EmptyState> : null}
+      <ul className={ITEM_GRID}>
+        {rows.map((row, index) => (
+          <li key={`${row.accountId}-${row.otherRep}`} className={`${ITEM_CARD} ${bentoSpan(index, rows.length)}`}>
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <p className={TYPE.title}>{row.accountLabel}</p>
+              <div className="flex flex-wrap gap-1.5"><Chip tone="attention">Already in contact: {row.otherRep}{row.workingRep ? ` (and ${row.workingRep})` : ''}</Chip><Chip tone="neutral" dot={false}>since {row.since}</Chip></div>
+            </div>
           </li>
         ))}
       </ul>
       <form
-        className="flex flex-col gap-2 border border-hairline bg-clinical p-3"
+        className="flex flex-col gap-3 rounded-card border border-hairline/70 bg-clinical p-5 shadow-card"
         onSubmit={async (event) => {
           event.preventDefault();
+          setChecking(true);
           setCheck(await post('/api/sales/contact-check', { license }));
+          setChecking(false);
         }}
       >
-        <label className="font-mono text-specimen uppercase text-tertiary" htmlFor="license-check">Before you contact a store, check its license number</label>
+        <label className={TYPE.title} htmlFor="license-check">Before you contact a store, check its license number</label>
         <div className="flex flex-wrap gap-2">
           <input id="license-check" className={input} value={license} onChange={(e) => setLicense(e.target.value)} placeholder="OCM-…" maxLength={64} />
-          <button type="submit" className={`${btn} border-ink text-primary`}>Check</button>
+          <button type="submit" disabled={checking} className={`${btn} ${BTN_PRIMARY}`}>{checking ? <Spinner /> : null}Check</button>
         </div>
         {check ? (
-          <div className="text-body-s text-primary">
+          <div className={`rounded-tile bg-parchment/70 p-4 ${TYPE.bodyStrong} font-normal`}>
             {check.status === 'other_rep' ? (
               <>
                 <p>Already in contact: {String(check.otherRep)}.</p>
-                {check.recorded ? <p className="text-caption text-secondary">Recorded. Nick and Gary are alerted (queued).</p> : (
-                  <button type="button" className={`${btn} mt-2 border-hairline text-primary`} onClick={async () => { const res = await post('/api/sales/contact-check', { license, record: true }); setCheck(res); if (res.recorded) onMessage('Recorded. Nick and Gary are alerted (queued).'); }}>
+                {check.recorded ? <p className={TYPE.body}>Recorded. Nick and Gary are alerted (queued).</p> : (
+                  <button type="button" className={`${btn} mt-2 ${BTN_QUIET}`} onClick={async () => { const res = await post('/api/sales/contact-check', { license, record: true }); setCheck(res); if (res.recorded) onMessage('Recorded. Nick and Gary are alerted (queued).'); }}>
                     I am contacting them anyway: record it
                   </button>
                 )}
@@ -204,7 +332,7 @@ function UpdateForm({ account, onDone, onCancel }: { account: AccountRow; onDone
   const [busy, setBusy] = useState(false);
   return (
     <form
-      className="flex w-full max-w-editorial flex-col gap-3 border border-ink bg-clinical p-4"
+      className="flex w-full max-w-editorial flex-col gap-4 rounded-card border border-cedar/40 bg-clinical p-5 shadow-lift md:p-6"
       onSubmit={async (event) => {
         event.preventDefault();
         setBusy(true);
@@ -216,20 +344,20 @@ function UpdateForm({ account, onDone, onCancel }: { account: AccountRow; onDone
         onDone(`Saved: ${String(res.summary)}.${res.followUpOn ? ` Follow up ${String(res.followUpOn)}.` : ''}${cross?.otherRep ? ` Another rep (${cross.otherRep}) was also in contact; Nick and Gary are alerted (queued).` : ''}`);
       }}
     >
-      <p className="font-mono text-specimen uppercase text-tertiary">Update · {account.displayName}</p>
+      <p className={TYPE.title}>Update · {account.displayName}</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="How you were in touch">
         {UPDATE_CHANNELS.map((item) => (
-          <button key={item} type="button" aria-pressed={channel === item} onClick={() => setChannel(item)} className={`${btn} ${channel === item ? 'border-ink bg-ink text-inverse' : 'border-hairline text-primary'}`}>{CHANNEL_LABEL[item]}</button>
+          <button key={item} type="button" aria-pressed={channel === item} onClick={() => setChannel(item)} className={`${btn} ${channel === item ? BTN_PRIMARY : BTN_QUIET}`}>{CHANNEL_LABEL[item]}</button>
         ))}
       </div>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-5" role="group" aria-label="What happened">
         {UPDATE_OUTCOMES.map((item) => (
-          <button key={item.key} type="button" aria-pressed={outcome === item.key} onClick={() => setOutcome(item.key)} className={`${btn} ${outcome === item.key ? 'border-ink bg-ink text-inverse' : 'border-hairline text-primary'}`}>{item.label}</button>
+          <button key={item.key} type="button" aria-pressed={outcome === item.key} onClick={() => setOutcome(item.key)} className={`${btn} ${outcome === item.key ? BTN_PRIMARY : BTN_QUIET}`}>{item.label}</button>
         ))}
       </div>
       <textarea className={input} rows={2} maxLength={1000} placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
       <details>
-        <summary className="font-mono text-specimen uppercase text-tertiary">Change stage, follow-up or next step</summary>
+        <summary className={`cursor-pointer ${TYPE.label} rounded-tile px-1 py-2 hover:text-cedar motion-safe:transition motion-safe:duration-hover`}>Change stage, follow-up or next step</summary>
         <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-3">
           <select className={input} value={stage} onChange={(e) => setStage(e.target.value)} aria-label="Account stage">
             <option value="">Stage from outcome</option>
@@ -239,10 +367,10 @@ function UpdateForm({ account, onDone, onCancel }: { account: AccountRow; onDone
           <input className={input} maxLength={200} placeholder="Next step" value={nextStep} onChange={(e) => setNextStep(e.target.value)} />
         </div>
       </details>
-      {error ? <p role="alert" className="text-body-s text-primary">{error}</p> : null}
+      {error ? <p role="alert" className={TYPE.bodyStrong}>{error}</p> : null}
       <div className="flex gap-2">
-        <button type="submit" disabled={busy || !outcome} className={`${btn} border-ink bg-ink text-inverse disabled:opacity-50`}>{busy ? 'Saving' : 'Save update'}</button>
-        <button type="button" onClick={onCancel} className={`${btn} border-hairline text-primary`}>Cancel</button>
+        <button type="submit" disabled={busy || !outcome} className={`${btn} ${BTN_PRIMARY}`}>{busy ? <Spinner /> : null}{busy ? 'Saving' : 'Save update'}</button>
+        <button type="button" onClick={onCancel} className={`${btn} ${BTN_QUIET}`}>Cancel</button>
       </div>
     </form>
   );
