@@ -108,8 +108,9 @@ const input = { today: TODAY, crm, portal, alerts: [{ delivery: 'queued_email_no
 
 // ---------------------------------------------------------------- employees
 {
-  const users: Record<string, { email: string | null; name: string | null }> = {
-    'u-1': { email: 'Rep1@CedarGrowthCo.com', name: 'Rep One' },
+  const users: Record<string, { email: string | null; name: string | null; lastSignInAt?: string | null }> = {
+    'u-1': { email: 'Rep1@CedarGrowthCo.com', name: 'Rep One', lastSignInAt: '2026-12-01T15:00:00Z' },
+    'u-4': { email: 'gone@cedargrowthco.com', name: 'Former Rep', lastSignInAt: '2026-10-01T15:00:00Z' },
     'u-2': { email: 'ops@cedargrowthco.com', name: null },
     'u-3': { email: null, name: null },
   };
@@ -123,9 +124,12 @@ const input = { today: TODAY, crm, portal, alerts: [{ delivery: 'queued_email_no
     ],
     userFor: async (id) => users[id] ?? { email: `${id}@bond.example`, name: 'Bond Person' },
   };
-  const { employees, membershipsRead } = await buildRoster(source);
+  const { employees, membershipsRead } = await buildRoster(source, new Map([['rep1@cedargrowthco.com', 3], ['gone@cedargrowthco.com', 1]]));
   const by = (email: string) => employees.find((e) => e.email === email);
-  check(membershipsRead && employees.length === 8, 'roster: 3 admins, Nick, 2 purchasing, 1 rep, 1 rep without a readable address; revoked and Bond rows excluded');
+  check(membershipsRead && employees.length === 9, 'roster: 3 admins, Nick, 2 purchasing, 1 rep, 1 rep without a readable address, 1 revoked rep; Bond rows excluded');
+  check(by('gone@cedargrowthco.com')?.status === 'revoked' && by('gone@cedargrowthco.com')?.portals.length === 0 && by('gone@cedargrowthco.com')?.roles.join() === 'Salesperson (revoked)', 'roster: a revoked member is listed as revoked with no portal access');
+  check(by('rep1@cedargrowthco.com')?.status === 'active' && by('rep1@cedargrowthco.com')?.lastSignInAt === '2026-12-01T15:00:00Z' && by('rep1@cedargrowthco.com')?.accounts === 3, 'roster: status, last sign-in and assigned account count');
+  check(by('gary@cedargrowthco.com')?.status === 'active' && by('gary@cedargrowthco.com')?.lastSignInAt === null && by('gary@cedargrowthco.com')?.accounts === 0, 'roster: allowlist-only staff show no sign-in time (not recorded)');
   check(!employees.some((e) => (e.email ?? '').includes('bond') || e.name === 'Bond Person'), 'roster: no Bond membership appears');
   check(by('gary@cedargrowthco.com')?.roles.join() === 'Admin' && by('gary@cedargrowthco.com')?.portals.map((p) => p.portal).join() === 'sales,purchasing,admin', 'roster: an admin can open all three portals');
   check(by('nick@cedargrowthco.com')?.roles.join() === 'Sales manager' && by('nick@cedargrowthco.com')?.portals.map((p) => p.portal).join() === 'sales', 'roster: Nick is the sales manager with Sales access');
@@ -134,17 +138,19 @@ const input = { today: TODAY, crm, portal, alerts: [{ delivery: 'queued_email_no
   check(by('ops@cedargrowthco.com')?.source.join() === 'allowlist,membership' && by('ops@cedargrowthco.com')?.roles.includes('CRM administrator'), 'roster: an allowlisted admin who also has a membership appears once');
   check(employees.some((e) => e.email === null && e.roles.join() === 'Salesperson'), 'roster: a member whose address cannot be read is still listed, without inventing one');
   const keys = new Set(employees.flatMap((e) => Object.keys(e)));
-  check([...keys].sort().join() === 'email,name,portals,roles,source', 'roster: only name, email, role, portal access (and where it came from)');
+  check([...keys].sort().join() === 'accounts,email,lastSignInAt,name,portals,roles,source,status', 'roster: only name, email, role, portal access, status, last sign-in, account count (and where it came from)');
 
   const unreadable = await buildRoster({ listMemberships: async () => null, userFor: async () => null });
-  check(!unreadable.membershipsRead && unreadable.employees.length === 6, 'roster: when memberships cannot be read, allowlisted staff are still shown and the gap is flagged');
+  check(!unreadable.membershipsRead && unreadable.employees.length === 6 && unreadable.employees.every((e) => e.accounts === null), 'roster: when memberships cannot be read, allowlisted staff are still shown and the gap is flagged');
 
   const admin = resolvePortalAccess({ email: 'kevin@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
   const buyer = resolvePortalAccess({ email: 'ben@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
-  const ctx = (access: PortalAccess) => ({ enabled: true, access, identity: { email: access.email, userId: access.userId }, request: new Request('https://cedargrowth.vercel.app/api/sales/employees'), store: {} as SalesStore, today: TODAY, roster: source });
+  const ctx = (access: PortalAccess) => ({ enabled: true, access, identity: { email: access.email, userId: access.userId }, request: new Request('https://cedargrowth.vercel.app/api/sales/employees'), store: { listAccounts: async () => ({ state: 'ok', value: [{ assignedRep: 'Rep1@cedargrowthco.com' }, { assignedRep: 'rep1@cedargrowthco.com' }, { assignedRep: null }] }) } as unknown as SalesStore, today: TODAY, roster: source });
   check((await handleEmployees(ctx(buyer))).status === 404, 'Employees: not found for non-admins');
   const res = await handleEmployees(ctx(admin));
   check(res.status === 200 && Array.isArray(res.body.employees) && !/password|token|secret|metadata/i.test(JSON.stringify(res.body)), 'Employees: admins get the roster with no secrets');
+  check(res.body.accountsRead === true && (res.body.employees as { email: string | null; accounts: number | null }[]).find((e) => e.email === 'rep1@cedargrowthco.com')?.accounts === 2, 'Employees: account counts come from assigned CedarGrowth accounts');
+  check(!/genom|training|kit|result/i.test(JSON.stringify((res.body.employees as unknown[]))), 'Employees: no genomics or training detail per person');
 }
 
 // ---------------------------------------------------------------- screen and source

@@ -16,7 +16,9 @@ export type TargetMetric = {
   unit: 'cents' | 'count' | 'units';
 };
 
-// Intentionally empty until Gary supplies the sales manager's wish list.
+// Generic scaffold, kept empty. The live candidate list, the admin-chosen
+// active metric and per-rep targets are in src/lib/sales/targetMetrics.ts,
+// src/lib/sales/targets.ts and migration 0154.
 export const TARGET_METRICS: readonly TargetMetric[] = [];
 
 export type Target = {

@@ -1,8 +1,9 @@
 // Employees tab: a roster built from data that already exists, namely the
 // portal allowlists in code and CedarGrowth rows in crm_sales_memberships.
-// Shows name, email, role and portal access only. No passwords, tokens, auth
-// metadata beyond the address and display name, or anything Bond.
-// Gary has not said what else the tab should show, so it shows nothing else.
+// Shows name, email, role, portal access, status (active/revoked), last
+// sign-in and the number of CedarGrowth accounts assigned. No passwords,
+// tokens, auth metadata beyond address, display name and last sign-in time,
+// no genomics or training detail, and nothing Bond.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { resolvePortalAccess } from '@/lib/portals/access';
@@ -10,7 +11,7 @@ import { ADMIN_EMAILS, BUILT_PORTALS, PORTAL_BRAND, PORTAL_LABEL, PURCHASING_EMA
 import type { SalesCtx, SalesResult } from '@/lib/sales/handlers';
 
 export type RosterMembership = { authUserId: string; brand: string; deskRole: string; revokedAt: string | null };
-export type RosterUser = { email: string | null; name: string | null };
+export type RosterUser = { email: string | null; name: string | null; lastSignInAt?: string | null };
 
 export interface RosterSource {
   listMemberships(): Promise<RosterMembership[] | null>; // null: could not be read
@@ -23,29 +24,36 @@ export type Employee = {
   roles: string[];
   portals: { portal: Portal; label: string; built: boolean }[];
   source: ('allowlist' | 'membership')[];
+  status: 'active' | 'revoked';
+  lastSignInAt: string | null; // null: not recorded (allowlist-only or never signed in)
+  accounts: number | null; // CedarGrowth accounts assigned; null when accounts could not be read
 };
 
 const ROLE_LABEL: Record<string, string> = { admin: 'Admin', sales_manager: 'Sales manager', salesperson: 'Salesperson', purchasing: 'Purchasing', administrator: 'CRM administrator' };
 
-export async function buildRoster(source: RosterSource): Promise<{ employees: Employee[]; membershipsRead: boolean }> {
-  const byKey = new Map<string, { email: string | null; name: string | null; userId: string | null; deskRoles: Set<string>; source: Set<'allowlist' | 'membership'> }>();
+export async function buildRoster(source: RosterSource, accountCounts: Map<string, number> | null = null): Promise<{ employees: Employee[]; membershipsRead: boolean }> {
+  const byKey = new Map<string, { email: string | null; name: string | null; userId: string | null; deskRoles: Set<string>; revokedRoles: Set<string>; lastSignInAt: string | null; allowlisted: boolean; source: Set<'allowlist' | 'membership'> }>();
   const entry = (key: string, email: string | null, userId: string | null) => {
-    if (!byKey.has(key)) byKey.set(key, { email, name: null, userId, deskRoles: new Set(), source: new Set() });
+    if (!byKey.has(key)) byKey.set(key, { email, name: null, userId, deskRoles: new Set(), revokedRoles: new Set(), lastSignInAt: null, allowlisted: false, source: new Set() });
     return byKey.get(key)!;
   };
   for (const email of [...ADMIN_EMAILS, ...SALES_MANAGER_EMAILS, ...PURCHASING_EMAILS]) {
     const e = normalizeEmail(email);
-    if (e) entry(e, e, null).source.add('allowlist');
+    if (e) { const row = entry(e, e, null); row.source.add('allowlist'); row.allowlisted = true; }
   }
   const rows = await source.listMemberships();
-  const memberships = (rows ?? []).filter((row) => row.brand === PORTAL_BRAND && !row.revokedAt);
+  const memberships = (rows ?? []).filter((row) => row.brand === PORTAL_BRAND);
+  const users = new Map<string, RosterUser | null>();
   for (const row of memberships) {
-    const user = await source.userFor(row.authUserId).catch(() => null);
+    if (!users.has(row.authUserId)) users.set(row.authUserId, await source.userFor(row.authUserId).catch(() => null));
+    const user = users.get(row.authUserId) ?? null;
     const email = normalizeEmail(user?.email ?? null);
     const e = entry(email ?? `user:${row.authUserId}`, email, row.authUserId);
     e.userId = row.authUserId;
     e.name = e.name ?? (user?.name?.trim() || null);
-    e.deskRoles.add(row.deskRole);
+    e.lastSignInAt = e.lastSignInAt ?? (typeof user?.lastSignInAt === 'string' && user.lastSignInAt ? user.lastSignInAt : null);
+    if (row.revokedAt) e.revokedRoles.add(row.deskRole);
+    else e.deskRoles.add(row.deskRole);
     e.source.add('membership');
   }
   const employees: Employee[] = [...byKey.values()].map((e) => {
@@ -59,12 +67,18 @@ export async function buildRoster(source: RosterSource): Promise<{ employees: Em
     });
     const roles = access.roles.map((r) => ROLE_LABEL[r] ?? r);
     if (e.deskRoles.has('administrator')) roles.push(ROLE_LABEL.administrator);
+    // Active wins: anyone allowlisted or holding any live membership is active.
+    const active = e.allowlisted || e.deskRoles.size > 0;
+    if (!active) for (const r of e.revokedRoles) roles.push(`${ROLE_LABEL[r] ?? r} (revoked)`);
     return {
       name: e.name,
       email: e.email,
       roles: [...new Set(roles)],
       portals: access.portals.map((portal) => ({ portal, label: PORTAL_LABEL[portal], built: BUILT_PORTALS.includes(portal) })),
       source: [...e.source],
+      status: active ? 'active' : 'revoked',
+      lastSignInAt: e.lastSignInAt,
+      accounts: accountCounts ? (e.email ? accountCounts.get(e.email) ?? 0 : 0) : null,
     };
   });
   employees.sort((a, b) => (a.email ?? '~').localeCompare(b.email ?? '~'));
@@ -81,12 +95,14 @@ export function supabaseRosterSource(client: SupabaseClient | null): RosterSourc
     },
     async userFor(authUserId: string) {
       if (!client) return null;
-      // Server-side admin read of one user: address and display name only.
+      // Server-side admin read of one user: address, display name and last
+      // sign-in time only. Nothing else from auth is kept.
       const { data, error } = await client.auth.admin.getUserById(authUserId);
       if (error || !data?.user) return null;
       const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
       const name = typeof meta.full_name === 'string' ? meta.full_name : typeof meta.name === 'string' ? meta.name : null;
-      return { email: data.user.email ?? null, name };
+      const last = data.user.last_sign_in_at;
+      return { email: data.user.email ?? null, name, lastSignInAt: typeof last === 'string' && last ? last : null };
     },
   };
 }
@@ -94,14 +110,24 @@ export function supabaseRosterSource(client: SupabaseClient | null): RosterSourc
 export async function handleEmployees(ctx: SalesCtx & { roster: RosterSource }): Promise<SalesResult> {
   if (!ctx.enabled || !ctx.access.isAdmin) return { status: 404, body: { ok: false, reason: 'Not found' } };
   if (!normalizeEmail(ctx.access.email ?? ctx.identity.email)) return { status: 403, body: { ok: false, reason: 'Your sign-in has no confirmed address.' } };
-  const { employees, membershipsRead } = await buildRoster(ctx.roster);
+  let counts: Map<string, number> | null = null;
+  const accounts = await Promise.resolve().then(() => ctx.store.listAccounts()).catch(() => ({ state: 'unavailable' as const }));
+  if (accounts.state === 'ok') {
+    counts = new Map();
+    for (const a of accounts.value) {
+      const rep = normalizeEmail(a.assignedRep);
+      if (rep) counts.set(rep, (counts.get(rep) ?? 0) + 1);
+    }
+  }
+  const { employees, membershipsRead } = await buildRoster(ctx.roster, counts);
   return {
     status: 200,
     body: {
       ok: true,
       employees,
       membershipsRead,
-      note: membershipsRead ? 'Allowlisted staff and CedarGrowth desk memberships. Name, email, role and portal access only.' : 'CRM memberships could not be read; showing allowlisted staff only.',
+      accountsRead: counts !== null,
+      note: `${membershipsRead ? 'Allowlisted staff and CedarGrowth desk memberships, including revoked ones.' : 'CRM memberships could not be read; showing allowlisted staff only.'}${counts === null ? ' Account counts could not be read.' : ''} No sign-in credentials, genomics or training detail.`,
     },
   };
 }

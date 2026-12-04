@@ -24,7 +24,7 @@ export default async function AdminPortalPage() {
   return (
     <PortalFrame portal="admin" access={access} title="Admin">
       <p className="max-w-prose text-body-m text-secondary">
-        CedarGrowth at a glance, from data already in the CRM. The full CRM desk stays at <Link href="/admin/crm" className="underline">/admin/crm</Link>.
+        CedarGrowth at a glance, from data already in the CRM. The full CRM desk stays at <Link href="/admin/crm" prefetch={false} className="underline">/admin/crm</Link> for staff with a desk grant; reporting, accounts, targets and manager tools are in the tabs below.
       </p>
       <AdminDashboard purchasingBuilt={BUILT_PORTALS.includes('purchasing')} />
     </PortalFrame>

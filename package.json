@@ -10,13 +10,13 @@
     "lint": "next lint",
     "check:research": "node scripts/check-research-terms.mjs",
     "typecheck": "tsc --noEmit",
-    "test:admin": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/admin-selftest.ts && node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/admin-genomics-password-selftest.ts",
+    "test:admin": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/admin-selftest.ts && node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/admin-genomics-password-selftest.ts && node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/admin-finish-selftest.ts",
     "test:purchasing": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/purchasing-selftest.ts && sh scripts/crm-0152-selftest.sh",
     "test:crm": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/crm-selftest.ts && sh scripts/crm-migration-atomicity-selftest.sh",
     "test:hoodie": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/hoodie-import-selftest.ts && sh scripts/hoodie-migration-selftest.sh && sh scripts/crm-0151-selftest.sh",
     "test:portals": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/portals-selftest.ts",
     "provenance": "node scripts/research-provenance.mjs",
-    "test:sales": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/sales-selftest.ts && node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/sales-desk-selftest.ts && node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/sales-signoff-selftest.ts && sh scripts/crm-0150-selftest.sh && sh scripts/crm-0153-selftest.sh"
+    "test:sales": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/sales-selftest.ts && node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/sales-desk-selftest.ts && node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/sales-signoff-selftest.ts && node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/sales-targets-selftest.ts && sh scripts/crm-0150-selftest.sh && sh scripts/crm-0153-selftest.sh && sh scripts/crm-0154-selftest.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.111.0",
