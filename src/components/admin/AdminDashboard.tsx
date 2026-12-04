@@ -206,6 +206,7 @@ function Dashboard({ purchasingBuilt, onOpen, alertCount }: { purchasingBuilt: b
           <Link href="/sales" className="text-body-s text-primary underline">Sales</Link>
           {purchasingBuilt ? <Link href="/purchasing" className="text-body-s text-primary underline">Purchasing</Link> : <p className="text-caption text-tertiary">Purchasing: not built yet</p>}
           <Link href="/admin" className="text-body-s text-primary underline">Admin</Link>
+          <Link href="/marketing" className="text-body-s text-primary underline">Marketing</Link>
           <Link href="/admin/crm" prefetch={false} className="text-body-s text-primary underline">Full CRM desk</Link>
           <p className="text-caption text-tertiary">The desk opens for staff with a desk grant. Reporting and accounts are also here, under their own tabs.</p>
           {DESK_VIEWS.map((v) => <Link key={v.wing} href={`/admin/crm?wing=${v.wing}`} prefetch={false} className="text-caption text-primary underline">{v.label}</Link>)}

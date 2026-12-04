@@ -1,0 +1,29 @@
+import type { Metadata } from 'next';
+import { requirePortal } from '@/lib/portals/gate';
+import { PortalFrame } from '@/components/portals/PortalFrame';
+import { MarketingWorkspace } from '@/components/marketing/MarketingWorkspace';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+export const metadata: Metadata = {
+  title: 'Marketing portal',
+  robots: { index: false, follow: false },
+  referrer: 'no-referrer',
+};
+
+// The marketing coordinator and admins (gary@, kevin@, ops@). Flag off or
+// anyone else, including the sales manager, salespeople and Purchasing: 404.
+// Slice M1: home, target search over CedarGrowth accounts, store contacts and
+// marketing notes. The schedule, events and street teams come in a later slice.
+export default async function MarketingPortalPage() {
+  const { access } = await requirePortal('marketing');
+  return (
+    <PortalFrame portal="marketing" access={access} title="Marketing">
+      <p className="max-w-prose text-body-m text-secondary">
+        Find stores to work with and keep contacts and notes in one place. You see every CedarGrowth store. Wave, priority, assigned rep and deals stay with Sales.
+      </p>
+      <MarketingWorkspace />
+    </PortalFrame>
+  );
+}

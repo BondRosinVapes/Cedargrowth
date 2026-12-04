@@ -76,14 +76,14 @@ check(PURCHASING_EMAILS.join() === 'thomas@cedargrowthco.com,ben@cedargrowthco.c
 check(ADMIN_EMAILS.every((e) => !PURCHASING_EMAILS.includes(e)), 'allowlists do not overlap');
 check([...ADMIN_EMAILS, ...PURCHASING_EMAILS].every((e) => e === e.toLowerCase() && e.endsWith('@cedargrowthco.com')), 'allowlist entries are lowercase cedargrowthco.com addresses');
 check(normalizeEmail('  Gary@CedarGrowthCo.com ') === 'gary@cedargrowthco.com' && normalizeEmail('nope') === null && normalizeEmail(null) === null && normalizeEmail('a b@c.d') === null, 'normalizeEmail trims, lowercases and rejects junk');
-check(PORTALS.join() === 'sales,purchasing,admin' && BUILT_PORTALS.join() === 'sales,purchasing,admin', 'three portals in the model, all built (Purchasing as a shell)');
+check(PORTALS.join() === 'sales,purchasing,admin,marketing' && BUILT_PORTALS.join() === 'sales,purchasing,admin,marketing', 'four portals in the model, all built (Purchasing a shell, Marketing slice M1)');
 
-// ---- admin access: all three portals
+// ---- admin access: every portal
 for (const email of ADMIN_EMAILS) {
   const a = resolvePortalAccess(ID(email));
-  check(a.isAdmin && PORTALS.every((p) => a.portals.includes(p)) && a.roles.includes('admin'), `${email} holds all three portals`);
+  check(a.isAdmin && PORTALS.every((p) => a.portals.includes(p)) && a.roles.includes('admin'), `${email} holds every portal`);
   check(landingFor(a) === '/admin', `${email} lands on /admin`);
-  check(builtPortals(a).join() === 'sales,purchasing,admin', `${email} can open Sales, Purchasing and Admin`);
+  check(builtPortals(a).join() === 'sales,purchasing,admin,marketing', `${email} can open Sales, Purchasing, Admin and Marketing`);
 }
 check(resolvePortalAccess(ID('  GARY@CedarGrowthCo.com ')).isAdmin, 'admin match ignores case and surrounding spaces');
 check(!resolvePortalAccess({ ...ID('gary@cedargrowthco.com'), emailConfirmed: false }).isAdmin, 'an unconfirmed address never gains admin (no sign-up as gary@)');
@@ -128,7 +128,7 @@ check(canSetTargets(resolvePortalAccess(ID('gary@cedargrowthco.com'))) && !canSe
 const cfg = { adminEmails: ['a@x.test'], purchasingEmails: ['p@x.test'] };
 check(resolvePortalAccess(ID('a@x.test'), cfg).isAdmin && !resolvePortalAccess(ID('gary@cedargrowthco.com'), cfg).isAdmin, 'resolver honours an injected config');
 const merged = mergeAccess(resolvePortalAccess(ID('gary@cedargrowthco.com')), rep);
-check(merged.portals.length === 3 && merged.isAdmin && merged.roles.includes('salesperson'), 'mergeAccess unions portals and roles');
+check(merged.portals.length === 4 && merged.isAdmin && merged.roles.includes('salesperson'), 'mergeAccess unions portals and roles');
 check(DEFAULT_PORTAL_CONFIG.adminEmails === ADMIN_EMAILS, 'default config uses the reviewed allowlists');
 
 // ---- costs, scope, landing, post sign-in path
@@ -143,7 +143,7 @@ check(postSignInPath(resolvePortalAccess(ID('thomas@cedargrowthco.com')), '/admi
 check(postSignInPath(NO_ACCESS, '/admin/crm/x', '/admin/crm') === '/admin/crm/x', 'with no landing the requested path is returned (the sign-in route refuses this user first)');
 
 // ---- middleware path helper
-check(isPortalPath('/sales') && isPortalPath('/admin') && isPortalPath('/purchasing') && !isPortalPath('/sales/signin') && !isPortalPath('/sales/field') && !isPortalPath('/admin/crm') && !isPortalPath('/admin/employees') && !isPortalPath('/purchasing/x') && !isPortalPath('/manufacturing'), 'only /sales, /admin and /purchasing are portal paths; signin, field and CRM are untouched');
+check(isPortalPath('/sales') && isPortalPath('/admin') && isPortalPath('/purchasing') && isPortalPath('/marketing') && !isPortalPath('/marketing/x') && !isPortalPath('/sales/signin') && !isPortalPath('/sales/field') && !isPortalPath('/admin/crm') && !isPortalPath('/admin/employees') && !isPortalPath('/purchasing/x') && !isPortalPath('/manufacturing'), 'only /sales, /admin, /purchasing and /marketing are portal paths; signin, field and CRM are untouched');
 
 // ---- own-accounts helpers
 const acct = (id: string, assignedRep: string | null, brand = 'cedargrowth', assignedEmployeeId: string | null = null) => ({ id, brand, assignedRep, assignedEmployeeId });
@@ -222,7 +222,7 @@ check(gate.includes('isPortalsEnabled()') && gate.includes('notFound()') && gate
 const signin = src('src/app/api/sales/signin/route.ts');
 check(/isPortalsEnabled\(\)\s*\?/.test(signin) && signin.includes('builtPortals(portalAccess)'), 'sign-in only changes behavior when the flag is on, and only for built portals');
 const mw = src('src/middleware.ts');
-check(mw.includes("matcher: ['/sales', '/admin', '/purchasing', '/admin/kelvin'") && mw.includes("pathname === '/admin/crm'") && !mw.includes("'/purchasing/:path*'") && !mw.includes("'/admin/:path*'"), 'middleware matcher adds /sales, /admin and /purchasing exactly and keeps the CRM and KELVIN gates');
+check(mw.includes("matcher: ['/sales', '/admin', '/purchasing', '/marketing', '/admin/kelvin'") && mw.includes("pathname === '/admin/crm'") && !mw.includes("'/purchasing/:path*'") && !mw.includes("'/marketing/:path*'") && !mw.includes("'/admin/:path*'"), 'middleware matcher adds /sales, /admin, /purchasing and /marketing exactly and keeps the CRM and KELVIN gates');
 check(!/supabase|createClient|\.from\('|\.insert\(|\.upsert\(|\.rpc\(/i.test(['access', 'ownership', 'targets', 'model'].map((f) => code(`src/lib/portals/${f}.ts`)).join('\n')), 'pure portal modules contain no database calls');
 check(!/fetch\(|gmail|calendar|googleapis|resend/i.test(['access', 'ownership', 'targets', 'model', 'session', 'gate', 'signinRate'].map((f) => code(`src/lib/portals/${f}.ts`)).join('\n')), 'no Gmail, Calendar, email or network code in the portal modules');
 

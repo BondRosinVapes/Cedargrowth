@@ -3,7 +3,7 @@
 // access by itself: access.ts decides, and the feature flag in flags.ts gates
 // every portal route. CedarGrowth only. Bond has no portal, no row and no UI.
 
-export const PORTALS = ['sales', 'purchasing', 'admin'] as const;
+export const PORTALS = ['sales', 'purchasing', 'admin', 'marketing'] as const;
 export type Portal = (typeof PORTALS)[number];
 
 // salesperson: Sales portal, own accounts only.
@@ -11,8 +11,9 @@ export type Portal = (typeof PORTALS)[number];
 //   Nobody is assigned this role yet (Gary has not named the person). It exists
 //   so targets can be modeled without a rewrite later.
 // purchasing: Purchasing portal only.
-// admin: all three portals.
-export const PORTAL_ROLES = ['admin', 'sales_manager', 'salesperson', 'purchasing'] as const;
+// marketing: Marketing portal only (the marketing coordinator).
+// admin: all four portals.
+export const PORTAL_ROLES = ['admin', 'sales_manager', 'salesperson', 'purchasing', 'marketing'] as const;
 export type PortalRole = (typeof PORTAL_ROLES)[number];
 
 export const PORTAL_BRAND = 'cedargrowth' as const;
@@ -20,18 +21,22 @@ export const PORTAL_BRAND = 'cedargrowth' as const;
 // Portals that exist as pages in this build. Sales and Admin are built.
 // Purchasing is a shell (Gary, Dec 3 2026): category list and supplier
 // inquiries only; no orders, no Canix.
-export const BUILT_PORTALS: readonly Portal[] = ['sales', 'purchasing', 'admin'];
+// Marketing slice M1 (Gary, Dec 3 2026): shell, home and target search over
+// existing CRM data; no events or schedule yet.
+export const BUILT_PORTALS: readonly Portal[] = ['sales', 'purchasing', 'admin', 'marketing'];
 
 export const PORTAL_PATH: Record<Portal, string> = {
   sales: '/sales',
   purchasing: '/purchasing',
   admin: '/admin',
+  marketing: '/marketing',
 };
 
 export const PORTAL_LABEL: Record<Portal, string> = {
   sales: 'Sales',
   purchasing: 'Purchasing',
   admin: 'Admin',
+  marketing: 'Marketing',
 };
 
 // Email allowlists. These are the ceiling: an address that is not listed here
@@ -57,16 +62,25 @@ export const SALES_MANAGER_EMAILS: readonly string[] = [
   'nick@cedargrowthco.com',
 ];
 
+// Marketing coordinator (Gary, Dec 3 2026: opens Marketing only; admins open it
+// too). Her address is not known yet, so the list is empty and only admins can
+// open /marketing. To add her, put her lowercase cedargrowthco.com address in
+// this array: a one-line, reviewed change. Nobody else (Nick, reps, Purchasing)
+// gets the portal through this list.
+export const MARKETING_COORDINATOR_EMAILS: readonly string[] = [];
+
 export type PortalConfig = {
   adminEmails: readonly string[];
   purchasingEmails: readonly string[];
   salesManagerEmails?: readonly string[];
+  marketingEmails?: readonly string[];
 };
 
 export const DEFAULT_PORTAL_CONFIG: PortalConfig = {
   adminEmails: ADMIN_EMAILS,
   purchasingEmails: PURCHASING_EMAILS,
   salesManagerEmails: SALES_MANAGER_EMAILS,
+  marketingEmails: MARKETING_COORDINATOR_EMAILS,
 };
 
 export function normalizeEmail(value: unknown): string | null {
@@ -81,7 +95,7 @@ export function normalizeEmail(value: unknown): string | null {
 // portal pages. /admin/crm and /admin/kelvin keep their own gates. The Sales
 // home and the Admin home are the portal pages in this build.
 export function isPortalPath(pathname: string): boolean {
-  return pathname === '/sales' || pathname === '/admin' || pathname === '/purchasing';
+  return pathname === '/sales' || pathname === '/admin' || pathname === '/purchasing' || pathname === '/marketing';
 }
 
 export function isBuiltPortal(portal: Portal): boolean {

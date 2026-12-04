@@ -7,7 +7,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { resolvePortalAccess } from '@/lib/portals/access';
-import { ADMIN_EMAILS, BUILT_PORTALS, PORTAL_BRAND, PORTAL_LABEL, PURCHASING_EMAILS, SALES_MANAGER_EMAILS, normalizeEmail, type Portal } from '@/lib/portals/model';
+import { ADMIN_EMAILS, BUILT_PORTALS, MARKETING_COORDINATOR_EMAILS, PORTAL_BRAND, PORTAL_LABEL, PURCHASING_EMAILS, SALES_MANAGER_EMAILS, normalizeEmail, type Portal } from '@/lib/portals/model';
 import type { SalesCtx, SalesResult } from '@/lib/sales/handlers';
 
 export type RosterMembership = { authUserId: string; brand: string; deskRole: string; revokedAt: string | null };
@@ -29,7 +29,7 @@ export type Employee = {
   accounts: number | null; // CedarGrowth accounts assigned; null when accounts could not be read
 };
 
-const ROLE_LABEL: Record<string, string> = { admin: 'Admin', sales_manager: 'Sales manager', salesperson: 'Salesperson', purchasing: 'Purchasing', administrator: 'CRM administrator' };
+const ROLE_LABEL: Record<string, string> = { admin: 'Admin', sales_manager: 'Sales manager', salesperson: 'Salesperson', purchasing: 'Purchasing', marketing: 'Marketing coordinator', administrator: 'CRM administrator' };
 
 export async function buildRoster(source: RosterSource, accountCounts: Map<string, number> | null = null): Promise<{ employees: Employee[]; membershipsRead: boolean }> {
   const byKey = new Map<string, { email: string | null; name: string | null; userId: string | null; deskRoles: Set<string>; revokedRoles: Set<string>; lastSignInAt: string | null; allowlisted: boolean; source: Set<'allowlist' | 'membership'> }>();
@@ -37,7 +37,7 @@ export async function buildRoster(source: RosterSource, accountCounts: Map<strin
     if (!byKey.has(key)) byKey.set(key, { email, name: null, userId, deskRoles: new Set(), revokedRoles: new Set(), lastSignInAt: null, allowlisted: false, source: new Set() });
     return byKey.get(key)!;
   };
-  for (const email of [...ADMIN_EMAILS, ...SALES_MANAGER_EMAILS, ...PURCHASING_EMAILS]) {
+  for (const email of [...ADMIN_EMAILS, ...SALES_MANAGER_EMAILS, ...PURCHASING_EMAILS, ...MARKETING_COORDINATOR_EMAILS]) {
     const e = normalizeEmail(email);
     if (e) { const row = entry(e, e, null); row.source.add('allowlist'); row.allowlisted = true; }
   }
