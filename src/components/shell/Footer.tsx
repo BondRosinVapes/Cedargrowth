@@ -6,15 +6,14 @@ import { Logo } from './Logo';
 import { NewsletterForm } from './NewsletterForm';
 import { OcmWarning } from './OcmWarning';
 
-// Footer on ink (Block 9). The yellow OCM band sits above the dark columns.
-// Four link columns, license identifier, address, the 21 plus line, the
-// required state warning block, and a small newsletter row.
+// Footer on ink (Block 9). Four link columns, license identifier, address, the
+// 21 plus line, the required state warning block, and a small newsletter row.
+// The yellow OCM band is the last thing in the footer, flush to the page edge.
 // License and the older warning caption stay UNKNOWN until confirmed.
 
 export function Footer() {
   return (
     <footer>
-      <OcmWarning />
       <div className="bg-ink text-inverse">
       <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin py-16 md:py-24">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
@@ -84,6 +83,7 @@ export function Footer() {
         </div>
       </div>
       </div>
+      <OcmWarning />
     </footer>
   );
 }

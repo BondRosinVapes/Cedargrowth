@@ -1,7 +1,7 @@
 import { OCM_WARNING as w } from '@/content/ocmWarning';
 
-// Full-bleed yellow band. In document flow, so it sits above the footer and
-// does not cover the page. Ink on #FFFF00. Inter Tight for the sentences.
+// Full-bleed yellow band. In document flow at the end of the page, so it does
+// not cover the page. Ink on #FFFF00. Inter Tight for the sentences.
 // IBM Plex Mono for the HOPEline short code and the telephone number.
 
 export function OcmWarning() {
