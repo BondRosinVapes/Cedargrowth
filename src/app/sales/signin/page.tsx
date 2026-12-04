@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { safeSalesReturnPath } from '@/lib/crm/engine';
+import { isPortalsEnabled } from '@/lib/flags';
 import { SignInForm } from './SignInForm';
 
 export const dynamic = 'force-dynamic';
@@ -25,6 +27,13 @@ export default function SalesSignInPage({ searchParams }: { searchParams?: { nex
           </p>
         </div>
         <SignInForm nextPath={nextPath} />
+        {isPortalsEnabled() ? (
+          <p className="text-caption text-secondary">
+            <Link href="/sales/signin/reset" className="underline">Forgot your password?</Link>
+            {' · '}
+            <Link href="/sales/signin/set-password" className="underline">Change password</Link>
+          </p>
+        ) : null}
       </div>
     </section>
   );

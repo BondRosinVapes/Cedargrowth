@@ -174,6 +174,8 @@ function Dashboard({ purchasingBuilt }: { purchasingBuilt: boolean }) {
           )}
         </Panel>
 
+        <GenomicsTile />
+
         <section className={card}>
           <h2 className={h2}>Connections</h2>
           {!o ? <p className="text-body-s text-secondary">Loading.</p> : (
@@ -194,6 +196,33 @@ function Dashboard({ purchasingBuilt }: { purchasingBuilt: boolean }) {
 
       <AdminSales />
     </div>
+  );
+}
+
+type GenomicsBody = { ok: boolean; available?: boolean; reason?: string; total?: number; byStatus?: { status: string; count: number }[]; note?: string };
+
+// Genomics: counts by kit status only. No result, kit or subject is ever
+// requested or shown.
+function GenomicsTile() {
+  const [data, setData] = useState<GenomicsBody | null>(null);
+  useEffect(() => {
+    void fetch('/api/sales/genomics', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then(setData)
+      .catch(() => setData({ ok: false, reason: 'Genomics status could not be read.' }));
+  }, []);
+  return (
+    <section className={card}>
+      <h2 className={h2}>Genomics (status only)</h2>
+      {!data ? <p className="text-body-s text-secondary">Loading.</p> : !data.ok || !data.available ? <p className="text-body-s text-secondary">{data.reason ?? 'Genomics status could not be read.'}</p> : (
+        <>
+          <p className={big}>{data.total ?? 0}</p>
+          <p className="text-caption text-secondary">kits tracked</p>
+          {(data.byStatus ?? []).length === 0 ? <Empty text="No kits recorded yet." /> : (data.byStatus ?? []).map((s) => <p key={s.status} className={row}><span>{s.status}</span><span>{s.count}</span></p>)}
+        </>
+      )}
+      <p className="text-caption text-tertiary">{data?.note ?? 'Counts by status only. Individual results, kits and subjects are never shown here.'}</p>
+    </section>
   );
 }
 

@@ -10,7 +10,7 @@
     "lint": "next lint",
     "check:research": "node scripts/check-research-terms.mjs",
     "typecheck": "tsc --noEmit",
-    "test:admin": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/admin-selftest.ts",
+    "test:admin": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/admin-selftest.ts && node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/admin-genomics-password-selftest.ts",
     "test:purchasing": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/purchasing-selftest.ts && sh scripts/crm-0152-selftest.sh",
     "test:crm": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/crm-selftest.ts && sh scripts/crm-migration-atomicity-selftest.sh",
     "test:hoodie": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/hoodie-import-selftest.ts && sh scripts/hoodie-migration-selftest.sh && sh scripts/crm-0151-selftest.sh",
