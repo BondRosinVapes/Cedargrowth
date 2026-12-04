@@ -13,8 +13,9 @@ export const metadata: Metadata = {
 };
 
 // Purchasing staff (thomas@, ben@) and admins. Flag off or anyone else: 404.
-// Shell only: the category list and supplier inquiries. No orders (Nabis
-// handles orders and collections; Metrc is wholesale only). No Canix yet.
+// Supplier inquiries by category: list with filters, detail, add, edit, quick
+// status change. No orders (Nabis handles orders and collections; Metrc is
+// wholesale only). No Canix. Sales reps and the sales manager get 404.
 export default async function PurchasingPortalPage() {
   const { access } = await requirePortal('purchasing');
   return (

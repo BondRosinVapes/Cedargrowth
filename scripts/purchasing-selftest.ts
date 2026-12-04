@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CATEGORY_LABEL, PURCHASING_CATEGORIES, dollarsToCents, formatPrice, inquiryFromRow, parseInquiry, parseQuantity, type Inquiry, type InquiryWrite } from '../src/lib/purchasing/model.ts';
+import { CATEGORY_LABEL, OPEN_STATUSES, PURCHASING_CATEGORIES, countByCategory, countByStatus, dollarsToCents, filterInquiries, formatPrice, formatRange, inquiryFromRow, parseInquiry, parseQuantity, quoteRanges, sortInquiries, type Inquiry, type InquiryWrite } from '../src/lib/purchasing/model.ts';
 import { canEditPurchasing, handlePurchasingRead, handlePurchasingWrite } from '../src/lib/purchasing/handlers.ts';
 import type { PurchasingResult, PurchasingStore } from '../src/lib/purchasing/store.ts';
 import { builtPortals, landingFor, resolvePortalAccess, type PortalAccess } from '../src/lib/portals/access.ts';
@@ -108,6 +108,40 @@ const ctx = (access: PortalAccess, request: Request, store: PurchasingStore, ena
   check((await write(admin, { action: 'delete', id: ROW.id })).status === 400, 'there is no delete action');
 }
 
+// ---------------------------------------------------------------- list views
+{
+  const mk = (id: string, over: Partial<Inquiry>): Inquiry => ({ ...ROW, id, ...over });
+  const rows: Inquiry[] = [
+    mk('a', { supplierName: 'Alder Farm', category: 'hash', status: 'new', quotedPriceCents: null, priceBasis: null, updatedAt: '2026-12-01T00:00:00Z', notes: 'call back Tuesday' }),
+    mk('b', { supplierName: 'Birch Co', category: 'hash', status: 'quoted', quotedPriceCents: 400000, priceBasis: 'per_kg', updatedAt: '2026-12-03T00:00:00Z' }),
+    mk('c', { supplierName: 'Cedar Lab', category: 'hash', status: 'quoted', quotedPriceCents: 350000, priceBasis: 'per_kg', updatedAt: '2026-12-02T00:00:00Z' }),
+    mk('d', { supplierName: 'Dune', category: 'hash', status: 'declined', quotedPriceCents: 100000, priceBasis: 'per_kg', updatedAt: '2026-12-02T00:00:00Z' }),
+    mk('e', { supplierName: 'Elm', category: 'hash', status: 'accepted', quotedPriceCents: 12000, priceBasis: 'per_lb', updatedAt: '2026-12-02T00:00:00Z' }),
+    mk('f', { supplierName: 'Fir', category: 'other', categoryOther: 'Packaging', status: 'closed', quotedPriceCents: null, priceBasis: null, updatedAt: '2026-11-30T00:00:00Z' }),
+  ];
+  const f = (o: Partial<Parameters<typeof filterInquiries>[1]>) => filterInquiries(rows, { category: 'all', status: 'all', query: '', ...o }).map((r) => r.id).join('');
+  check(f({}) === 'abcdef' && f({ category: 'other' }) === 'f' && f({ status: 'quoted' }) === 'bc', 'filter by category and by status');
+  check(f({ status: 'open' }) === 'abc' && OPEN_STATUSES.join() === 'new,contacted,quoted,sampling', '"open" means new, contacted, quoted or sampling');
+  check(f({ query: ' TUESDAY ' }) === 'a' && f({ query: 'packaging' }) === 'f' && f({ query: 'birch', status: 'new' }) === '', 'search covers supplier, category (including the Other text) and notes, and combines with the filters');
+  check(sortInquiries(rows, 'updated').map((r) => r.id).join('') === 'bcdeaf' && sortInquiries(rows, 'supplier').map((r) => r.id).join('') === 'abcdef' && sortInquiries(rows, 'status').map((r) => r.id).join('') === 'abcedf', 'sort by last changed, supplier or status');
+  check(rows.length === 6 && sortInquiries(rows, 'supplier') !== rows && rows[0].id === 'a', 'sorting does not change the stored list');
+  check(countByStatus(rows).quoted === 2 && countByStatus(rows).closed === 1 && countByCategory(rows).hash === 5 && countByCategory(rows).other === 1 && countByCategory(rows).resin === 0, 'counts by status and category, zero where none');
+  const ranges = quoteRanges(rows, 'hash');
+  check(ranges.length === 2 && ranges[0].basis === 'per_kg' && ranges[0].lowCents === 350000 && ranges[0].highCents === 400000 && ranges[0].quotes === 2, 'price range per unit: declined quotes left out, units never mixed');
+  check(ranges[1].basis === 'per_lb' && formatRange(ranges[0]) === '$3,500 to $4,000 per kg (2 quotes)' && formatRange(ranges[1]) === '$120 per lb (1 quote)', 'ranges read as dollars with their unit and quote count');
+  check(quoteRanges(rows, 'resin').length === 0 && quoteRanges([], 'hash').length === 0, 'no quotes means no range, not a zero');
+}
+
+// ---------------------------------------------------------------- sales stay out of Purchasing
+{
+  const salesFiles = ['src/components/sales/SalesWorkspace.tsx', 'src/components/sales/TargetsPanel.tsx', 'src/lib/sales/handlers.ts', 'src/lib/sales/desk.ts', 'src/app/sales/page.tsx'].map(src).join('\n');
+  check(!/purchasing/i.test(salesFiles), 'Sales screens and handlers never mention or fetch Purchasing');
+  check(!builtPortals(rep).includes('purchasing') && !builtPortals(nick).includes('purchasing') && landingFor(rep) === '/sales', 'a rep and the sales manager have no Purchasing portal link and land on Sales');
+  const gate = src('src/lib/portals/gate.ts');
+  check(gate.includes('if (!canOpenPortal(session.access, portal)) notFound();'), 'the /purchasing page answers 404 to anyone without the Purchasing portal');
+  check(!/purchas/i.test(src('src/lib/portals/signinRate.ts')) , 'sign-in code has no Purchasing special case beyond the access model');
+}
+
 // ---------------------------------------------------------------- screen and source
 {
   const html = renderToStaticMarkup(createElement(PurchasingWorkspace));
@@ -115,6 +149,13 @@ const ctx = (access: PortalAccess, request: Request, store: PurchasingStore, ena
   check(html.includes('Loading supplier inquiries'), 'the screen loads inquiries from the API');
   const ui = src('src/components/purchasing/PurchasingWorkspace.tsx');
   check(!/bond/i.test(ui) && !/#[0-9a-f]{6}\b|font-family/i.test(ui), 'CedarGrowth tokens only: no Bond, no hex colors, no fonts');
+  const purchasingCode = ui + src('src/lib/purchasing/handlers.ts') + src('src/lib/purchasing/store.ts') + src('src/lib/purchasing/model.ts') + src('src/app/purchasing/page.tsx') + src('src/app/api/purchasing/inquiries/route.ts');
+  check(!/bond/i.test(purchasingCode.replace(/BondRosinVapes/g, '')), 'no Bond branding, rows or project reference anywhere in Purchasing code');
+  check(!/\b(sku|msrp|wholesale_price|nick|pitch_?script|talk_?track)\b/i.test(purchasingCode), 'no Bond SKUs, prices or Nick sales material in Purchasing code');
+  check(!/gnuk|ziruz|supabase\.co|createClient\(|service_role|SUPABASE_[A-Z_]*KEY/i.test(purchasingCode), 'Purchasing code names no project id, key or direct database client (it uses the shared server client)');
+  check(/\.rpc\('crm_purchasing_(list|get|create|update)'/.test(src('src/lib/purchasing/store.ts')) && !/\.from\(/.test(src('src/lib/purchasing/store.ts')), 'storage goes only through the four 0152 functions, never a table');
+  check(ui.includes('controller.abort()') && ui.includes('Try again') && ui.includes('No inquiries match these filters.') && ui.includes('No supplier inquiries yet.'), 'the screen times out into a message with Try again, and has empty states for no data and no match');
+  check(ui.includes('View only.') && ui.includes('data.canEdit ?'), 'a read-only viewer sees no add or edit controls');
   const all = ui + src('src/lib/purchasing/handlers.ts') + src('src/lib/purchasing/store.ts') + src('src/lib/purchasing/model.ts');
   check(!/canix\.|api\.canix|nabis\.com|metrc\.com|resend|sendEmail|nodemailer|gmail\.googleapis/i.test(all), 'no Canix, Nabis or Metrc calls and nothing sent');
   check(!/contact_email|contact_phone/.test(migration) && !/references public\.crm_supplier_inquiries/.test(migration), 'the purchasing table holds no contact email or phone and does not touch the web supplier form table');
