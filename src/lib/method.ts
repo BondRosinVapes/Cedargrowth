@@ -16,7 +16,7 @@ export const METHOD_STEPS: MethodStep[] = [
   {
     n: '01',
     title: 'Input selection',
-    body: 'Only dried and cured sugar trim, 100 percent, selected by hand. Nothing grown for flower is diverted into the wash.',
+    body: 'Only fresh frozen whole plant, selected by hand.',
     video: {
       src: 'https://gncuknpulgzqnpxtxtry.supabase.co/storage/v1/object/public/Hero%20Images/Sugar%20trim.mp4',
     },
@@ -24,7 +24,7 @@ export const METHOD_STEPS: MethodStep[] = [
   {
     n: '02',
     title: 'Cold water agitation',
-    body: 'The trim is agitated in ice water. Cold keeps the resin heads intact and brittle so they separate cleanly.',
+    body: 'The fresh frozen plant is agitated in ice water. Cold keeps the resin heads intact and brittle so they separate cleanly.',
     video: {
       src: 'https://gncuknpulgzqnpxtxtry.supabase.co/storage/v1/object/public/Hero%20Videos/Cold%20water%20agitation.mp4',
       poster:

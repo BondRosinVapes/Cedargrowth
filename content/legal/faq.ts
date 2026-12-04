@@ -18,7 +18,7 @@ import type { LegalDoc } from './types';
 export const faq: LegalDoc = {
   title: 'Questions, answered plainly.',
   metaDescription:
-    'Straight answers about CedarGrowth, the two-input method, the Cannabis DNA Test, and where to buy.',
+    'Straight answers about CedarGrowth, fresh frozen whole plant, the Cannabis DNA Test, and where to buy.',
   reviewPending: false,
   lastUpdated: '2026-07-28',
   sections: [
@@ -41,23 +41,11 @@ export const faq: LegalDoc = {
       ],
     },
     {
-      heading: 'Why two different inputs?',
+      heading: 'What is the input?',
       blocks: [
         {
           kind: 'p',
-          text: 'Because they produce different resin and we would rather label the difference than blend it away.',
-        },
-        {
-          kind: 'p',
-          text: 'Dried and cured sugar trim has matured on the plant and through the cure. It reads deeper and more resinous, and it is the material behind most of what we make.',
-        },
-        {
-          kind: 'p',
           text: 'Fresh frozen whole plant is taken to freezing within hours of harvest and never dried. The lightest aromatic compounds survive that process and would not survive a dry room, which is why it reads brighter and closer to the living plant. It costs more to produce and is available in a narrower window.',
-        },
-        {
-          kind: 'p',
-          text: 'Both are solventless. Both are full spectrum. Neither is the lesser one.',
         },
       ],
     },

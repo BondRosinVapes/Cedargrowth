@@ -717,11 +717,11 @@ export type Note = {
 
 export const NOTES: Note[] = [
   {
-    slug: 'why-we-press-from-trim',
+    slug: 'why-the-input-is-fresh-frozen',
     date: '2026-08-01',
     category: 'METHOD',
-    title: 'Why we press from trim, and not from flower',
-    abstract: 'Why our inputs are dried and cured sugar trim, and what that choice is for.',
+    title: 'Why the input is fresh frozen whole plant',
+    abstract: 'Why fresh frozen whole plant is the only input.',
     tier: null,
     body: null,
     sources: null,

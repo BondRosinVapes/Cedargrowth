@@ -71,11 +71,6 @@ export const home = {
     cta: 'A closer bond to the plant',
     entries: [
       {
-        heading: 'Dried. Cured. Then washed.',
-        body: 'Resin matured on the plant and in the cure, washed cold and pressed.',
-        specimen: 'Input: dried and cured sugar trim',
-      },
-      {
         heading: 'Frozen at harvest. Never dried.',
         body: 'Whole plant taken to freezing within hours, washed cold, pressed.',
         specimen: 'Input: fresh frozen whole plant',
@@ -122,7 +117,7 @@ export const home = {
   placeholders: {
     hero: {
       family: 'raw material macro',
-      alt: 'Placeholder, raw material macro of cured trim under raking light',
+      alt: 'Placeholder, raw material macro of fresh frozen whole plant under raking light',
     },
     fiveLines: {
       family: 'specimen plate',

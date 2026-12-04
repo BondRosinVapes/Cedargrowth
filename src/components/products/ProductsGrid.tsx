@@ -25,7 +25,7 @@ import {
 // no per-entry action. Entries link to their detail page, which is a real route.
 
 const LINE_FILTERS = ['REST', 'RELIEF', 'FOCUS', 'CALM', 'RESTORE'] as const;
-const INPUT_FILTERS = ['CURED TRIM', 'FRESH FROZEN'] as const;
+const INPUT_FILTERS = ['FRESH FROZEN'] as const;
 
 // P18: the portal filter-chip look (rounded pill, colour change on hover and
 // when pressed). Behaviour is unchanged.

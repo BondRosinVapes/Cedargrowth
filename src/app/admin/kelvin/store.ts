@@ -178,9 +178,9 @@ export const CANON: CanonDoc[] = [
     { v: 'v1.0', note: 'First ratified canon.', content: 'Section 2.3. Temperature.\nThe system runs daylight and paper. No nocturnal register on public surfaces.\nSection 4. Density.\nOperator surfaces may compress spacing. Marketing surfaces may not.' },
     { v: 'v1.1', note: 'Operator density clause added.', content: 'Section 2.3. Temperature.\nThe system runs daylight and paper on public surfaces. Operator consoles may run dark by owner decision.\nSection 4. Density.\nOperator surfaces compress to 12px row padding. Marketing surfaces hold 40px section padding.\nSection 4.2. Figures.\nEvery figure sets in IBM Plex Mono with tabular numerals.' },
   ] },
-  { id: 'dual-input-copy-pack', title: 'Dual Input Copy Pack', versions: [
-    { v: 'v1.0', note: 'Dried and fresh frozen language.', content: 'Two inputs. One method.\nDried and cured trim gives depth.\nFresh frozen keeps the aromatics that drying takes away.\nWe do not blend the distinction away.' },
-    { v: 'v1.1', note: 'Owner override on live rosin term.', content: 'Two inputs. One method.\nDried and cured trim gives depth.\nFresh frozen keeps the aromatics that drying takes away.\nLive rosin term preserved verbatim by owner decision.' },
+  { id: 'dual-input-copy-pack', title: 'Input Copy Pack', versions: [
+    { v: 'v1.0', note: 'Fresh frozen language.', content: 'One input. One method.\nFresh frozen whole plant is the only input.\nFresh frozen keeps the aromatics that drying takes away.' },
+    { v: 'v1.1', note: 'Owner override on live rosin term.', content: 'One input. One method.\nFresh frozen whole plant is the only input.\nFresh frozen keeps the aromatics that drying takes away.\nLive rosin term preserved verbatim by owner decision.' },
   ] },
   { id: 'brand-tokens', title: 'Brand Tokens', versions: [
     { v: 'v1.0', note: 'Light clinical token set.', content: 'surface/clinical #FFFFFF\nsurface/parchment #F3EEE7\nink/primary #1C1B19\nForty one semantic variables total.' },
