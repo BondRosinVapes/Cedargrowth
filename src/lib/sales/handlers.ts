@@ -34,26 +34,26 @@ export const PORTAL_WRITE_HEADER = 'x-cedargrowth-portal';
 const MAX_IMPORT_BYTES = 3_000_000;
 const NOT_FOUND: SalesResult = { status: 404, body: { ok: false, reason: 'Not found' } };
 
-function storeFail(state: StoreResult<unknown>['state']): SalesResult {
+export function storeFail(state: StoreResult<unknown>['state']): SalesResult {
   if (state === 'absent') return { status: 503, body: { ok: false, configured: false, reason: 'Sales data is not set up yet (migration 0150 is not applied).', detail: 'schema_absent' } };
   return { status: 503, body: { ok: false, configured: false, reason: 'Sales data could not be read.', detail: 'read_failed' } };
 }
 
-function salesGate(ctx: SalesCtx): SalesResult | null {
+export function salesGate(ctx: SalesCtx): SalesResult | null {
   if (!ctx.enabled) return NOT_FOUND;
   if (!canOpenPortal(ctx.access, 'sales') && !ctx.access.isAdmin) return NOT_FOUND;
   if (!normalizeEmail(ctx.access.email ?? ctx.identity.email)) return { status: 403, body: { ok: false, reason: 'Your sign-in has no confirmed address.' } };
   return null;
 }
 
-function adminGate(ctx: SalesCtx): SalesResult | null {
+export function adminGate(ctx: SalesCtx): SalesResult | null {
   if (!ctx.enabled) return NOT_FOUND;
   if (!ctx.access.isAdmin) return NOT_FOUND;
   if (!normalizeEmail(ctx.access.email ?? ctx.identity.email)) return { status: 403, body: { ok: false, reason: 'Your sign-in has no confirmed address.' } };
   return null;
 }
 
-function writeCheck(request: Request): SalesResult | null {
+export function writeCheck(request: Request): SalesResult | null {
   if (request.headers.get(PORTAL_WRITE_HEADER) !== '1') return { status: 403, body: { ok: false, reason: 'Request was rejected.' } };
   const url = new URL(request.url);
   const origin = request.headers.get('origin');
@@ -63,7 +63,7 @@ function writeCheck(request: Request): SalesResult | null {
   return null;
 }
 
-async function readJson(request: Request, limit = 20_000): Promise<Record<string, unknown> | SalesResult> {
+export async function readJson(request: Request, limit = 20_000): Promise<Record<string, unknown> | SalesResult> {
   const len = Number(request.headers.get('content-length') || 0);
   if (len > limit) return { status: 413, body: { ok: false, reason: 'Request was too large.' } };
   let text: string;
@@ -81,22 +81,22 @@ async function readJson(request: Request, limit = 20_000): Promise<Record<string
   }
 }
 
-function isResult(value: unknown): value is SalesResult {
+export function isResult(value: unknown): value is SalesResult {
   return !!value && typeof value === 'object' && 'status' in value && 'body' in value;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function me(ctx: SalesCtx): string {
+export function me(ctx: SalesCtx): string {
   return normalizeEmail(ctx.access.email ?? ctx.identity.email) as string;
 }
 
-function visibleAccounts(ctx: SalesCtx, accounts: readonly PortalAccount[]): PortalAccount[] {
+export function visibleAccounts(ctx: SalesCtx, accounts: readonly PortalAccount[]): PortalAccount[] {
   const rows = accounts.map((row) => ({ ...row, brand: 'cedargrowth' as const }));
   return filterAccountsForViewer(ctx.access, ctx.identity, rows);
 }
 
-function metricsByLicense(metrics: readonly StoreMetrics[]): Map<string, StoreMetrics> {
+export function metricsByLicense(metrics: readonly StoreMetrics[]): Map<string, StoreMetrics> {
   const map = new Map<string, StoreMetrics>();
   for (const m of metrics) {
     const key = normalizeLicense(m.license);
@@ -225,6 +225,16 @@ export async function handleContactCheck(ctx: SalesCtx): Promise<SalesResult> {
   return { status: 200, body: { ok: true, status: 'other_rep', otherRep: other, recorded: false } };
 }
 
+// A store counts as worked once someone has touched it or moved it past target.
+export function workedLicenses(accounts: readonly PortalAccount[]): Set<string> {
+  const worked = new Set<string>();
+  for (const row of accounts) {
+    const key = normalizeLicense(row.licenseRef);
+    if (key && (row.lastTouchAt || (row.accountStage && row.accountStage !== 'target'))) worked.add(key);
+  }
+  return worked;
+}
+
 export async function handleMarket(ctx: SalesCtx): Promise<SalesResult> {
   const gate = salesGate(ctx);
   if (gate) return gate;
@@ -250,8 +260,7 @@ export async function handleMarket(ctx: SalesCtx): Promise<SalesResult> {
     const key = normalizeLicense(row.licenseRef);
     if (key) accountByLicense.set(key, row);
   }
-  const worked = new Set<string>();
-  for (const [key, row] of accountByLicense) if (row.lastTouchAt || (row.accountStage && row.accountStage !== 'target')) worked.add(key);
+  const worked = workedLicenses(accounts);
   const ranked = rankStores(metrics).slice(0, 300).map((r) => {
     const m = byLicense.get(normalizeLicense(r.license) ?? '');
     const account = accountByLicense.get(normalizeLicense(r.license) ?? '') ?? null;

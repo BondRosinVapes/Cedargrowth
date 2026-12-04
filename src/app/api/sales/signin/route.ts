@@ -4,21 +4,20 @@ import { getSupabaseServerClient } from '@/lib/supabase';
 import {
   activeSalesBrands,
   isMissingSchema,
-  pruneSigninAttempts,
   SALES_AT_COOKIE,
   SALES_RT_COOKIE,
   safeSalesReturnPath,
-  signinRateAllowed,
 } from '@/lib/crm/engine';
 import { isPortalsEnabled } from '@/lib/flags';
 import { builtPortals, postSignInPath, resolvePortalAccess, type PortalAccess } from '@/lib/portals/access';
+import { SigninLimiter, supabaseRateHit } from '@/lib/portals/signinRate';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const WINDOW_MS = 10 * 60 * 1000;
-const LIMIT = 8;
-const attempts = new Map<string, number[]>();
+// Shared across server instances through crm_signin_rate_hit (0153); falls
+// back to this instance's own count when the database cannot be used.
+const limiter = new SigninLimiter(supabaseRateHit(getSupabaseServerClient));
 
 function sameOrigin(request: Request): boolean {
   const marker = request.headers.get('x-cedargrowth-sales');
@@ -44,15 +43,10 @@ export async function POST(request: Request) {
   if (!sameOrigin(request)) {
     return NextResponse.json({ error: 'Request was rejected.' }, { status: 403, headers: { 'cache-control': 'private, no-store' } });
   }
-  const key = clientKey(request);
-  const now = Date.now();
-  const recent = pruneSigninAttempts(attempts.get(key) ?? [], now, WINDOW_MS);
-  if (!signinRateAllowed(recent, LIMIT)) {
-    attempts.set(key, recent);
+  const rate = await limiter.hit(clientKey(request));
+  if (!rate.allowed) {
     return NextResponse.json({ error: 'Sales sign-in is temporarily unavailable.' }, { status: 429, headers: { 'cache-control': 'private, no-store' } });
   }
-  recent.push(now);
-  attempts.set(key, recent);
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishable = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

@@ -2,7 +2,7 @@
 // and the Sales portal shell. Synthetic fixtures only: no database, no network,
 // no secrets, no real sign-in. Run: npm run test:portals
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { isPortalsEnabled } from '../src/lib/flags.ts';
@@ -30,8 +30,6 @@ import {
 } from '../src/lib/portals/access.ts';
 import { canOpenAccount, filterAccountsForViewer, filterTasksForViewer, ownsAccount, ownsTask } from '../src/lib/portals/ownership.ts';
 import { TARGET_METRICS, attainment, pacedTarget, periodEnd, periodStartIsValid, validateTarget } from '../src/lib/portals/targets.ts';
-import { SALES_SECTIONS } from '../src/lib/portals/sections.ts';
-import { PortalHome } from '../src/components/portals/PortalHome.tsx';
 import { PortalFrame } from '../src/components/portals/PortalFrame.tsx';
 
 let failed = 0;
@@ -209,14 +207,12 @@ check(att.state === 'ok' && att.percent === 50 && attainment(0, 5).state === 'ok
 check(pacedTarget('month', '2026-12-01', 31, '2026-12-10') === 10 && pacedTarget('month', '2026-12-01', 31, '2027-01-01') === null && pacedTarget('month', '2026-12-02', 31, '2026-12-10') === null, 'pacing is even across the period and null outside it');
 
 // ---- Sales portal shell renders honestly
-const home = renderToStaticMarkup(createElement(PortalHome, { intro: 'Intro text', sections: SALES_SECTIONS }));
-check(SALES_SECTIONS.every((s) => home.includes(s.title)) && (home.match(/Not built yet/g) || []).length === SALES_SECTIONS.length, 'every Sales section shows Not built yet (no fake data)');
-check(!/\d/.test(home.replace(/Intro text/g, '').replace(/<[^>]*>/g, '')), 'the Sales shell shows no numbers');
+check(!existsSync(new URL('../src/lib/portals/sections.ts', import.meta.url)) && !existsSync(new URL('../src/components/portals/PortalHome.tsx', import.meta.url)), 'the unused SALES_SECTIONS placeholder list and PortalHome are removed (the Sales portal is the live workspace)');
 const frame = renderToStaticMarkup(createElement(PortalFrame, { portal: 'sales', access: merged, title: 'Sales' }, createElement('p', null, 'body')));
 check(frame.includes('CedarGrowth Sales') && frame.includes('href="/sales"') && frame.includes('href="/admin"'), 'the frame links to the built portals the person holds');
 const repFrame = renderToStaticMarkup(createElement(PortalFrame, { portal: 'sales', access: rep, title: 'Sales' }, createElement('p', null, 'body')));
 check(repFrame.includes('href="/sales"') && !repFrame.includes('href="/purchasing"') && !repFrame.includes('href="/admin"'), 'a rep sees only the Sales link, never Purchasing or Admin');
-check(!/bond/i.test(home + frame), 'no Bond branding or text in the Sales shell');
+check(!/bond/i.test(frame), 'no Bond branding or text in the portal frame');
 
 // ---- source guards (cheap structural checks that the gates cannot be dropped)
 const page = src('src/app/sales/page.tsx');
@@ -228,7 +224,7 @@ check(/isPortalsEnabled\(\)\s*\?/.test(signin) && signin.includes('builtPortals(
 const mw = src('src/middleware.ts');
 check(mw.includes("matcher: ['/sales', '/admin', '/purchasing', '/admin/kelvin'") && mw.includes("pathname === '/admin/crm'") && !mw.includes("'/purchasing/:path*'") && !mw.includes("'/admin/:path*'"), 'middleware matcher adds /sales, /admin and /purchasing exactly and keeps the CRM and KELVIN gates');
 check(!/supabase|createClient|\.from\('|\.insert\(|\.upsert\(|\.rpc\(/i.test(['access', 'ownership', 'targets', 'model'].map((f) => code(`src/lib/portals/${f}.ts`)).join('\n')), 'pure portal modules contain no database calls');
-check(!/fetch\(|gmail|calendar|googleapis|resend/i.test(['access', 'ownership', 'targets', 'model', 'session', 'gate', 'sections'].map((f) => code(`src/lib/portals/${f}.ts`)).join('\n')), 'no Gmail, Calendar, email or network code in the portal modules');
+check(!/fetch\(|gmail|calendar|googleapis|resend/i.test(['access', 'ownership', 'targets', 'model', 'session', 'gate', 'signinRate'].map((f) => code(`src/lib/portals/${f}.ts`)).join('\n')), 'no Gmail, Calendar, email or network code in the portal modules');
 
 if (failed > 0) {
   console.error(`${failed} portal self-test(s) failed.`);
