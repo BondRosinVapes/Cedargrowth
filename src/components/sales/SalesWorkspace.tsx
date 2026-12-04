@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { DeskTab, type DeskTabName } from './DeskTab';
+import { TargetsPanel } from './TargetsPanel';
 import { NotificationsPanel, ThresholdSignoff, alertTabLabel, useAlertCount } from './ManagerTools';
 import { ACCOUNT_STAGES, ACCOUNT_STAGE_LABEL, UPDATE_CHANNELS, CHANNEL_LABEL, UPDATE_OUTCOMES } from '@/lib/sales/stages';
 
@@ -15,10 +16,10 @@ type InContact = { accountId: string; accountLabel: string; otherRep: string; wo
 type TodayBody = { ok: boolean; reason?: string; detail?: string; scope?: string; today?: TodayItem[]; accounts?: AccountRow[]; inContact?: InContact[]; marketReviewed?: boolean };
 type MarketRow = { accountId: string; displayName: string; city: string | null; priority: string | null; tier: number; why: string; trend: string };
 
-const TABS = ['today', 'accounts', 'pipeline', 'tasks', 'contacts', 'notes', 'batches', 'prospects', 'in-contact', 'market', 'alerts', 'thresholds'] as const;
+const TABS = ['today', 'accounts', 'pipeline', 'tasks', 'contacts', 'notes', 'batches', 'prospects', 'in-contact', 'market', 'targets', 'alerts', 'thresholds'] as const;
 type Tab = (typeof TABS)[number];
 const TAB_LABEL: Record<Tab, string> = {
-  today: 'Today', accounts: 'My accounts', pipeline: 'Pipeline', tasks: 'Tasks', contacts: 'Contacts', notes: 'Notes', batches: 'Batches', prospects: 'Prospects', 'in-contact': 'Already in contact', market: 'Market ranking', alerts: 'Alerts', thresholds: 'Threshold sign-off',
+  today: 'Today', accounts: 'My accounts', pipeline: 'Pipeline', tasks: 'Tasks', contacts: 'Contacts', notes: 'Notes', batches: 'Batches', prospects: 'Prospects', 'in-contact': 'Already in contact', market: 'Market ranking', targets: 'Targets', alerts: 'Alerts', thresholds: 'Threshold sign-off',
 };
 // Manager-only tabs: the sales manager and admins (scope 'all').
 const MANAGER_TABS: readonly Tab[] = ['alerts', 'thresholds'];
@@ -54,7 +55,7 @@ export function SalesWorkspace({ scope }: { scope: 'all' | 'own' }) {
   }, [tab, market, scope]);
 
   if (!data) return <p className="text-body-m text-secondary">Loading your accounts.</p>;
-  const salesError = !data.ok && !DESK_TABS.includes(tab) && !MANAGER_TABS.includes(tab) ? (
+  const salesError = !data.ok && !DESK_TABS.includes(tab) && !MANAGER_TABS.includes(tab) && tab !== 'targets' ? (
     <section className="border border-hairline bg-clinical p-4">
       <p className="text-body-m text-primary">{data.reason ?? 'Sales data could not be read.'}</p>
       {data.detail === 'schema_absent' ? <p className="text-caption text-secondary">The Sales tables arrive with migration 0150. Nothing is missing from your accounts.</p> : null}
@@ -68,7 +69,7 @@ export function SalesWorkspace({ scope }: { scope: 'all' | 'own' }) {
       <nav aria-label="Sales views" className="flex flex-wrap gap-2">
         {TABS.filter((item) => manager || !MANAGER_TABS.includes(item)).map((item) => (
           <button key={item} type="button" onClick={() => setTab(item)} aria-pressed={tab === item} className={`${btn} ${tab === item ? 'border-ink bg-ink text-inverse' : 'border-hairline text-primary'}`}>
-            {item === 'alerts' ? alertTabLabel(alertCount) : TAB_LABEL[item]}{item === 'in-contact' && (data.inContact?.length ?? 0) > 0 ? ` (${data.inContact?.length})` : ''}
+            {item === 'alerts' ? alertTabLabel(alertCount) : item === 'targets' && !manager ? 'My target' : TAB_LABEL[item]}{item === 'in-contact' && (data.inContact?.length ?? 0) > 0 ? ` (${data.inContact?.length})` : ''}
           </button>
         ))}
         <Link href="/sales/field" className={`${btn} border-hairline text-primary`}>Field app and Maps stops</Link>
@@ -76,6 +77,7 @@ export function SalesWorkspace({ scope }: { scope: 'all' | 'own' }) {
       {message ? <p role="status" className="border border-hairline bg-clinical p-3 text-body-s text-primary">{message}</p> : null}
       {salesError}
       {DESK_TABS.includes(tab) ? <DeskTab tab={tab as DeskTabName} scope={scope} /> : null}
+      {tab === 'targets' ? <TargetsPanel /> : null}
       {manager && tab === 'alerts' ? <NotificationsPanel onChange={reloadCount} /> : null}
       {manager && tab === 'thresholds' ? <ThresholdSignoff /> : null}
       {current ? (

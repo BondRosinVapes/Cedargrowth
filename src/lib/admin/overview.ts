@@ -139,7 +139,7 @@ export function buildOverview(input: OverviewInput): Overview {
     }
     targets = have({
       metric: null,
-      note: 'The target metric is not decided yet. Targets stay empty until Gary and Nick choose it; Nick sets them.',
+      note: 'Per-rep workload. Targets and attainment are on the Targets tab: an admin picks the metric, Nick or an admin sets each rep\'s target.',
       reps: [...byRep.values()].sort((a, b) => (a.rep === 'Unassigned' ? 1 : b.rep === 'Unassigned' ? -1 : a.rep.localeCompare(b.rep))),
     });
   }

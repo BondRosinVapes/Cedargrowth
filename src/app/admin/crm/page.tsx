@@ -40,6 +40,7 @@ export default async function CrmPage() {
       brands={access.grants.map((grant) => grant.brand)}
       sessionLabel={access.label}
       roleLabel={roleLabel}
+      kelvinOwner={access.source === 'kelvin_owner'}
     />
   );
 }

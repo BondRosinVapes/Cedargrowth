@@ -103,13 +103,26 @@ function FieldMedia({ brand, id, kind }: { brand: CrmBrand; id: string; kind: st
   );
 }
 
+// Every desk read settles: a hung or failed request becomes an explicit
+// "could not be read" reply after CRM_FETCH_TIMEOUT_MS instead of leaving a
+// wing on "Loading." forever.
+const CRM_FETCH_TIMEOUT_MS = 20000;
 async function crmFetch(path: string, init?: RequestInit): Promise<{ status: number; body: Record<string, unknown> }> {
   const headers = new Headers(init?.headers);
   headers.set('x-cedargrowth-crm', '1');
   if (init?.body) headers.set('content-type', 'application/json');
-  const res = await fetch(path, { ...init, headers, credentials: 'same-origin' });
-  const body = await res.json().catch(() => ({}));
-  return { status: res.status, body: body as Record<string, unknown> };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CRM_FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(path, { ...init, headers, credentials: 'same-origin', signal: init?.signal ?? controller.signal });
+    const body = await res.json().catch(() => ({ ok: false, reason: `The desk reply could not be read (HTTP ${res.status}).` }));
+    return { status: res.status, body: body as Record<string, unknown> };
+  } catch (error) {
+    const timedOut = error instanceof Error && error.name === 'AbortError';
+    return { status: 0, body: { ok: false, reason: timedOut ? 'The desk did not answer in time. Try again.' : 'The desk could not be reached.' } };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function WonMergeLine({ accountId, canUndo, onChanged }: { accountId: string; canUndo: boolean; onChanged: (refused: number) => void }) {
@@ -214,10 +227,12 @@ export function CrmConsole({
   brands,
   sessionLabel,
   roleLabel,
+  kelvinOwner = false,
 }: {
   brands: CrmBrand[];
   sessionLabel: string;
   roleLabel: string;
+  kelvinOwner?: boolean;
 }) {
   const [brand, setBrand] = useState<CrmBrand>(brands[0] ?? 'cedargrowth');
   const brandKey = brands.join(',');
@@ -243,8 +258,11 @@ export function CrmConsole({
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
-    const requested = parseBrand(new URLSearchParams(window.location.search).get('brand'));
+    const params = new URLSearchParams(window.location.search);
+    const requested = parseBrand(params.get('brand'));
     if (requested && brands.includes(requested)) setBrand(requested);
+    const requestedWing = WINGS.find((item) => item.id === params.get('wing'));
+    if (requestedWing) setWing(requestedWing.id);
   }, [brandKey, brands]);
 
   useEffect(() => {
@@ -284,6 +302,18 @@ export function CrmConsole({
         });
       } else setDesk(null);
       setCanixLabel(String(canixRes.body.label || 'Canix not connected'));
+    }
+    load().catch(() => { if (!cancel) setNotice('The desk could not be read.'); });
+    return () => { cancel = true; };
+  }, [brand, refresh]);
+
+  // Wing reads run on their own, not behind the four base reads above, so a
+  // slow intelligence or Canix read can no longer hold Health on "Loading.".
+  useEffect(() => {
+    let cancel = false;
+    if (wing === 'health') setHealth(null);
+    if (wing === 'reports') setReport(null);
+    async function loadWing() {
       if (wing === 'pipeline' || wing === 'accounts') {
         const [oppRes, orderRes] = await Promise.all([
           wing === 'pipeline' ? crmFetch(`/api/admin/crm/opportunities?brand=${brand}`) : Promise.resolve(null),
@@ -325,7 +355,11 @@ export function CrmConsole({
         });
       }
     }
-    load().catch(() => { if (!cancel) setNotice('The desk could not be read.'); });
+    loadWing().catch(() => {
+      if (cancel) return;
+      if (wing === 'health') setHealth({ ok: false, reason: 'Source health could not be read.' });
+      if (wing === 'reports') setReport({ ok: false, reason: 'Reports could not be read.' });
+    });
     return () => { cancel = true; };
   }, [brand, wing, refresh]);
 
@@ -474,7 +508,9 @@ export function CrmConsole({
         </div>
         <p className="max-w-editorial text-caption text-tertiary">
           {label} records stay in {label}. Brands are never merged.{' '}
-          <Link href="/admin/kelvin" className="cedar-underline font-mono text-specimen uppercase tracking-specimen">KELVIN</Link>
+          {/* KELVIN answers 404 without a KELVIN session, so only that session
+              sees the link, and it is never prefetched in the background. */}
+          {kelvinOwner ? <Link href="/admin/kelvin" prefetch={false} className="cedar-underline font-mono text-specimen uppercase tracking-specimen">KELVIN</Link> : null}
         </p>
       </header>
 
@@ -758,6 +794,8 @@ export function CrmConsole({
       {wing === 'reports' ? (
         <section className="flex max-w-editorial flex-col gap-4">
           <p className="text-body-m text-secondary">Counts below are CRM records for {label}. Invoiced and paid amounts are not connected, so they are not shown as zero.</p>
+          {!report ? <p className="text-body-m text-secondary">Loading.</p> : null}
+          {report && report.configured !== true && report.configured !== false ? <p className="text-body-m">{String(report.reason || 'Reports could not be read.')}</p> : null}
           {report?.configured === false ? <p className="text-body-m">{String(report.reason || 'CRM storage is not configured.')}</p> : null}
           {report?.configured === true ? (
             <ul className="flex flex-col gap-2 font-mono text-specimen">
