@@ -190,3 +190,66 @@ export function formatPrice(cents: number | null, basis: PriceBasis | null): str
   const dollars = (cents / 100).toLocaleString('en-US', { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 });
   return `$${dollars} ${PRICE_BASIS_LABEL[basis]}`;
 }
+
+// ---------------------------------------------------------------- list views
+// Pure helpers for the inquiry list. Everything here is derived from rows
+// already stored; nothing is invented and nothing is sent anywhere.
+
+// Statuses that still need work. Accepted, declined and closed are finished.
+export const OPEN_STATUSES: readonly InquiryStatus[] = ['new', 'contacted', 'quoted', 'sampling'];
+
+export type InquirySort = 'updated' | 'supplier' | 'status';
+export type InquiryFilter = { category: PurchasingCategory | 'all'; status: InquiryStatus | 'open' | 'all'; query: string };
+
+export function filterInquiries(rows: readonly Inquiry[], filter: InquiryFilter): Inquiry[] {
+  const needle = filter.query.trim().toLowerCase();
+  return rows.filter((r) => {
+    if (filter.category !== 'all' && r.category !== filter.category) return false;
+    if (filter.status === 'open' ? !OPEN_STATUSES.includes(r.status) : filter.status !== 'all' && r.status !== filter.status) return false;
+    if (needle && !`${r.supplierName} ${categoryLabel(r)} ${r.notes}`.toLowerCase().includes(needle)) return false;
+    return true;
+  });
+}
+
+export function sortInquiries(rows: readonly Inquiry[], sort: InquirySort): Inquiry[] {
+  const out = [...rows];
+  if (sort === 'supplier') out.sort((a, b) => a.supplierName.localeCompare(b.supplierName) || b.updatedAt.localeCompare(a.updatedAt));
+  else if (sort === 'status') out.sort((a, b) => INQUIRY_STATUSES.indexOf(a.status) - INQUIRY_STATUSES.indexOf(b.status) || b.updatedAt.localeCompare(a.updatedAt));
+  else out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return out;
+}
+
+export function countByStatus(rows: readonly Inquiry[]): Record<InquiryStatus, number> {
+  const out = Object.fromEntries(INQUIRY_STATUSES.map((s) => [s, 0])) as Record<InquiryStatus, number>;
+  for (const r of rows) out[r.status] += 1;
+  return out;
+}
+
+export function countByCategory(rows: readonly Inquiry[]): Record<PurchasingCategory, number> {
+  const out = Object.fromEntries(PURCHASING_CATEGORIES.map((c) => [c, 0])) as Record<PurchasingCategory, number>;
+  for (const r of rows) out[r.category] += 1;
+  return out;
+}
+
+export type QuoteRange = { basis: PriceBasis; lowCents: number; highCents: number; quotes: number };
+
+// Quoted prices for one category, compared only within the same price basis
+// (a per-lb price and a per-kg price are never mixed). Declined inquiries are
+// left out: they are not live offers.
+export function quoteRanges(rows: readonly Inquiry[], category: PurchasingCategory): QuoteRange[] {
+  const byBasis = new Map<PriceBasis, number[]>();
+  for (const r of rows) {
+    if (r.category !== category || r.status === 'declined' || r.quotedPriceCents === null || r.priceBasis === null) continue;
+    byBasis.set(r.priceBasis, [...(byBasis.get(r.priceBasis) ?? []), r.quotedPriceCents]);
+  }
+  return PRICE_BASES.filter((b) => byBasis.has(b)).map((basis) => {
+    const list = byBasis.get(basis) ?? [];
+    return { basis, lowCents: Math.min(...list), highCents: Math.max(...list), quotes: list.length };
+  });
+}
+
+export function formatRange(range: QuoteRange): string {
+  const fmt = (cents: number) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+  const price = range.lowCents === range.highCents ? fmt(range.lowCents) : `${fmt(range.lowCents)} to ${fmt(range.highCents)}`;
+  return `${price} ${PRICE_BASIS_LABEL[range.basis]} (${range.quotes} ${range.quotes === 1 ? 'quote' : 'quotes'})`;
+}
