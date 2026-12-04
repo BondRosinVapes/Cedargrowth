@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { requirePortal } from '@/lib/portals/gate';
 import { PortalFrame } from '@/components/portals/PortalFrame';
 import { PurchasingWorkspace } from '@/components/purchasing/PurchasingWorkspace';
+import { TYPE } from '@/components/sales/look';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -20,7 +21,7 @@ export default async function PurchasingPortalPage() {
   const { access } = await requirePortal('purchasing');
   return (
     <PortalFrame portal="purchasing" access={access} title="Purchasing">
-      <p className="max-w-prose text-body-m text-secondary">
+      <p className={`max-w-prose ${TYPE.intro}`}>
         Supplier inquiries by category. Orders and collections stay in Nabis; Canix is not connected.
       </p>
       <PurchasingWorkspace />

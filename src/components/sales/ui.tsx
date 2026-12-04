@@ -244,3 +244,50 @@ export const NOTICE = 'rounded-tile border border-hairline bg-clinical p-4 text-
 export function Spinner() {
   return <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />;
 }
+
+// ---- Added for the Admin pass (KCCC-11). Sales does not use these.
+
+// Tab button classes, same look as the Sales tab bar.
+export const TAB_BAR = 'flex flex-wrap items-center gap-1.5 rounded-card border border-hairline/60 bg-bone/50 p-1.5';
+export function tabClass(active: boolean): string {
+  return `inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-tile px-3.5 py-2 text-body-s font-medium leading-none active:translate-y-px motion-safe:transition motion-safe:duration-hover ${active ? 'bg-clinical text-primary shadow-card ring-1 ring-hairline/70 hover:bg-clinical hover:text-cedar' : 'text-secondary hover:bg-cedar/10 hover:text-cedar active:bg-cedar/20'}`;
+}
+
+// Card-framed table: rounded frame, calm header, roomy rows, row hover.
+export const TABLE_FRAME = 'overflow-x-auto rounded-card border border-hairline/60 bg-clinical';
+export const TABLE = 'w-full min-w-[640px] border-collapse text-left';
+export const TH = 'bg-parchment/70 px-4 py-3 text-caption font-medium text-tertiary';
+export const TR = 'border-t border-hairline/50 align-top hover:bg-cedar/5 motion-safe:transition motion-safe:duration-hover';
+export const TD = 'px-4 py-3 text-body-s leading-relaxed text-secondary';
+export const TD_STRONG = 'px-4 py-3 text-body-s font-medium leading-relaxed text-primary';
+
+// Sortable column header. The caller sorts rows it already holds.
+export function SortHead({ label, active, dir, onSort }: { label: string; active: boolean; dir: 'asc' | 'desc'; onSort: () => void }) {
+  return (
+    <th scope="col" aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`${TH} p-0`}>
+      <button type="button" onClick={onSort} className={`flex min-h-[44px] w-full cursor-pointer items-center gap-1.5 px-4 py-3 text-left text-caption font-medium hover:bg-cedar/10 hover:text-cedar active:bg-cedar/20 motion-safe:transition motion-safe:duration-hover ${active ? 'text-primary' : 'text-tertiary'}`}>
+        {label}
+        <ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 motion-safe:transition motion-safe:duration-hover ${active ? 'opacity-100' : 'opacity-30'} ${active && dir === 'asc' ? 'rotate-180' : ''}`} />
+      </button>
+    </th>
+  );
+}
+
+// A label and a value on one line, with an optional share bar underneath.
+export function StatRow({ label, value, share }: { label: ReactNode; value: ReactNode; share?: number }) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-tile px-3 py-2 hover:bg-cedar/5 motion-safe:transition motion-safe:duration-hover">
+      <p className="flex items-baseline justify-between gap-3">
+        <span className={TYPE.body}>{label}</span>
+        <span className={`${TYPE.bodyStrong} text-right tabular-nums`}>{value}</span>
+      </p>
+      {share !== undefined ? <ProgressBar value={share} label={typeof label === 'string' ? `${label} share` : 'Share'} /> : null}
+    </div>
+  );
+}
+
+// Initials in a soft circle, for people tiles.
+export function Avatar({ name }: { name: string }) {
+  const letters = name.replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?';
+  return <span aria-hidden="true" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-pill bg-cedar/10 text-cedar ${TYPE.figureS}`}>{letters}</span>;
+}
