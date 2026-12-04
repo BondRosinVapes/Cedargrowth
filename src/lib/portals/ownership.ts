@@ -1,9 +1,9 @@
 // Own-accounts filter helpers. Pure and tested. A salesperson sees only the
 // accounts assigned to them. Matching is exact after trim and lowercase:
 // never a prefix, never a substring, never a first-name guess, because a wrong
-// match shows one rep another rep's account. The crossover monitor (alert a
-// rep when another rep is working the same account) is design only and is not
-// implemented here.
+// match shows one rep another rep's account. Crossover alerts (two reps on one
+// account) live in src/lib/sales/crossover.ts and migration 0150; this file
+// only decides what a viewer may see.
 
 import { PORTAL_BRAND, normalizeEmail } from './model';
 import { accountScopeFor, type PortalAccess } from './access';

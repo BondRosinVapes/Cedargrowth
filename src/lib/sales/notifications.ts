@@ -9,6 +9,7 @@ import type { CrossoverAlert } from './crossover';
 import { findOpportunities, type Opportunity, type StoreMetrics } from './market';
 import { isResult, me, readJson, salesGate, storeFail, visibleAccounts, workedLicenses, writeCheck, type SalesResult } from './handlers';
 import { normalizeLicense } from './seedParsers';
+import { activeCuts } from './cuts';
 import type { OpportunityAck } from './signoffStore';
 import type { SignoffCtx } from './signoff';
 
@@ -46,6 +47,14 @@ export function isNotificationKey(key: unknown): key is string {
   return typeof key === 'string' && (KEY_RE.test(key) || CROSS_RE.test(key));
 }
 
+// working_rep is the rep doing the touching or trying to contact; other_rep is
+// the account's owner or the earlier toucher (see crm_sales_update and
+// crm_record_contact_attempt in 0150). The wording must follow that order.
+export function crossoverDetail(a: CrossoverAlert): string {
+  if (a.reason === 'contact_attempt_on_other_rep_account') return `${a.accountLabel}: ${a.workingRep} tried to contact an account worked by ${a.otherRep}`;
+  return `${a.accountLabel}: ${a.workingRep} updated an account ${a.otherRep} touched in the last 30 days`;
+}
+
 export function buildNotifications(
   opportunities: readonly Opportunity[],
   period: string | null,
@@ -66,7 +75,7 @@ export function buildNotifications(
       key: `crossover:${a.id}`,
       source: 'crossover',
       title: 'Two reps on one account',
-      detail: `${a.accountLabel}: ${a.otherRep} ${a.reason === 'contact_attempt_on_other_rep_account' ? 'tried to contact' : 'touched'} an account worked by ${a.workingRep}`,
+      detail: crossoverDetail(a),
       since: a.detectedOn,
       acknowledged: acked,
       ackedBy: null,
@@ -92,7 +101,8 @@ export async function handleNotifications(ctx: SignoffCtx, method: 'GET' | 'POST
     const metrics: StoreMetrics[] = metricsRes.state === 'ok' ? metricsRes.value : [];
     const period = metrics[0]?.periodEndMonth ?? null;
     const worked = workedLicenses(visibleAccounts(ctx, accountsRes.value));
-    const opportunities = findOpportunities(metrics, worked);
+    const active = await activeCuts(ctx.signoff);
+    const opportunities = findOpportunities(metrics, worked, 25, active.market);
     const keys = opportunities.map((o) => opportunityKey(o, period)).filter((k): k is string => !!k);
     const acksRes = await ctx.signoff.opportunityAcks(keys);
     const acks = acksRes.state === 'ok' ? acksRes.value : [];
