@@ -4,7 +4,10 @@
 // Prospects). Reads /api/sales/desk; the server applies the own-accounts rule.
 
 import { useCallback, useEffect, useState } from 'react';
+import { Briefcase, CheckSquare, Contact, FlaskConical, NotebookPen, UserPlus, type LucideIcon } from 'lucide-react';
 import { showingLabel, type Shown } from '@/lib/crm/limits';
+import { MODERN_LOOK, TYPE, BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, ITEM_CARD, ITEM_GRID } from './look';
+import { Chip, CopyButton, EmptyState, NOTICE, SkeletonBlock, Spinner, bentoSpan, stageTone } from './ui';
 
 export type DeskTabName = 'pipeline' | 'tasks' | 'contacts' | 'notes' | 'batches' | 'prospects';
 
@@ -12,8 +15,9 @@ type AccountOpt = { id: string; displayName: string };
 type Row = Record<string, string | number | null | undefined>;
 type DeskBody = { ok: boolean; reason?: string; detail?: string; rows?: Row[]; accounts?: AccountOpt[]; stages?: string[]; forecastNote?: string; limits?: Record<string, Shown> };
 
-const btn = 'min-h-[44px] border px-3 py-2 font-mono text-specimen uppercase';
-const input = 'min-h-[44px] border border-hairline bg-clinical px-3 py-2 text-body-s text-primary';
+const btn = MODERN_LOOK.btn;
+const input = MODERN_LOOK.input;
+const EMPTY_ICON: Record<DeskTabName, LucideIcon> = { pipeline: Briefcase, tasks: CheckSquare, contacts: Contact, notes: NotebookPen, batches: FlaskConical, prospects: UserPlus };
 const STAGE_LABEL: Record<string, string> = { lead: 'Lead', qualification: 'Qualification', licensed_buyer_review: 'Licensed buyer review', proposal: 'Proposal', won: 'Won', lost: 'Lost' };
 
 async function post(body: Record<string, unknown>) {
@@ -38,13 +42,15 @@ export function DeskTab({ tab, scope }: { tab: DeskTabName; scope: 'all' | 'own'
   const [data, setData] = useState<DeskBody | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // View-only: filters the rows already loaded for this tab. Nothing is requested.
+  const [query, setQuery] = useState('');
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/sales/desk?tab=${tab}`, { cache: 'no-store' });
     setData((await res.json().catch(() => ({ ok: false, reason: 'This tab could not be read.' }))) as DeskBody);
   }, [tab]);
 
-  useEffect(() => { setData(null); setMessage(null); void load(); }, [load]);
+  useEffect(() => { setData(null); setMessage(null); setQuery(''); void load(); }, [load]);
 
   async function act(body: Record<string, unknown>, done: string) {
     setBusy(true);
@@ -55,31 +61,39 @@ export function DeskTab({ tab, scope }: { tab: DeskTabName; scope: 'all' | 'own'
     return result.ok;
   }
 
-  if (!data) return <p className="text-body-m text-secondary">Loading.</p>;
-  if (!data.ok) return <p className="border border-hairline bg-clinical p-4 text-body-m text-primary">{data.reason ?? 'This tab could not be read.'}</p>;
-  const rows = data.rows ?? [];
+  if (!data) return <SkeletonBlock label="Loading." />;
+  if (!data.ok) return <p className={NOTICE}>{data.reason ?? 'This tab could not be read.'}</p>;
+  const allRows = data.rows ?? [];
+  const needle = query.trim().toLowerCase();
+  const rows = needle ? allRows.filter((row) => Object.values(row).some((v) => String(v ?? '').toLowerCase().includes(needle))) : allRows;
   const accounts = data.accounts ?? [];
   const rowsCut = showingLabel(data.limits?.rows);
   const accountsCut = showingLabel(data.limits?.accounts);
   const cutNotes = [rowsCut ? `${rowsCut} rows` : null, accountsCut ? `${accountsCut} accounts` : null].filter((v): v is string => !!v);
 
   return (
-    <section className="flex flex-col gap-3">
-      {message ? <p role="status" className="border border-hairline bg-clinical p-3 text-body-s text-primary">{message}</p> : null}
-      {tab === 'pipeline' && data.forecastNote ? <p className="text-caption text-secondary">{data.forecastNote}</p> : null}
-      {cutNotes.length > 0 ? <p role="status" className="text-caption text-secondary">{cutNotes.join('. ')}.</p> : null}
-      {tab === 'batches' ? <p className="text-caption text-secondary">Released batches you can offer. Lab files stay in the CRM desk.</p> : null}
+    <section className="flex flex-col gap-4">
+      {message ? <p role="status" className={NOTICE}>{message}</p> : null}
+      {tab === 'pipeline' && data.forecastNote ? <p className={TYPE.body}>{data.forecastNote}</p> : null}
+      {cutNotes.length > 0 ? <p role="status" className={TYPE.body}>{cutNotes.join('. ')}.</p> : null}
+      {tab === 'batches' ? <p className={TYPE.body}>Released batches you can offer. Lab files stay in the CRM desk.</p> : null}
       <AddForm tab={tab} accounts={accounts} scope={scope} busy={busy} onSubmit={act} />
-      {rows.length === 0 ? <p className="text-body-m text-secondary">{EMPTY[tab][scope]}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {rows.map((row) => (
-          <li key={String(row.id)} className="flex flex-wrap items-center justify-between gap-3 border border-hairline bg-clinical p-3">
+      {allRows.length > 6 ? (
+        <label className={`flex max-w-md flex-col gap-1.5 ${TYPE.label}`}>Filter this list
+          <input type="search" className={input} value={query} onChange={(e) => setQuery(e.target.value)} />
+        </label>
+      ) : null}
+      {allRows.length === 0 ? <EmptyState icon={EMPTY_ICON[tab]}>{EMPTY[tab][scope]}</EmptyState> : null}
+      {allRows.length > 0 && rows.length === 0 ? <EmptyState icon={EMPTY_ICON[tab]}>No rows match that filter.</EmptyState> : null}
+      <ul className={ITEM_GRID}>
+        {rows.map((row, index) => (
+          <li key={String(row.id)} className={`${ITEM_CARD} ${bentoSpan(index, rows.length)}`}>
             <RowView tab={tab} row={row} scope={scope} />
             {tab === 'tasks' ? (
-              <button type="button" disabled={busy} className={`${btn} border-ink text-primary`} onClick={() => void act({ action: 'complete_task', taskId: row.id }, 'Task marked done.')}>Done</button>
+              <button type="button" disabled={busy} className={`${btn} ${BTN_OUTLINE}`} onClick={() => void act({ action: 'complete_task', taskId: row.id }, 'Task marked done.')}>Done</button>
             ) : null}
             {tab === 'pipeline' ? (
-              <label className="flex items-center gap-2 text-caption text-secondary">
+              <label className={`flex items-center gap-2 ${TYPE.label}`}>
                 Stage
                 <select className={input} disabled={busy} value={String(row.stage)} onChange={(e) => void act({ action: 'move_deal', dealId: row.id, stage: e.target.value }, 'Deal moved.')}>
                   {(data.stages ?? []).map((stage) => <option key={stage} value={stage}>{STAGE_LABEL[stage] ?? stage}</option>)}
@@ -94,53 +108,79 @@ export function DeskTab({ tab, scope }: { tab: DeskTabName; scope: 'all' | 'own'
 }
 
 function RowView({ tab, row, scope }: { tab: DeskTabName; row: Row; scope: 'all' | 'own' }) {
-  const meta = 'font-mono text-specimen uppercase text-tertiary';
+  const title = TYPE.title;
+  const wrap = 'flex min-w-0 flex-1 flex-col gap-2';
+  const chips = 'flex flex-wrap gap-1.5';
   if (tab === 'pipeline') {
     return (
-      <div className="flex flex-col gap-1">
-        <p className="text-body-m text-primary">{row.name}</p>
-        <p className={meta}>{row.accountName} · {row.stageLabel}{row.forecastCents ? ` · Forecast ${money(row.forecastCents)}` : ''}{row.expectedCloseOn ? ` · Close ${row.expectedCloseOn}` : ''}</p>
-        {row.nextAction ? <p className="text-caption text-secondary">Next: {row.nextAction}{row.nextActionOn ? ` (${row.nextActionOn})` : ''}</p> : null}
+      <div className={wrap}>
+        <p className={title}>{row.name}</p>
+        <div className={chips}>
+          {row.accountName ? <Chip tone="neutral" dot={false}>{row.accountName}</Chip> : null}
+          <Chip tone={stageTone(String(row.stage ?? ''))}>{row.stageLabel}</Chip>
+          {row.forecastCents ? <Chip tone="pass" dot={false}>Forecast {money(row.forecastCents)}</Chip> : null}
+          {row.expectedCloseOn ? <Chip tone="neutral" dot={false}>Close {row.expectedCloseOn}</Chip> : null}
+        </div>
+        {row.nextAction ? <p className={TYPE.body}>Next: {row.nextAction}{row.nextActionOn ? ` (${row.nextActionOn})` : ''}</p> : null}
       </div>
     );
   }
   if (tab === 'tasks') {
     return (
-      <div className="flex flex-col gap-1">
-        <p className="text-body-m text-primary">{row.title}</p>
-        <p className={meta}>{row.accountName || 'No account'}{row.dueOn ? ` · Due ${row.dueOn}` : ''}</p>
+      <div className={wrap}>
+        <p className={title}>{row.title}</p>
+        <div className={chips}>
+          <Chip tone="neutral" dot={false}>{row.accountName || 'No account'}</Chip>
+          {row.dueOn ? <Chip tone="attention">Due {row.dueOn}</Chip> : null}
+        </div>
       </div>
     );
   }
   if (tab === 'contacts') {
     return (
-      <div className="flex flex-col gap-1">
-        <p className="text-body-m text-primary">{row.name}{row.title ? `, ${row.title}` : ''}</p>
-        <p className={meta}>{row.accountName}{row.preference === 'do_not_contact' ? ' · Do not contact' : ''}</p>
-        <p className="text-caption text-secondary">{[row.email, row.phone].filter(Boolean).join(' · ')}</p>
+      <div className={wrap}>
+        <p className={title}>{row.name}{row.title ? `, ${row.title}` : ''}</p>
+        <div className={chips}>
+          {row.accountName ? <Chip tone="neutral" dot={false}>{row.accountName}</Chip> : null}
+          {row.preference === 'do_not_contact' ? <Chip tone="fail">Do not contact</Chip> : null}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-0">
+          {row.email ? <span className={`inline-flex items-center gap-1 ${TYPE.body}`}>{row.email}<CopyButton text={String(row.email)} label="email" /></span> : null}
+          {row.email && row.phone ? <span aria-hidden="true" className={TYPE.meta}>·</span> : null}
+          {row.phone ? <span className={`inline-flex items-center gap-1 ${TYPE.body}`}>{row.phone}<CopyButton text={String(row.phone)} label="phone number" /></span> : null}
+        </div>
       </div>
     );
   }
   if (tab === 'notes') {
     return (
-      <div className="flex flex-col gap-1">
-        <p className={meta}>{row.accountName} · {String(row.createdAt ?? '').slice(0, 10)}</p>
-        <p className="whitespace-pre-wrap text-body-s text-primary">{row.body}</p>
+      <div className={wrap}>
+        <div className={chips}>
+          {row.accountName ? <Chip tone="neutral" dot={false}>{row.accountName}</Chip> : null}
+          <Chip tone="neutral" dot={false}>{String(row.createdAt ?? '').slice(0, 10)}</Chip>
+        </div>
+        <p className={`whitespace-pre-wrap ${TYPE.bodyStrong} font-normal`}>{row.body}</p>
       </div>
     );
   }
   if (tab === 'batches') {
     return (
-      <div className="flex flex-col gap-1">
-        <p className="text-body-m text-primary">{row.product} · {row.batchNumber}</p>
-        <p className={meta}>{row.labName ? `Lab ${row.labName}` : 'Lab not recorded'}{row.testedOn ? ` · Tested ${row.testedOn}` : ''}</p>
+      <div className={wrap}>
+        <p className={title}>{row.product} · {row.batchNumber}</p>
+        <div className={chips}>
+          <Chip tone={row.labName ? 'pass' : 'neutral'}>{row.labName ? `Lab ${row.labName}` : 'Lab not recorded'}</Chip>
+          {row.testedOn ? <Chip tone="neutral" dot={false}>Tested {row.testedOn}</Chip> : null}
+        </div>
       </div>
     );
   }
   return (
-    <div className="flex flex-col gap-1">
-      <p className="text-body-m text-primary">{row.displayName}{row.city ? `, ${row.city}` : ''}</p>
-      <p className={meta}>Prospect{scope === 'all' && row.assignedRep ? ` · ${row.assignedRep}` : ''}</p>
+    <div className={wrap}>
+      <p className={title}>{row.displayName}{row.city ? `, ${row.city}` : ''}</p>
+      <div className={chips}>
+        <Chip tone="cedar">Prospect</Chip>
+        {scope === 'all' && row.assignedRep ? <Chip tone="neutral" dot={false}>{row.assignedRep}</Chip> : null}
+      </div>
     </div>
   );
 }
@@ -153,7 +193,7 @@ function AddForm({ tab, accounts, scope, busy, onSubmit }: { tab: DeskTabName; a
   if (needsAccount && accounts.length === 0) return null;
   const label = { pipeline: 'Add deal', tasks: 'Add task', contacts: 'Add contact', notes: 'Add note', prospects: 'Add prospect' }[tab];
   const set = (key: string) => (e: { target: { value: string } }) => setFields((f) => ({ ...f, [key]: e.target.value }));
-  if (!open) return <div><button type="button" className={`${btn} border-ink text-primary`} onClick={() => setOpen(true)}>{label}</button></div>;
+  if (!open) return <div><button type="button" className={`${btn} ${BTN_PRIMARY}`} onClick={() => setOpen(true)}>{label}</button></div>;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -163,40 +203,40 @@ function AddForm({ tab, accounts, scope, busy, onSubmit }: { tab: DeskTabName; a
   }
 
   return (
-    <form onSubmit={submit} className="flex w-full max-w-editorial flex-col gap-3 border border-hairline bg-clinical p-4">
+    <form onSubmit={submit} className="flex w-full max-w-editorial flex-col gap-3 rounded-card border border-hairline/70 bg-clinical p-5 shadow-card md:p-6">
       {needsAccount ? (
-        <label className="flex flex-col gap-1 text-caption text-secondary">Account
+        <label className={`flex flex-col gap-1.5 ${TYPE.label}`}>Account
           <select className={input} value={fields.accountId ?? accounts[0]?.id} onChange={set('accountId')}>
             {accounts.map((a) => <option key={a.id} value={a.id}>{a.displayName}</option>)}
           </select>
         </label>
       ) : null}
-      {tab === 'pipeline' ? <label className="flex flex-col gap-1 text-caption text-secondary">Deal name<input className={input} required maxLength={160} value={fields.name ?? ''} onChange={set('name')} /></label> : null}
+      {tab === 'pipeline' ? <label className={`flex flex-col gap-1.5 ${TYPE.label}`}>Deal name<input className={input} required maxLength={160} value={fields.name ?? ''} onChange={set('name')} /></label> : null}
       {tab === 'tasks' ? (
         <>
-          <label className="flex flex-col gap-1 text-caption text-secondary">What needs doing<input className={input} required maxLength={160} value={fields.title ?? ''} onChange={set('title')} /></label>
-          <label className="flex flex-col gap-1 text-caption text-secondary">Due<input type="date" className={input} value={fields.dueOn ?? ''} onChange={set('dueOn')} /></label>
+          <label className={`flex flex-col gap-1.5 ${TYPE.label}`}>What needs doing<input className={input} required maxLength={160} value={fields.title ?? ''} onChange={set('title')} /></label>
+          <label className={`flex flex-col gap-1.5 ${TYPE.label}`}>Due<input type="date" className={input} value={fields.dueOn ?? ''} onChange={set('dueOn')} /></label>
         </>
       ) : null}
       {tab === 'contacts' ? (
         <>
-          <label className="flex flex-col gap-1 text-caption text-secondary">Name<input className={input} required maxLength={160} value={fields.name ?? ''} onChange={set('name')} /></label>
-          <label className="flex flex-col gap-1 text-caption text-secondary">Title<input className={input} maxLength={160} value={fields.title ?? ''} onChange={set('title')} /></label>
-          <label className="flex flex-col gap-1 text-caption text-secondary">Email<input type="email" className={input} value={fields.email ?? ''} onChange={set('email')} /></label>
-          <label className="flex flex-col gap-1 text-caption text-secondary">Phone<input className={input} value={fields.phone ?? ''} onChange={set('phone')} /></label>
+          <label className={`flex flex-col gap-1.5 ${TYPE.label}`}>Name<input className={input} required maxLength={160} value={fields.name ?? ''} onChange={set('name')} /></label>
+          <label className={`flex flex-col gap-1.5 ${TYPE.label}`}>Title<input className={input} maxLength={160} value={fields.title ?? ''} onChange={set('title')} /></label>
+          <label className={`flex flex-col gap-1.5 ${TYPE.label}`}>Email<input type="email" className={input} value={fields.email ?? ''} onChange={set('email')} /></label>
+          <label className={`flex flex-col gap-1.5 ${TYPE.label}`}>Phone<input className={input} value={fields.phone ?? ''} onChange={set('phone')} /></label>
         </>
       ) : null}
-      {tab === 'notes' ? <label className="flex flex-col gap-1 text-caption text-secondary">Note<textarea className={input} required maxLength={4000} rows={4} value={fields.body ?? ''} onChange={set('body')} /></label> : null}
+      {tab === 'notes' ? <label className={`flex flex-col gap-1.5 ${TYPE.label}`}>Note<textarea className={input} required maxLength={4000} rows={4} value={fields.body ?? ''} onChange={set('body')} /></label> : null}
       {tab === 'prospects' ? (
         <>
-          <label className="flex flex-col gap-1 text-caption text-secondary">Store name<input className={input} required maxLength={160} value={fields.displayName ?? ''} onChange={set('displayName')} /></label>
-          <label className="flex flex-col gap-1 text-caption text-secondary">City<input className={input} maxLength={120} value={fields.city ?? ''} onChange={set('city')} /></label>
-          {scope === 'all' ? <label className="flex flex-col gap-1 text-caption text-secondary">Assign to rep (email, optional)<input type="email" className={input} value={fields.assignedRep ?? ''} onChange={set('assignedRep')} /></label> : <p className="text-caption text-tertiary">New prospects are assigned to you.</p>}
+          <label className={`flex flex-col gap-1.5 ${TYPE.label}`}>Store name<input className={input} required maxLength={160} value={fields.displayName ?? ''} onChange={set('displayName')} /></label>
+          <label className={`flex flex-col gap-1.5 ${TYPE.label}`}>City<input className={input} maxLength={120} value={fields.city ?? ''} onChange={set('city')} /></label>
+          {scope === 'all' ? <label className={`flex flex-col gap-1.5 ${TYPE.label}`}>Assign to rep (email, optional)<input type="email" className={input} value={fields.assignedRep ?? ''} onChange={set('assignedRep')} /></label> : <p className={TYPE.meta}>New prospects are assigned to you.</p>}
         </>
       ) : null}
       <div className="flex gap-2">
-        <button type="submit" disabled={busy} className={`${btn} border-ink bg-ink text-inverse`}>Save</button>
-        <button type="button" className={`${btn} border-hairline text-primary`} onClick={() => setOpen(false)}>Cancel</button>
+        <button type="submit" disabled={busy} className={`${btn} ${BTN_PRIMARY}`}>{busy ? <Spinner /> : null}Save</button>
+        <button type="button" className={`${btn} ${BTN_QUIET}`} onClick={() => setOpen(false)}>Cancel</button>
       </div>
     </form>
   );

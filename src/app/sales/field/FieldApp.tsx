@@ -7,14 +7,21 @@ import { VISIT_OUTCOMES, VISIT_OUTCOME_LABELS, mapsDirectionsUrl, type VisitOutc
 import { showingLabel, type Shown } from '@/lib/crm/limits';
 import { PORTAL_FIELD_SHELL } from '@/components/portals/shell';
 import { NextActions } from '@/app/admin/crm/TerritoryMap';
+import { BTN_BASE, BTN_PRIMARY, BTN_QUIET, MODERN_LOOK, TYPE } from '@/components/sales/look';
 
 type Account = { id: string; displayName: string; city: string | null };
 type Visit = { id: string; accountId: string; repActor: string; checkedInAt: string; checkedOutAt: string | null; outcome: VisitOutcome; notes: string };
 type Task = { id: string; title: string; dueOn: string | null; status: string };
 type Pending = { id: string; label: string; path: string; method: 'POST' | 'PATCH'; body: Record<string, unknown> };
 
-const tap = 'min-h-[44px] border border-ink px-4 py-3 text-left font-mono text-specimen uppercase text-primary';
-const solid = 'min-h-[44px] border border-ink bg-ink px-4 py-3 font-mono text-specimen uppercase text-inverse disabled:opacity-40';
+// Field app look (KCCC-10): same button roles and type scale as the rest of Sales.
+const tap = `${BTN_BASE} ${BTN_QUIET} w-full justify-start py-3 text-left`;
+const solid = `${BTN_BASE} ${BTN_PRIMARY} w-full py-3`;
+// A label or link is never :disabled, so it uses plain hover instead of enabled:hover.
+const tapLabel = `${BTN_BASE} w-full cursor-pointer justify-start border-hairline bg-clinical py-3 text-left text-primary hover:border-cedar/50 hover:bg-cedar/5 hover:text-cedar active:bg-cedar/10 focus-within:outline focus-within:outline-2 focus-within:outline-cedar`;
+const solidLink = `${BTN_BASE} w-full border-ink bg-ink py-3 text-center text-inverse hover:border-cedar hover:bg-cedar hover:shadow-card active:bg-cedar/85`;
+const field = `${MODERN_LOOK.input} w-full`;
+const tile = 'rounded-card border border-hairline/60 bg-clinical p-5 shadow-card md:p-6';
 
 async function send(path: string, method: 'GET' | 'POST' | 'PATCH', body?: Record<string, unknown>) {
   const res = await fetch(path, {
@@ -176,78 +183,82 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
 
   return (
     <div className={PORTAL_FIELD_SHELL}>
-      <header className="flex flex-col gap-3">
+      <header className={`${tile} flex flex-col gap-3`}>
         <p className="font-sans text-eyebrow-m font-medium uppercase text-cedar">Field</p>
-        <h1 className="font-display text-heading-m-m text-primary">{brandLabel(brand)}</h1>
-        <p className="font-mono text-specimen text-tertiary">{label}</p>
+        <h1 className="font-display text-heading-m-m font-medium text-primary md:text-heading-m">{brandLabel(brand)}</h1>
+        <p className={TYPE.meta}>{label}</p>
         <div className="flex flex-wrap gap-2">
           {brands.map((item) => (
-            <button key={item} type="button" onClick={() => setBrand(item)} className={item === brand ? solid : tap}>{brandLabel(item)}</button>
+            <button key={item} type="button" onClick={() => setBrand(item)} aria-pressed={item === brand} className={`${item === brand ? solid : tap} !w-auto`}>{brandLabel(item)}</button>
           ))}
         </div>
-        <Link href="/admin/crm" className="min-h-[44px] font-mono text-specimen uppercase text-primary">Desk</Link>
+        <Link href="/admin/crm" className="inline-flex min-h-[44px] items-center self-start rounded-tile px-2 text-body-s font-medium text-secondary underline-offset-4 hover:bg-cedar/10 hover:text-cedar hover:underline active:bg-cedar/20 motion-safe:transition motion-safe:duration-hover">Desk</Link>
       </header>
-      {message ? <p role="status" className="border border-attention px-3 py-3 text-body-m text-primary">{message}</p> : null}
+      {message ? <p role="status" className="rounded-tile border border-attention/40 bg-attention/10 p-4 text-body-s leading-relaxed text-primary">{message}</p> : null}
       {pending.length ? <button type="button" onClick={retry} className={solid}>Not saved yet, retry</button> : null}
 
-      <section className="flex flex-col gap-3">
-        <h2 className="font-display text-heading-s text-primary">Today</h2>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <section className={`${tile} flex flex-col gap-3 xl:col-span-5`}>
+        <h2 className={TYPE.title}>Today</h2>
         <NextActions brand={brand} />
-        {tasks.length === 0 ? <p className="text-body-m text-secondary">No open tasks for this session.</p> : tasks.map((task) => (
-          <p key={task.id} className="border border-hairline bg-clinical px-3 py-3 text-body-m text-primary">{task.title}{task.dueOn ? `. Due ${task.dueOn}` : ''}</p>
+        {tasks.length === 0 ? <p className={TYPE.intro}>No open tasks for this session.</p> : tasks.map((task) => (
+          <p key={task.id} className="rounded-tile bg-parchment/70 px-4 py-3 text-body-s leading-relaxed text-primary hover:bg-bone/60 motion-safe:transition">{task.title}{task.dueOn ? `. Due ${task.dueOn}` : ''}</p>
         ))}
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="font-display text-heading-s text-primary">Route</h2>
-        {accountsCut ? <p role="status" className="text-caption text-secondary">{accountsCut} accounts.</p> : null}
-        <label className="flex flex-col gap-1 text-caption text-tertiary">Region
-          <select value={region} onChange={(event) => { setRegion(event.target.value); setPicked([]); }} className="min-h-[44px] border border-hairline bg-clinical px-3 text-body-m text-primary">
+      <section className={`${tile} flex flex-col gap-3 xl:col-span-7`}>
+        <h2 className={TYPE.title}>Route</h2>
+        {accountsCut ? <p role="status" className={TYPE.meta}>{accountsCut} accounts.</p> : null}
+        <label className={`flex flex-col gap-1.5 ${TYPE.label}`}>Region
+          <select value={region} onChange={(event) => { setRegion(event.target.value); setPicked([]); }} className={field}>
             <option value="">Choose</option>
             {regions.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
         {route.map((row) => (
-          <label key={row.id} className="flex min-h-[44px] items-center gap-3 border border-hairline bg-clinical px-3">
-            <input type="checkbox" checked={picked.includes(row.id)} onChange={(event) => setPicked((current) => event.target.checked ? [...current, row.id] : current.filter((id) => id !== row.id))} />
-            <button type="button" onClick={() => setAccountId(row.id)} className="flex-1 text-left text-body-m text-primary">{row.displayName}. {row.days === null ? 'Never visited' : `${row.days} days`}</button>
+          <label key={row.id} className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-tile border border-hairline/60 bg-clinical px-4 hover:border-cedar/40 hover:bg-cedar/5 motion-safe:transition motion-safe:duration-hover">
+            <input type="checkbox" className="h-5 w-5 accent-cedar" checked={picked.includes(row.id)} onChange={(event) => setPicked((current) => event.target.checked ? [...current, row.id] : current.filter((id) => id !== row.id))} />
+            <button type="button" onClick={() => setAccountId(row.id)} className="min-h-[44px] flex-1 text-left text-body-s font-medium text-primary hover:text-cedar">{row.displayName}. {row.days === null ? 'Never visited' : `${row.days} days`}</button>
           </label>
         ))}
-        {maps ? <a href={maps} className={`${solid} text-center`} target="_blank" rel="noreferrer">Open route in Maps</a> : null}
+        {maps ? <a href={maps} className={solidLink} target="_blank" rel="noreferrer">Open route in Maps</a> : null}
       </section>
 
       {account ? (
-        <section className="flex w-full max-w-editorial flex-col gap-3 border border-hairline bg-clinical p-3">
-          <h2 className="font-display text-heading-s text-primary">{account.displayName}</h2>
-          <div className="grid grid-cols-2 gap-2">
+        <section className={`${tile} flex w-full flex-col gap-3 xl:col-span-12`}>
+          <h2 className={TYPE.title}>{account.displayName}</h2>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             {VISIT_OUTCOMES.map((item) => (
-              <button key={item} type="button" onClick={() => setOutcome(item)} className={outcome === item ? solid : tap}>{VISIT_OUTCOME_LABELS[item]}</button>
+              <button key={item} type="button" aria-pressed={outcome === item} onClick={() => setOutcome(item)} className={outcome === item ? solid : tap}>{VISIT_OUTCOME_LABELS[item]}</button>
             ))}
           </div>
-          <textarea value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={2000} className="min-h-[88px] border border-hairline bg-clinical px-3 py-3 text-body-m text-primary" placeholder="Notes" />
-          <button type="button" onClick={checkIn} className={solid}>Check in</button>
-          <button type="button" onClick={addLocation} className={tap}>Add my location</button>
-          <label className={tap}>Add shelf photo
-            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(event) => uploadPhoto(event.target.files?.[0])} />
-          </label>
+          <textarea value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={2000} className={`${field} min-h-[88px] py-3`} placeholder="Notes" />
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+            <button type="button" onClick={checkIn} className={solid}>Check in</button>
+            <button type="button" onClick={addLocation} className={tap}>Add my location</button>
+            <label className={tapLabel}>Add shelf photo
+              <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(event) => uploadPhoto(event.target.files?.[0])} />
+            </label>
+          </div>
           {recorder ? <button type="button" onClick={() => { recorder.stop(); setRecorder(null); }} className={solid}>Stop voice note</button> : <button type="button" onClick={recordVoice} className={tap}>Record voice note</button>}
           <form onSubmit={async (event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
             await trySend({ label: 'Samples', path: '/api/admin/crm/samples', method: 'POST', body: { brand, accountId: account.id, visitId, productLine: String(data.get('productLine')), quantityUnits: Number(data.get('quantityUnits')), leftOn: String(data.get('leftOn')), followUpOn: String(data.get('followUpOn')), notes: String(data.get('notes') || '') } });
-          }} className="flex flex-col gap-2">
-            <h3 className="font-display text-body-l text-primary">Log samples left</h3>
-            <select name="productLine" className="min-h-[44px] border border-hairline bg-clinical px-3 text-body-m">{PRODUCT_LINES.map((line) => <option key={line} value={line}>{PRODUCT_LINE_LABELS[line]}</option>)}</select>
-            <input name="quantityUnits" inputMode="numeric" required placeholder="Units" className="min-h-[44px] border border-hairline bg-clinical px-3 text-body-m" />
-            <input name="leftOn" type="date" required defaultValue={today} className="min-h-[44px] border border-hairline bg-clinical px-3 text-body-m" />
-            <input name="followUpOn" type="date" required className="min-h-[44px] border border-hairline bg-clinical px-3 text-body-m" />
-            <input name="notes" placeholder="Notes" className="min-h-[44px] border border-hairline bg-clinical px-3 text-body-m" />
+          }} className="flex flex-col gap-2 rounded-tile bg-parchment/60 p-4">
+            <h3 className={TYPE.title}>Log samples left</h3>
+            <select name="productLine" className={field}>{PRODUCT_LINES.map((line) => <option key={line} value={line}>{PRODUCT_LINE_LABELS[line]}</option>)}</select>
+            <input name="quantityUnits" inputMode="numeric" required placeholder="Units" className={field} />
+            <input name="leftOn" type="date" required defaultValue={today} className={field} />
+            <input name="followUpOn" type="date" required className={field} />
+            <input name="notes" placeholder="Notes" className={field} />
             <button type="submit" className={solid}>Save samples</button>
           </form>
           <button type="button" disabled={!visitId} onClick={() => trySend({ label: 'Check out', path: '/api/admin/crm/visits', method: 'PATCH', body: { brand, visitId } })} className={solid}>Check out</button>
         </section>
       ) : null}
-      <p className="text-caption text-tertiary">Session {actorId}. A failed visit stays on this screen until you retry. Nothing is written to this phone.</p>
+      </div>
+      <p className={TYPE.meta}>Session {actorId}. A failed visit stays on this screen until you retry. Nothing is written to this phone.</p>
     </div>
   );
 }

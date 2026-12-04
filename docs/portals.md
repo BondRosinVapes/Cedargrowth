@@ -59,5 +59,12 @@ Stage, then review, then a named approver who is not the uploader, with a source
 - Schema 0151 (only if applied): `psql --single-transaction -v ON_ERROR_STOP=1 -f scripts/crm-rollback-0151.sql`.
 - Code: revert the PR.
 
+## Sales visual system (KCCC-10)
+- Sales only. Admin, Purchasing and Marketing are unchanged and follow one at a time.
+- Primitives live in `src/components/sales/look.ts` (type scale `TYPE`, button roles `BTN_*`, `MODERN_LOOK`) and `ui.tsx` (Chip, StatTile, Ring, ProgressBar, MixBar, EmptyState, CollapsibleTile, FilterChip, CopyButton, SkeletonBlock, bento grid helpers).
+- Shared panels (`TargetsPanel`, `NotificationsPanel`, `ThresholdSignoff`) take an optional `modern` prop. Sales passes it; Admin does not, so Admin keeps its original look.
+- Soft geometry is additive in `tailwind.config.js` (`rounded-tile`, `rounded-card`, `rounded-pill`, `shadow-card`, `shadow-lift`). Colours are the existing tokens with alpha tints. Motion is `motion-safe:` only.
+- Visual only: no data reads, endpoints, scoping or write paths changed. Filters, sorting, expand and copy work on rows already loaded.
+
 ## Design only (not built)
 - Invites from info@, Gmail and Calendar at sign-up, emailing the crossover alerts, the scored week/month route planner, packaging, Purchasing orders or Canix inventory.
