@@ -119,7 +119,13 @@ export function marketScore(m: StoreMetrics): number {
   return Math.round((rosin + vape / 20 + bonus) * 10) / 10;
 }
 
-export function rankStores(metrics: readonly StoreMetrics[]): RankedStore[] {
+// The cut points that decide a "gap" store or a top-rosin store. Defaults are
+// the built-in proposal; callers on manager surfaces pass the recorded
+// sign-off version so one set of numbers drives every manager view.
+export type MarketCuts = { rosinTopK: number; vapeGapMinK: number; rosinGapMaxK: number };
+export const DEFAULT_MARKET_CUTS: MarketCuts = { rosinTopK: 100, vapeGapMinK: 919, rosinGapMaxK: 16 };
+
+export function rankStores(metrics: readonly StoreMetrics[], cuts: MarketCuts = DEFAULT_MARKET_CUTS): RankedStore[] {
   return metrics
     .map((m) => ({
       license: m.license,
@@ -128,7 +134,7 @@ export function rankStores(metrics: readonly StoreMetrics[]): RankedStore[] {
       score: marketScore(m),
       why: whyLine(m),
       momentum: momentum(m.rosinLast3K, m.rosinPrior3K).trend,
-      gap: gapFlag(m),
+      gap: gapFlag(m, cuts.vapeGapMinK, cuts.rosinGapMaxK),
     }))
     .sort((a, b) => a.tier - b.tier || b.score - a.score || a.license.localeCompare(b.license));
 }
@@ -142,14 +148,14 @@ export type Opportunity = {
 
 // Possible opportunities for Nick and Gary: strong stores where nobody on the
 // team has made contact. `worked` holds normalized licenses with any touch.
-export function findOpportunities(metrics: readonly StoreMetrics[], worked: ReadonlySet<string>, limit = 25): Opportunity[] {
+export function findOpportunities(metrics: readonly StoreMetrics[], worked: ReadonlySet<string>, limit = 25, cuts: MarketCuts = DEFAULT_MARKET_CUTS): Opportunity[] {
   const out: Opportunity[] = [];
   for (const m of metrics) {
     if (worked.has(m.license)) continue;
     const trend = momentum(m.rosinLast3K, m.rosinPrior3K);
-    if ((m.rosinLookbackK ?? 0) >= 100) out.push({ license: m.license, storeName: m.storeName, kind: 'top_rosin_unworked', detail: `Rosin #${m.rosinRank ?? '?'} in NY, nobody in contact yet` });
+    if ((m.rosinLookbackK ?? 0) >= cuts.rosinTopK) out.push({ license: m.license, storeName: m.storeName, kind: 'top_rosin_unworked', detail: `Rosin #${m.rosinRank ?? '?'} in NY, nobody in contact yet` });
     else if (trend.trend === 'rising' && (m.rosinLast3K ?? 0) >= 13) out.push({ license: m.license, storeName: m.storeName, kind: 'rising_rosin', detail: `Rosin up ${trend.pct ?? ''}% last 3 months, nobody in contact yet`.replace('up % ', 'picking up ') });
-    else if (gapFlag(m)) out.push({ license: m.license, storeName: m.storeName, kind: 'vape_gap', detail: `Vape #${m.vapeRank ?? '?'} in NY with little rosin` });
+    else if (gapFlag(m, cuts.vapeGapMinK, cuts.rosinGapMaxK)) out.push({ license: m.license, storeName: m.storeName, kind: 'vape_gap', detail: `Vape #${m.vapeRank ?? '?'} in NY with little rosin` });
   }
   const order = { top_rosin_unworked: 0, rising_rosin: 1, vape_gap: 2 } as const;
   return out.sort((a, b) => order[a.kind] - order[b.kind]).slice(0, limit);

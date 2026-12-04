@@ -7,14 +7,14 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { resolvePortalAccess, type PortalAccess } from '../src/lib/portals/access.ts';
-import type { SalesCtx } from '../src/lib/sales/handlers.ts';
+import { handleMarket, type SalesCtx } from '../src/lib/sales/handlers.ts';
 import type { SalesStore } from '../src/lib/sales/store.ts';
 import type { PortalAccount } from '../src/lib/sales/today.ts';
 import type { StoreMetrics } from '../src/lib/sales/market.ts';
 import type { CrossoverAlert } from '../src/lib/sales/crossover.ts';
 import { AUTO_APPROVAL_ENABLED, PROPOSED_THRESHOLDS } from '../src/lib/sales/thresholds.ts';
 import { AUTO_APPROVAL_NOTE, SIGNOFF_APPROVERS, handleSignoff, isApprover, ruleLines, signoffStatus, validateCuts, type SignoffCtx } from '../src/lib/sales/signoff.ts';
-import { buildNotifications, handleNotifications, isNotificationKey, opportunityKey } from '../src/lib/sales/notifications.ts';
+import { buildNotifications, crossoverDetail, handleNotifications, isNotificationKey, opportunityKey } from '../src/lib/sales/notifications.ts';
 import type { OpportunityAck, SignoffDecision, SignoffStore, ThresholdCuts, ThresholdState } from '../src/lib/sales/signoffStore.ts';
 import { mapState } from '../src/lib/sales/signoffStore.ts';
 import { SigninLimiter, signinBucket } from '../src/lib/portals/signinRate.ts';
@@ -234,6 +234,35 @@ const ws = src('src/components/sales/SalesWorkspace.tsx');
 check(admin.includes('<NotificationsPanel') && admin.includes('<ThresholdSignoff') && admin.includes('alertTabLabel(alertCount)'), 'Admin has the alerts tab with a badge and the sign-off tab');
 check(ws.includes("const manager = scope === 'all'") && ws.includes('manager || !MANAGER_TABS.includes(item)') && ws.includes('useAlertCount(manager)'), 'the sales-manager view has the alerts and sign-off tabs; reps do not');
 check(!/bond|nick'?s brand/i.test(tools.replace(/Nick \(sales manager\)/g, '')), 'no Bond or other branding on the new screens');
+
+// ---- P11: one set of cut points for the manager views, and alert wording
+{
+  const wave2 = [A({ id: U1, licenseRef: 'OCM-T-1', wave: 2, lastTouchAt: '2026-11-20T12:00:00Z' })];
+  const store = () => {
+    const base = salesStore();
+    return new Proxy(base, { get: (t, prop) => (prop === 'listAccounts' ? async () => ({ state: 'ok' as const, value: wave2 }) : (t as unknown as Record<string | symbol, unknown>)[prop]) });
+  };
+  const sg = new FakeSignoff();
+  const m0 = await handleMarket({ ...ctx(nick, req('GET', '/api/sales/market'), sg, store()) });
+  const r0 = (m0.body.ranked as { license: string; suggestedPriority: string | null }[]).find((r) => r.license === 'OCM-T-1');
+  check(m0.status === 200 && m0.body.thresholdSource === 'built_in' && m0.body.thresholdVersion === null && JSON.stringify(m0.body.thresholds) === JSON.stringify(PROPOSED_THRESHOLDS) && r0?.suggestedPriority === 'A', 'market: nothing recorded yet, the built-in proposal drives the suggestion (Wave 2 independent, rosin 150K = A)');
+  check((m0.body.opportunities as { license: string }[]).some((o) => o.license === 'OCM-T-9'), 'market: the 140K unworked store is a top-rosin opportunity at the built-in 100K cut');
+  await sg.proposeThresholds({ ...PROPOSED_THRESHOLDS, rosinTopK: 200 }, 'tighter', 'nick@cedargrowthco.com');
+  const m1 = await handleMarket({ ...ctx(nick, req('GET', '/api/sales/market'), sg, store()) });
+  const r1 = (m1.body.ranked as { license: string; suggestedPriority: string | null }[]).find((r) => r.license === 'OCM-T-1');
+  check(m1.body.thresholdSource === 'recorded' && m1.body.thresholdVersion === 1 && (m1.body.thresholds as ThresholdCuts).rosinTopK === 200 && r1?.suggestedPriority === 'B', 'market: a recorded sign-off version drives the suggestion (cut 200K, so the same store drops from A to B)');
+  check(!(m1.body.opportunities as { license: string }[]).some((o) => o.license === 'OCM-T-9'), 'market: possible opportunities follow the same recorded cut');
+  const n1 = await handleNotifications(ctx(nick, req('GET', '/api/sales/notifications'), sg), 'GET');
+  check(!(n1.body.items as { key: string }[]).some((i) => i.key.startsWith('opp:top_rosin_unworked:OCM-T-9')), 'alerts: opportunity alerts follow the same recorded cut');
+  const mAbsent = await handleMarket({ ...ctx(nick, req('GET', '/api/sales/market'), new FakeSignoff(true), store()) });
+  check(mAbsent.status === 200 && mAbsent.body.thresholdSource === 'built_in', 'market: without 0153 the built-in proposal applies and the screen still loads');
+  const mRep = await handleMarket({ ...ctx(rep, req('GET', '/api/sales/market'), sg, store()) });
+  check(mRep.status === 200 && !('thresholds' in mRep.body) && !('thresholdVersion' in mRep.body) && !JSON.stringify(mRep.body).includes('rosinK'), 'a salesperson still gets no cut points and no dollar figures from the market route');
+}
+const crossWork = { ...ALERTS[0], reason: 'contact_attempt_on_other_rep_account' as const };
+check(crossoverDetail(crossWork) === 'Worked Store: rep1@cedargrowthco.com tried to contact an account worked by rep2@cedargrowthco.com', 'crossover alert: the rep who tried to make contact is named as the one trying, the owner as the one working it');
+check(crossoverDetail(ALERTS[0]) === 'Worked Store: rep1@cedargrowthco.com updated an account rep2@cedargrowthco.com touched in the last 30 days', 'crossover alert: for a recent touch the updating rep is first, the earlier toucher second');
+check(!/design only/i.test(src('src/lib/portals/ownership.ts')), 'the ownership helper no longer claims crossover alerts are design only');
 
 // ---- guardrails in source
 const modules = ['src/lib/sales/signoff.ts', 'src/lib/sales/notifications.ts', 'src/lib/sales/signoffStore.ts', 'src/components/sales/ManagerTools.tsx', 'src/lib/portals/signinRate.ts'].map(code).join('\n');

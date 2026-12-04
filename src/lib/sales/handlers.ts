@@ -13,7 +13,9 @@ import type { StoreResult } from '@/lib/crm/store';
 import { ACCOUNT_STAGE_LABEL, nextActionFor, planUpdate } from './stages';
 import { buildToday, type PortalAccount } from './today';
 import { findOpportunities, rankStores, tierFor, whyLine, momentum, type StoreMetrics } from './market';
-import { AUTO_APPROVAL_ENABLED, PROPOSED_THRESHOLDS, suggestPriority } from './thresholds';
+import { AUTO_APPROVAL_ENABLED, suggestPriority } from './thresholds';
+import { activeCuts } from './cuts';
+import type { SignoffStore } from './signoffStore';
 import { crossoverRecipients, inContactFor, ownerConflict } from './crossover';
 import { isSeedKind, normalizeLicense, parseSeedFile } from './seedParsers';
 import type { SalesStore } from './store';
@@ -235,7 +237,10 @@ export function workedLicenses(accounts: readonly PortalAccount[]): Set<string> 
   return worked;
 }
 
-export async function handleMarket(ctx: SalesCtx): Promise<SalesResult> {
+// `signoff` is optional: without it (or before 0153 is applied) the built-in
+// proposal applies. With it, the manager's suggestions use the version recorded
+// on the Threshold sign-off screen, so there is one set of cut points.
+export async function handleMarket(ctx: SalesCtx & { signoff?: SignoffStore }): Promise<SalesResult> {
   const gate = salesGate(ctx);
   if (gate) return gate;
   const scope = accountScopeFor(ctx.access);
@@ -261,10 +266,11 @@ export async function handleMarket(ctx: SalesCtx): Promise<SalesResult> {
     if (key) accountByLicense.set(key, row);
   }
   const worked = workedLicenses(accounts);
-  const ranked = rankStores(metrics).slice(0, 300).map((r) => {
+  const active = await activeCuts(ctx.signoff);
+  const ranked = rankStores(metrics, active.market).slice(0, 300).map((r) => {
     const m = byLicense.get(normalizeLicense(r.license) ?? '');
     const account = accountByLicense.get(normalizeLicense(r.license) ?? '') ?? null;
-    const suggestion = account ? suggestPriority(account.wave, 'independent', m ?? null) : null;
+    const suggestion = account ? suggestPriority(account.wave, 'independent', m ?? null, active.cuts) : null;
     return {
       ...r,
       rosinK: m?.rosinLookbackK ?? null,
@@ -284,9 +290,11 @@ export async function handleMarket(ctx: SalesCtx): Promise<SalesResult> {
       marketReviewed: metrics.length > 0,
       period: metrics[0]?.periodEndMonth ?? null,
       autoApproval: AUTO_APPROVAL_ENABLED,
-      thresholds: PROPOSED_THRESHOLDS,
+      thresholds: active.cuts,
+      thresholdVersion: active.version,
+      thresholdSource: active.source,
       ranked,
-      opportunities: findOpportunities(metrics, worked),
+      opportunities: findOpportunities(metrics, worked, 25, active.market),
     },
   };
 }

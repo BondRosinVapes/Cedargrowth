@@ -49,7 +49,7 @@ export function AdminSales() {
           <>
             <p className="text-caption text-secondary">
               {market.marketReviewed ? `Reviewed store sales through ${String(market.period ?? '')}. Figures in $K over 12 months.` : 'No reviewed market data. Store-level sales stay staged until Hoodie provenance is confirmed and a named approver publishes them.'}
-              {' '}Suggested priority uses the proposed thresholds; auto-approval is off until Gary and Nick confirm them. The sales manager sets wave and priority by hand.
+              {' '}{market.thresholdSource === 'recorded' ? `Suggested priority uses the cut points recorded as sign-off version ${String(market.thresholdVersion)}` : 'Suggested priority uses the built-in proposed cut points (none recorded yet)'}; auto-approval is off until Gary and Nick confirm them. The sales manager sets wave and priority by hand.
             </p>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-caption">

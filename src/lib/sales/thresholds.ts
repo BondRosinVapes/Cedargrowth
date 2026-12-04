@@ -50,6 +50,8 @@ export const PROPOSED_THRESHOLDS = {
   rosinGapMaxK: 16,
 } as const;
 
+export type CutPoints = { readonly rosinTopK: number; readonly rosinStrongK: number; readonly rosinMedianK: number; readonly vapeGapMinK: number; readonly rosinGapMaxK: number };
+
 export type ThresholdSuggestion = {
   priority: Priority;
   reasons: string[];
@@ -59,7 +61,7 @@ export function suggestPriority(
   wave: 1 | 2 | 3 | null,
   kind: StoreKind,
   m: StoreMetrics | null,
-  t: typeof PROPOSED_THRESHOLDS = PROPOSED_THRESHOLDS,
+  t: CutPoints = PROPOSED_THRESHOLDS,
 ): ThresholdSuggestion {
   const rosin = m?.rosinLookbackK ?? 0;
   const reasons: string[] = [];

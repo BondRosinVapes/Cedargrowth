@@ -4,7 +4,7 @@ Status: draft. Slice 1 of the Sales portal sits on top of P1 (PR #90).
 
 Feature flag `PORTALS_ENABLED`: ON by default on the development site only (`VERCEL_PROJECT_PRODUCTION_URL` = `cedargrowth.vercel.app`; Gary, Dec 3 2026: "start full data mode with features on"). OFF everywhere else unless set to `true`/`1`. `false`/`0` is the kill switch, also on the dev site.
 
-Migration `0150_crm_sales_portal_slice1.sql` is applied to the hosted CedarGrowth project (Dec 3 2026). Migration `0151_hoodie_uploader_not_approver.sql` (Sales tabs PR) is written and tested on a throwaway local Postgres only and is NOT applied; apply it with `scripts/crm-apply-0151.sql` only after review and Gary's call.
+Migrations `0150` to `0154` are applied to the hosted CedarGrowth project (`gncuknpulgzqnpxtxtry`), each after Gary's explicit approval: 0150 (Dec 3 2026), 0151 and 0152 (Dec 3, 3:58 PM ET approval), 0153 (Dec 3) and 0154 (Dec 3, 9:45 PM ET approval; structure only, no data, no target metric active until Gary picks one). Local proofs: `scripts/crm-0150-selftest.sh` and its siblings. The hosted project is the only one these touch; the Bond project is never touched.
 
 No invites, no sends, no Gmail or Calendar OAuth, no logins created.
 
@@ -25,7 +25,7 @@ No invites, no sends, no Gmail or Calendar OAuth, no logins created.
 - Account stages (Target, Buyer identified, Pitched, Sampling, Vendor setup, First order, Active account, Lapsed, Not now, Not a fit) sit beside the unchanged deal stages, with next-action wording.
 - Update: one call (`crm_sales_update`) writes the activity row, stage, next step, follow-up date, last touch, closes the earlier "Follow up:" task and opens the new one, and checks crossover.
 - Two reps on one account: when a rep updates an account another rep touched in the last 30 days, or records contact with a store another rep owns, an alert row is queued for Nick and Gary (`crm_crossover_alerts`, delivery `queued_email_not_configured`). Nothing is emailed: outbound email for alerts is not configured. Recipients are gary@ and nick@cedargrowthco.com (`SALES_ALERT_NICK_EMAIL` overrides Nick's address).
-- Wave and priority: set by hand by the sales manager or an admin (`crm_set_priority`, source `manual`). Suggestions use proposed thresholds (`src/lib/sales/thresholds.ts`). Auto-approval is OFF in code and locked off in the database until Gary and Nick confirm the thresholds.
+- Wave and priority: set by hand by the sales manager or an admin (`crm_set_priority`, source `manual`). Suggestions use one set of cut points: the version recorded on the Threshold sign-off screen when there is one (`src/lib/sales/cuts.ts`), otherwise the built-in proposal in `src/lib/sales/thresholds.ts`. The Market ranking and the opportunity alerts both read that same set. Auto-approval is OFF in code and locked off in the database until Gary and Nick confirm the thresholds.
 - Market data: reps see only their own accounts and a short reason (rank and trend, no dollar figures). Admins see figures for every store. Only published data (after provenance confirmation and a named approver) is read.
 
 ## Hoodie import fixes (Sales tabs PR)
