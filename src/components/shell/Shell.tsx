@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { HomeOcmBar } from './HomeOcmBar';
 
 // The reusable shell every route inherits: skip link, header, the page main,
 // and the footer.
@@ -19,6 +20,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <Footer />
+      <HomeOcmBar />
     </>
   );
 }
