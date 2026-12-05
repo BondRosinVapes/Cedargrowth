@@ -11,10 +11,10 @@ import { team } from '@/content/team';
 
 export function TeamSection() {
   return (
-    <section className="bg-bone py-16 md:py-40">
+    <section className="bg-bone py-8 md:py-10">
       <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
-        <div className="flex flex-col gap-6 pb-8 md:flex-row md:items-end md:justify-between">
-          <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 pb-4 md:flex-row md:items-end md:justify-between">
+          <div className="flex flex-col gap-2">
             <Eyebrow>{home.team.eyebrow}</Eyebrow>
             <h2 className="font-display text-heading-m-m md:text-heading-m text-primary">
               <LineReveal text={home.team.headline} />
@@ -25,7 +25,7 @@ export function TeamSection() {
           </ButtonLink>
         </div>
         <RuleDraw className="h-px w-full bg-hairline" />
-        <div className="grid grid-cols-1 items-start gap-10 pt-10 md:grid-cols-2 md:gap-8 md:pt-12 lg:grid-cols-3">
+        <div className="mx-auto grid w-full grid-cols-1 items-start gap-y-8 pt-5 lg:w-fit lg:grid-cols-[280px_280px_280px] lg:gap-x-4 lg:gap-y-0">
           {team.map((member) => (
             <TeamCard key={member.name} member={member} />
           ))}
@@ -45,21 +45,12 @@ export function TeamSection() {
           grid-template-rows: 0fr;
           transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1);
         }
+        .cg-team-bio.is-open {
+          grid-template-rows: 1fr;
+        }
         .cg-team-bio > div {
           min-height: 0;
           overflow: hidden;
-        }
-        @media (hover: hover) {
-          .cg-team-card:hover .cg-team-bio,
-          .cg-team-card:focus-within .cg-team-bio {
-            grid-template-rows: 1fr;
-          }
-        }
-        @media (hover: none) {
-          .cg-team-card.is-open .cg-team-bio,
-          .cg-team-card:focus-visible .cg-team-bio {
-            grid-template-rows: 1fr;
-          }
         }
         @media (prefers-reduced-motion: reduce) {
           .cg-team-bio {
