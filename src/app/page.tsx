@@ -180,6 +180,27 @@ export default function HomePage() {
       {/* Section B, the team section */}
       <TeamSection />
 
+      {/* Manufacturing partners, between the people cards and research */}
+      <section className="bg-ink py-16 md:py-40">
+        <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
+          <div className="flex max-w-editorial flex-col gap-6">
+            <Eyebrow className="!text-bone/80">{home.partners.eyebrow}</Eyebrow>
+            <h2 className="font-display text-heading-m-m text-bone md:text-heading-m">
+              {home.partners.headline}
+            </h2>
+            <Rise>
+              <p className="text-body-l-m text-bone/80 md:text-body-l">{home.partners.body}</p>
+            </Rise>
+            <a
+              href={home.partners.href}
+              className="inline-flex min-h-11 items-center self-start font-sans text-body-m-m text-bone underline underline-offset-4 hover:text-bone/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bone md:text-body-l"
+            >
+              {home.partners.linkLabel}
+            </a>
+          </div>
+        </div>
+      </section>
+
       {/* Block 7, research teaser */}
       <section className="bg-parchment py-16 md:py-40">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
