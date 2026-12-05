@@ -92,6 +92,13 @@ export const home = {
     headline: 'The work has names on it.',
     cta: 'The full team',
   },
+  partners: {
+    eyebrow: 'Manufacturing partners',
+    headline: 'Now taking conversations with licensed brands.',
+    body: 'We are building toward solventless processing for licensed brand partners in New York. If you would like to talk, write to us with the subject line Partnerships.',
+    linkLabel: 'info@cedargrowthco.com',
+    href: 'mailto:info@cedargrowthco.com?subject=Partnerships',
+  },
   research: {
     eyebrow: 'Research',
     headline: 'Written like a laboratory, read like a library.',
