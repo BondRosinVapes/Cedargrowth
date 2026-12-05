@@ -47,7 +47,7 @@ export function SignInForm({ nextPath, thenGoogle = false }: { nextPath: string;
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           required
-          className="border border-hairline bg-clinical px-3 py-3 text-body-m text-primary"
+          className="rounded-[8px] border border-hairline bg-clinical px-3 py-3 text-body-m text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar"
         />
       </label>
       <label className="flex flex-col gap-1">
@@ -59,11 +59,11 @@ export function SignInForm({ nextPath, thenGoogle = false }: { nextPath: string;
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           required
-          className="border border-hairline bg-clinical px-3 py-3 text-body-m text-primary"
+          className="rounded-[8px] border border-hairline bg-clinical px-3 py-3 text-body-m text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar"
         />
       </label>
       {error ? <p role="alert" className="text-caption text-fail">{error}</p> : null}
-      <button type="submit" disabled={pending} className="border border-ink px-4 py-3 font-mono text-specimen uppercase disabled:opacity-40">
+      <button type="submit" disabled={pending} className="rounded-[8px] border border-ink px-4 py-3 font-mono text-specimen uppercase focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar disabled:opacity-40">
         {pending ? 'Signing in' : 'Sign in'}
       </button>
     </form>
