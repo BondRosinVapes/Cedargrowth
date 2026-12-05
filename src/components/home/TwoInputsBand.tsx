@@ -8,9 +8,10 @@ import { home } from '@/content/home';
 
 // Titles name the four plates. Bodies use only sentences already in the
 // method page, the home inputs copy, or the FAQ. The ink scrim sits behind
-// the type and fades into the plate. Below 768 it covers the lower 80
-// percent so the smaller type still sits on the fade. From 768 it covers
-// the lower 45 percent, as before. The upper plate stays untinted.
+// the type and fades into the plate. Below 768 the plate is 25 percent
+// taller than 4:5, and the scrim keeps the same depth as that 4:5 plate
+// (64 percent of the taller plate). From 768 it covers the lower 45
+// percent, as before. The upper plate stays untinted.
 const STAGES: {
   title: string;
   body: string;
@@ -56,7 +57,8 @@ const STAGES: {
 
 // Home Section A. The header is the Bond way line, then four numbered plates.
 // Below 768 (the breakpoint where these plates used to stack) they are two
-// by two, 4:5, with a 30px numeral, 16px title, and 12px body. From 768 the
+// by two, 16:25 (4:5 made 25 percent taller), with a 30px numeral, 16px
+// title, and 12px body. The extra height is video. From 768 the
 // previous layout returns: two by two at 3:5, four across from 1024 at 9:16
 // (about 1.78), still inside the measured Bond Way range. Corners follow
 // that page: 15px, then 1.1vw from 1024. The plates rise 100ms apart.
@@ -95,7 +97,7 @@ export function TwoInputsBand() {
             return (
               <li key={stage.title} className="min-w-0">
                 <Rise delay={index * 0.1} className="[--cg-dur:360ms]">
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-[15px] border border-bone/40 bg-ink md:aspect-[3/5] lg:aspect-[9/16] lg:rounded-[1.1vw]">
+                  <div className="relative aspect-[16/25] overflow-hidden rounded-[15px] border border-bone/40 bg-ink md:aspect-[3/5] lg:aspect-[9/16] lg:rounded-[1.1vw]">
                     <InputPlateVideo
                       mp4={stage.media.mp4}
                       webm={stage.media.webm}
@@ -103,7 +105,7 @@ export function TwoInputsBand() {
                     />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[80%] md:h-[45%]"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[64%] md:h-[45%]"
                       style={{
                         backgroundImage:
                           'linear-gradient(to top, rgb(var(--surface-ink) / 0.92) 0%, rgb(var(--surface-ink) / 0.92) 68%, transparent 100%)',
