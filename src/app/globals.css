@@ -367,3 +367,24 @@
   }
 }
 
+/*
+  Solventless line, below 768. Two identical sets sit in one track. A linear
+  translate of exactly half the track brings the copy into the place of the
+  original, so the loop does not jump. 36s is about 36px per second at 375
+  (65vw cards plus a 16px margin). No pause. Reduced motion hides the track.
+*/
+@keyframes absenceMarquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.absence-marquee {
+  animation: absenceMarquee 36s linear infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .absence-marquee {
+    animation: none;
+    will-change: auto;
+  }
+}
+
