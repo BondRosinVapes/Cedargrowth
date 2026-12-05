@@ -7,8 +7,10 @@ import { ProcessLine } from '@/components/home/ProcessLine';
 import { home } from '@/content/home';
 
 // Titles name the four plates. Bodies use only sentences already in the
-// method page, the home inputs copy, or the FAQ. The ink scrim covers only
-// the lower 45 percent, behind the type. The upper plate stays untinted.
+// method page, the home inputs copy, or the FAQ. The ink scrim sits behind
+// the type and fades into the plate. On a phone it covers the lower 80
+// percent so the smaller type still sits on the fade. From 768 it covers
+// the lower 45 percent. The upper plate stays untinted.
 const STAGES: {
   title: string;
   body: string;
@@ -53,11 +55,12 @@ const STAGES: {
 ];
 
 // Home Section A. The header is the Bond way line, then four numbered plates.
-// One column on a phone, two by two from 768, four across from 1024.
-// Phone cards are 3:4. From 768 they are 3:5 (about 1.67). From 1024 they
-// are 9:16 (about 1.78), still inside the measured Bond Way range. Corners
-// follow that page: 15px, then 1.1vw from 1024. The plates rise 100ms apart.
-// Reduced motion keeps the shared reveal off and holds each poster.
+// Two by two on a phone and from 768, four across from 1024.
+// Phone cards are 4:5, with a 30px numeral, 16px title, and 12px body.
+// From 768 they are 3:5 (about 1.67). From 1024 they are 9:16 (about 1.78),
+// still inside the measured Bond Way range. Corners follow that page: 15px,
+// then 1.1vw from 1024. The plates rise 100ms apart. Reduced motion keeps
+// the shared reveal off and holds each poster.
 
 export function TwoInputsBand() {
   return (
@@ -86,13 +89,13 @@ export function TwoInputsBand() {
             The Process
           </h2>
           <ProcessLine />
-          <ol className="grid list-none grid-cols-1 gap-10 md:grid-cols-2 md:gap-gutter lg:grid-cols-4">
+          <ol className="grid list-none grid-cols-2 gap-gutter-mobile md:gap-gutter lg:grid-cols-4">
           {STAGES.map((stage, index) => {
             const numeral = String(index + 1).padStart(2, '0');
             return (
               <li key={stage.title} className="min-w-0">
                 <Rise delay={index * 0.1} className="[--cg-dur:360ms]">
-                  <div className="relative aspect-[3/4] overflow-hidden rounded-[15px] border border-bone/40 bg-ink md:aspect-[3/5] lg:aspect-[9/16] lg:rounded-[1.1vw]">
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-[15px] border border-bone/40 bg-ink md:aspect-[3/5] lg:aspect-[9/16] lg:rounded-[1.1vw]">
                     <InputPlateVideo
                       mp4={stage.media.mp4}
                       webm={stage.media.webm}
@@ -100,23 +103,23 @@ export function TwoInputsBand() {
                     />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%]"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[80%] md:h-[45%]"
                       style={{
                         backgroundImage:
                           'linear-gradient(to top, rgb(var(--surface-ink) / 0.92) 0%, rgb(var(--surface-ink) / 0.92) 68%, transparent 100%)',
                       }}
                     />
-                    <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 px-4 pb-4 md:px-5 lg:px-3">
+                    <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-1 px-2.5 pb-2.5 md:gap-2 md:px-5 md:pb-4 lg:px-3">
                       <span
                         aria-hidden="true"
-                        className="font-display text-display-l leading-none text-bone lg:text-[26px] xl:text-display-xl-m xl:leading-none"
+                        className="font-display text-[30px] leading-none text-bone md:text-display-l lg:text-[26px] xl:text-display-xl-m xl:leading-none"
                       >
                         {numeral}
                       </span>
-                      <h3 className="whitespace-nowrap font-display text-[24px] leading-none text-bone md:text-[28px] lg:text-[18px] xl:text-[22px]">
+                      <h3 className="whitespace-nowrap font-display text-[16px] leading-none text-bone md:text-[28px] lg:text-[18px] xl:text-[22px]">
                         {stage.title}
                       </h3>
-                      <p className="min-h-[5em] text-body-m-m text-bone/80 md:text-body-m lg:min-h-[5.7em] lg:text-caption lg:leading-[1.4] xl:min-h-[5em] xl:text-body-m-m">
+                      <p className="min-h-[7.5em] text-caption-m text-bone/80 md:min-h-[5em] md:text-body-m md:leading-[1.65] lg:min-h-[5.7em] lg:text-caption lg:leading-[1.4] xl:min-h-[5em] xl:text-body-m-m">
                         {stage.body}
                       </p>
                     </div>
