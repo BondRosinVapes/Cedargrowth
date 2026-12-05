@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { Chip } from '@/components/sales/ui';
 import { BTN_BASE, LINK_BTN_QUIET, TYPE } from '@/components/sales/look';
+import { StandardSpecs } from '@/components/products/StandardSpecs';
 import { SOFT_CELL, SOFT_LABEL, SOFT_TILE } from '@/components/shell/soft';
 import { LINES, PIGMENT_MARK } from '@/lib/lines';
 import { showcase } from '@/content/products-showcase';
@@ -98,16 +99,14 @@ export function BondReleasing() {
           ))}
         </ul>
 
-        <div className={`mt-4 flex flex-col gap-4 p-6 md:p-8 ${SOFT_TILE}`}>
-          <h3 className={TYPE.title}>{r.standardHeading}</h3>
-          <dl className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-5">
-            {r.standard.map((s) => (
-              <div key={s.label} className={`${SOFT_CELL} flex min-w-0 flex-col gap-1`}>
-                <dt className={SOFT_LABEL}>{s.label}</dt>
-                <dd className={TYPE.bodyStrong}>{s.value}</dd>
-              </div>
-            ))}
-          </dl>
+        <div className="mt-12 md:mt-16">
+          <h3
+            id="same-standard"
+            className="font-display text-heading-m-m text-primary md:text-heading-m"
+          >
+            {r.standardHeading}
+          </h3>
+          <StandardSpecs specs={r.standard} labelledBy="same-standard" />
         </div>
       </div>
     </section>
