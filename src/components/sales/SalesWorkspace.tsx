@@ -7,7 +7,7 @@ import { TargetsPanel } from './TargetsPanel';
 import { NotificationsPanel, ThresholdSignoff, alertTabLabel, useAlertCount } from './ManagerTools';
 import { AlertTriangle, ArrowDownAZ, ArrowUpRight, CalendarCheck, CalendarClock, CalendarPlus, Mail, Check, ChevronDown, Flag, Handshake, Layers, MapPin, ShieldCheck, Store, TrendingUp, Users } from 'lucide-react';
 import { MODERN_LOOK, TYPE, BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, LINK_BTN_QUIET, ITEM_CARD, ITEM_GRID } from './look';
-import { BENTO_GRID, BENTO_TILE, BENTO_TILE_HOVER, Chip, CollapsibleTile, EmptyState, FilterChip, MixBar, NOTICE, SectionHeader, SkeletonBlock, Spinner, StatTile, bentoSpan, priorityTone, stageTone, trendTone } from './ui';
+import { BENTO_GRID, BENTO_TILE, BENTO_TILE_HOVER, Chip, CollapsibleTile, EmptyState, FilterChip, MixBar, NOTICE, SectionHeader, SkeletonBlock, Spinner, StatTile, TAB_BAR, bentoSpan, priorityTone, stageTone, tabClass, trendTone } from './ui';
 import { EmailPanel, MeetingPanel } from '@/components/google/SalesGoogleActions';
 import { ACCOUNT_STAGES, ACCOUNT_STAGE_LABEL, UPDATE_CHANNELS, CHANNEL_LABEL, UPDATE_OUTCOMES } from '@/lib/sales/stages';
 
@@ -105,17 +105,17 @@ export function SalesWorkspace({ scope, google = null }: { scope: 'all' | 'own';
 
   return (
     <div className="flex flex-col gap-6">
-      <nav aria-label="Sales views" className="flex flex-wrap items-center gap-1.5 rounded-card border border-hairline/60 bg-bone/50 p-1.5">
+      <nav aria-label="Sales views" className={TAB_BAR}>
         {TABS.filter((item) => manager || !MANAGER_TABS.includes(item)).map((item) => {
           const Icon = (TAB_ICON as Partial<Record<Tab, typeof Store>>)[item];
           return (
-            <button key={item} type="button" onClick={() => setTab(item)} aria-pressed={tab === item} className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-tile px-3.5 py-2 text-body-s font-medium leading-none active:translate-y-px motion-safe:transition motion-safe:duration-hover ${tab === item ? 'bg-clinical text-primary shadow-card ring-1 ring-hairline/70 hover:bg-clinical hover:text-cedar' : 'text-secondary hover:bg-cedar/10 hover:text-cedar active:bg-cedar/20'}`}>
+            <button key={item} type="button" onClick={() => setTab(item)} aria-pressed={tab === item} className={tabClass(tab === item)}>
               {Icon ? <Icon aria-hidden="true" className={`h-4 w-4 ${tab === item ? 'text-cedar' : 'text-tertiary'}`} strokeWidth={1.75} /> : null}
               {item === 'alerts' ? alertTabLabel(alertCount) : item === 'targets' && !manager ? 'My target' : TAB_LABEL[item]}{item === 'in-contact' && (data.inContact?.length ?? 0) > 0 ? ` (${data.inContact?.length})` : ''}
             </button>
           );
         })}
-        <Link href="/sales/field" className={`inline-flex min-h-[44px] items-center gap-2 rounded-tile border px-3.5 py-2 text-body-s font-medium leading-none active:translate-y-px motion-safe:transition motion-safe:duration-hover ${LINK_BTN_QUIET}`}><MapPin aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />Field app and Maps stops<ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.75} /></Link>
+        <Link href="/sales/field" className={`inline-flex min-h-[44px] w-full min-w-0 items-center justify-start gap-2 rounded-tile border px-1.5 py-2 font-medium leading-snug max-md:text-caption-m max-md:tracking-[0] md:w-auto md:px-3.5 md:text-body-s md:leading-none [@media(hover:hover)_and_(pointer:fine)]:active:translate-y-px motion-safe:transition motion-safe:duration-hover ${LINK_BTN_QUIET}`}><MapPin aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.75} />Field app and Maps stops<ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} /></Link>
       </nav>
       {/* Keyed on the tab so each view fades in; motion-safe keeps it still for reduced motion. */}
       <div key={tab} className="flex flex-col gap-6 motion-safe:animate-fade">

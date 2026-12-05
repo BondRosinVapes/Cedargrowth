@@ -80,7 +80,7 @@ export function AdminDashboard({ purchasingBuilt }: { purchasingBuilt: boolean }
         {TABS.map((item) => {
           const Icon = TAB_ICON[item];
           return (
-            <button key={item} type="button" aria-pressed={tab === item} onClick={() => setTab(item)} className={tabClass(tab === item)}>
+            <button key={item} type="button" aria-pressed={tab === item} onClick={() => setTab(item)} className={`${tabClass(tab === item)}${item === 'employees' ? ' col-span-2 md:col-auto' : ''}`}>
               <Icon aria-hidden="true" className={`h-4 w-4 ${tab === item ? 'text-cedar' : 'text-tertiary'}`} strokeWidth={1.75} />
               {item === 'alerts' ? alertTabLabel(alertCount) : TAB_LABEL[item]}
             </button>
