@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { requirePortal } from '@/lib/portals/gate';
+import { GoogleConnectionCard, googleNotice } from '@/components/google/GoogleConnectionCard';
+import { googleViewFor } from '@/lib/google/route';
 import { PortalFrame } from '@/components/portals/PortalFrame';
 import { PurchasingWorkspace } from '@/components/purchasing/PurchasingWorkspace';
 import { TYPE } from '@/components/sales/look';
@@ -17,14 +19,17 @@ export const metadata: Metadata = {
 // Supplier inquiries by category: list with filters, detail, add, edit, quick
 // status change. No orders (Nabis handles orders and collections; Metrc is
 // wholesale only). No Canix. Sales reps and the sales manager get 404.
-export default async function PurchasingPortalPage() {
-  const { access } = await requirePortal('purchasing');
+export default async function PurchasingPortalPage({ searchParams }: { searchParams?: { google?: string | string[] } }) {
+  const session = await requirePortal('purchasing');
+  const { access } = session;
+  const google = await googleViewFor(session);
   return (
     <PortalFrame portal="purchasing" access={access} title="Purchasing">
       <p className={`max-w-prose ${TYPE.intro}`}>
         Supplier inquiries by category. Orders and collections stay in Nabis; Canix is not connected.
       </p>
       <PurchasingWorkspace />
+      <GoogleConnectionCard status={google.status} next="/purchasing" notice={googleNotice(searchParams?.google)} />
     </PortalFrame>
   );
 }

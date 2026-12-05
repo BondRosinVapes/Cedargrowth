@@ -5,9 +5,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { DeskTab, type DeskTabName } from './DeskTab';
 import { TargetsPanel } from './TargetsPanel';
 import { NotificationsPanel, ThresholdSignoff, alertTabLabel, useAlertCount } from './ManagerTools';
-import { AlertTriangle, ArrowDownAZ, ArrowUpRight, CalendarCheck, CalendarClock, Check, ChevronDown, Flag, Handshake, Layers, MapPin, ShieldCheck, Store, TrendingUp, Users } from 'lucide-react';
+import { AlertTriangle, ArrowDownAZ, ArrowUpRight, CalendarCheck, CalendarClock, CalendarPlus, Mail, Check, ChevronDown, Flag, Handshake, Layers, MapPin, ShieldCheck, Store, TrendingUp, Users } from 'lucide-react';
 import { MODERN_LOOK, TYPE, BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, LINK_BTN_QUIET, ITEM_CARD, ITEM_GRID } from './look';
 import { BENTO_GRID, BENTO_TILE, BENTO_TILE_HOVER, Chip, CollapsibleTile, EmptyState, FilterChip, MixBar, NOTICE, SectionHeader, SkeletonBlock, Spinner, StatTile, bentoSpan, priorityTone, stageTone, trendTone } from './ui';
+import { EmailPanel, MeetingPanel } from '@/components/google/SalesGoogleActions';
 import { ACCOUNT_STAGES, ACCOUNT_STAGE_LABEL, UPDATE_CHANNELS, CHANNEL_LABEL, UPDATE_OUTCOMES } from '@/lib/sales/stages';
 
 type TodayItem = { accountId: string; displayName: string; city: string | null; reason: string; detail: string; nextAction: string; priority: string | null };
@@ -44,13 +45,18 @@ function stageBar(stage: string | null): string {
   return tone === 'pass' ? 'bg-pass' : tone === 'fail' ? 'bg-fail' : tone === 'cedar' ? 'bg-cedar' : 'bg-tertiary/50';
 }
 
-export function SalesWorkspace({ scope }: { scope: 'all' | 'own' }) {
+// Google actions (P21): present only when the rep has connected Google with
+// the matching scope. Absent or not connected: the account cards are unchanged.
+export type SalesGoogle = { from: string; gmail: boolean; calendar: boolean; today: string };
+
+export function SalesWorkspace({ scope, google = null }: { scope: 'all' | 'own'; google?: SalesGoogle | null }) {
   const [tab, setTab] = useState<Tab>('today');
   const manager = scope === 'all';
   const [alertCount, reloadCount] = useAlertCount(manager);
   const [data, setData] = useState<TodayBody | null>(null);
   const [market, setMarket] = useState<MarketRow[] | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [googleAction, setGoogleAction] = useState<{ id: string; mode: 'email' | 'meeting' } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   // View-only controls: they filter and sort the accounts already loaded, nothing is requested.
   const [stageFilter, setStageFilter] = useState<string | null>(null);
@@ -119,6 +125,14 @@ export function SalesWorkspace({ scope }: { scope: 'all' | 'own' }) {
         {tab === 'targets' ? <TargetsPanel modern /> : null}
         {manager && tab === 'alerts' ? <NotificationsPanel modern onChange={reloadCount} /> : null}
         {manager && tab === 'thresholds' ? <ThresholdSignoff modern /> : null}
+        {googleAction && google ? (() => {
+          const row = accounts.find((a) => a.id === googleAction.id);
+          if (!row) return null;
+          const done = async (text: string) => { setGoogleAction(null); setMessage(text); await load(); };
+          return googleAction.mode === 'email'
+            ? <EmailPanel accountId={row.id} accountName={row.displayName} from={google.from} onDone={done} onCancel={() => setGoogleAction(null)} />
+            : <MeetingPanel accountId={row.id} accountName={row.displayName} today={google.today} onDone={done} onCancel={() => setGoogleAction(null)} />;
+        })() : null}
         {current ? (
           <UpdateForm account={current} onDone={async (text) => { setEditing(null); setMessage(text); await load(); }} onCancel={() => setEditing(null)} />
         ) : null}
@@ -199,7 +213,7 @@ export function SalesWorkspace({ scope }: { scope: 'all' | 'own' }) {
             ) : null}
             {accounts.length > 0 ? <p role="status" className={TYPE.meta}>Showing {visibleAccounts.length} of {accounts.length}</p> : null}
             <ul className={ITEM_GRID}>
-              {visibleAccounts.map((row, index) => <AccountCard key={row.id} row={row} scope={scope} span={bentoSpan(index, visibleAccounts.length)} onUpdate={() => setEditing(row.id)} />)}
+              {visibleAccounts.map((row, index) => <AccountCard key={row.id} row={row} scope={scope} span={bentoSpan(index, visibleAccounts.length)} onUpdate={() => { setGoogleAction(null); setEditing(row.id); }} google={google} onGoogle={(mode) => { setEditing(null); setGoogleAction({ id: row.id, mode }); }} />)}
             </ul>
           </section>
         ) : null}
@@ -235,7 +249,7 @@ export function SalesWorkspace({ scope }: { scope: 'all' | 'own' }) {
 
 // One account tile. The Update button is the same single click as before;
 // the chevron only unfolds fields that were already loaded.
-function AccountCard({ row, scope, span, onUpdate }: { row: AccountRow; scope: 'all' | 'own'; span: string; onUpdate: () => void }) {
+function AccountCard({ row, scope, span, onUpdate, google = null, onGoogle }: { row: AccountRow; scope: 'all' | 'own'; span: string; onUpdate: () => void; google?: SalesGoogle | null; onGoogle?: (mode: 'email' | 'meeting') => void }) {
   const [open, setOpen] = useState(false);
   const detailId = `account-more-${row.id}`;
   return (
@@ -258,10 +272,12 @@ function AccountCard({ row, scope, span, onUpdate }: { row: AccountRow; scope: '
           </dl>
         ) : null}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button type="button" aria-expanded={open} aria-controls={detailId} aria-label={open ? `Hide details for ${row.displayName}` : `Show details for ${row.displayName}`} onClick={() => setOpen(!open)} className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-pill text-tertiary hover:bg-cedar/10 hover:text-cedar active:bg-cedar/20 motion-safe:transition motion-safe:duration-hover">
           <ChevronDown aria-hidden="true" className={`h-5 w-5 motion-safe:transition motion-safe:duration-hover ${open ? 'rotate-180' : ''}`} />
         </button>
+        {google?.gmail && onGoogle ? <button type="button" className={`${btn} ${BTN_QUIET}`} onClick={() => onGoogle('email')} aria-label={`Email ${row.displayName}`}><Mail aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />Email</button> : null}
+        {google?.calendar && onGoogle ? <button type="button" className={`${btn} ${BTN_QUIET}`} onClick={() => onGoogle('meeting')} aria-label={`Schedule meeting with ${row.displayName}`}><CalendarPlus aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />Schedule meeting</button> : null}
         <button type="button" className={`${btn} ${BTN_OUTLINE}`} onClick={onUpdate}>Update</button>
       </div>
     </li>

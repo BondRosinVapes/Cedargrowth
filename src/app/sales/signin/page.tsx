@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
 };
 
-export default function SalesSignInPage({ searchParams }: { searchParams?: { next?: string } }) {
+export default function SalesSignInPage({ searchParams }: { searchParams?: { next?: string; then?: string } }) {
   const nextPath = safeSalesReturnPath(searchParams?.next);
   return (
     <section className="bg-parchment py-16 md:py-24">
@@ -26,7 +26,7 @@ export default function SalesSignInPage({ searchParams }: { searchParams?: { nex
             sign-in remains valid on its own and is not replaced by this form.
           </p>
         </div>
-        <SignInForm nextPath={nextPath} />
+        <SignInForm nextPath={nextPath} thenGoogle={isPortalsEnabled() && searchParams?.then === 'google'} />
         {isPortalsEnabled() ? (
           <p className="text-caption text-secondary">
             <Link href="/sales/signin/reset" className="underline">Forgot your password?</Link>
