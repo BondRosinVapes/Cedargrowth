@@ -13,7 +13,7 @@ export function BondDevices({ products }: { products: readonly Product[] }) {
       <ul
         id="bond-devices"
         aria-label="The Bond collection"
-        className="grid grid-cols-3 items-end gap-1 md:gap-4"
+        className="grid grid-cols-3 items-end gap-6 md:gap-4"
       >
         {products.map((product, index) => (
           <li key={product.name} className="min-w-0">
@@ -32,15 +32,15 @@ export function BondDevices({ products }: { products: readonly Product[] }) {
                         alt={product.alt}
                         width={DEVICE_WIDTH}
                         height={DEVICE_HEIGHT}
-                        sizes="(max-width: 767px) 33vw, 207px"
+                        sizes="(max-width: 767px) 18vw, 207px"
                         loading="lazy"
                         decoding="async"
-                        className="bond-device mx-auto block h-auto w-full min-w-0 max-w-full object-contain md:h-64 md:w-auto lg:h-96"
+                        className="bond-device mx-auto block h-auto w-[72%] min-w-0 max-w-[72%] object-contain md:h-64 md:w-auto md:max-w-none lg:h-96"
                       />
                     </picture>
                   </Link>
                 </div>
-                <figcaption className="w-full max-w-full text-center font-mono text-specimen-m text-secondary md:text-specimen">
+                <figcaption className="w-full max-w-full text-center font-mono text-[10px] leading-[1.4] tracking-[0.04em] text-secondary md:text-specimen">
                   {product.name}
                 </figcaption>
               </figure>
