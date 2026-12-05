@@ -46,8 +46,6 @@
 
   /* OCM warning bar. Bond's live footer yellow, #FFFF00, with ink type on it. */
   --ocm-yellow: 255 255 0;           /* #FFFF00 New York OCM warning band */
-  /* Fallback until the bar measures itself. The component overwrites this. */
-  --ocm-bar-offset: 5.5rem;
 
   /*
     Wellness line pigments. Used only as a 3px marker rule, a tinted plate, or

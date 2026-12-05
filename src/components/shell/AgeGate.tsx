@@ -83,7 +83,7 @@ export function AgeGate() {
       aria-modal="true"
       aria-labelledby="age-gate-heading"
       data-age-gate=""
-      className="fixed inset-0 z-50 flex flex-col bg-parchment pb-[var(--ocm-bar-offset,5.5rem)]"
+      className="fixed inset-0 z-50 flex flex-col bg-parchment"
     >
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-page-margin-mobile py-16 md:px-page-margin">
       <div className="flex w-full max-w-editorial flex-col gap-8 border border-hairline bg-parchment p-8 md:p-12">

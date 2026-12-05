@@ -33,7 +33,6 @@
   inset: 0;
   overflow: auto;
   z-index: 9999;
-  padding-bottom: var(--ocm-bar-offset, 5.5rem);
   background: var(--k-surface);
   color: var(--k-primary);
   font-family: var(--k-font-ui);

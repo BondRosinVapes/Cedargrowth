@@ -4,11 +4,9 @@ import { AGE_LINE, FACILITY_ADDRESS, UNKNOWNS, BRAND } from '@/lib/site';
 import { Unknown } from '@/components/atoms/Unknown';
 import { Logo } from './Logo';
 import { NewsletterForm } from './NewsletterForm';
-import { OcmWarning } from './OcmWarning';
 
 // Footer on ink (Block 9). Four link columns, license identifier, address, the
 // 21 plus line, the required state warning block, and a small newsletter row.
-// The yellow OCM band is mounted here and fixed to the viewport bottom.
 // License and the older warning caption stay UNKNOWN until confirmed.
 
 export function Footer() {
@@ -83,7 +81,6 @@ export function Footer() {
         </div>
       </div>
       </div>
-      <OcmWarning />
     </footer>
   );
 }

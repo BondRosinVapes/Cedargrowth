@@ -3,7 +3,6 @@
 import { useEffect } from 'react';
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { ButtonLink } from '@/components/atoms/ButtonLink';
-import { OcmWarning } from '@/components/shell/OcmWarning';
 import '../../tokens.css';
 import './globals.css';
 
@@ -44,7 +43,6 @@ export default function GlobalError({
             </div>
           </div>
         </section>
-        <OcmWarning />
       </body>
     </html>
   );
