@@ -109,17 +109,6 @@ export function BondReleasing() {
             ))}
           </dl>
         </div>
-
-        <div className={`mt-4 flex flex-col gap-3 p-6 md:p-8 ${SOFT_TILE}`}>
-          <h3 className={TYPE.label}>{r.noticesHeading}</h3>
-          <ul className="flex flex-col gap-2">
-            {r.notices.map((n) => (
-              <li key={n} className={TYPE.meta}>
-                {n}
-              </li>
-            ))}
-          </ul>
-        </div>
       </div>
     </section>
   );

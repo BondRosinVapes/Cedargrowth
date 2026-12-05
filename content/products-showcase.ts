@@ -3,7 +3,7 @@
 //
 // The three Bond vapes use Bond's own published wording, verbatim, from
 // https://www.bondvapes.com/collection (names, descriptions, target aroma, the
-// shared facts and the notices) and the product pages /no-1, /no-2, /no-3.
+// shared facts) and the product pages /no-1, /no-2, /no-3.
 // Their images are Bond's own published images, saved under public/bond/collection
 // (no hotlinking). No price, no purchase action, and no code, coupon or discount
 // wording appears. The CedarGrowth pipeline lists names and formats only, with no
@@ -77,15 +77,6 @@ export const showcase = {
       { label: 'Device', value: 'All-in-one, inhale-activated, USB-C rechargeable' },
       { label: 'Settings', value: 'Three presets: soft, standard, full' },
       { label: 'Testing', value: 'Every lot tested by a licensed NY lab, with a QR code to results' },
-    ],
-    // Notices as Bond publishes them on its collection and product pages.
-    noticesHeading: 'Notices from Bond',
-    notices: [
-      'For use only by persons 21 years of age and older. Keep out of reach of children and pets. If someone accidentally consumes cannabis, contact the Poison Center. Consume responsibly.',
-      'Cannabis can impair concentration and coordination. Do not operate a vehicle or machinery under the influence of cannabis.',
-      'There may be health risks associated with consumption of this product.',
-      'Cannabis is not recommended for use by persons who are pregnant or nursing.',
-      'Concerned about your cannabis use? Contact the New York State HOPEline by texting HOPENY (467369), calling 1-877-8-HOPENY (18778467369), or visiting oasas.ny.gov/hopeline.',
     ],
   },
   prerollBanner: {
