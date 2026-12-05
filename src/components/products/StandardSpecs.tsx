@@ -84,15 +84,6 @@ const CLIPS: Record<string, Clip> = {
   },
 };
 
-// 3 + 2 on large screens: three cards, then two centered on the next row.
-const PLACEMENT = [
-  'lg:col-span-2',
-  'lg:col-span-2',
-  'lg:col-span-2',
-  'lg:col-span-2 lg:col-start-2',
-  'lg:col-span-2 lg:col-start-4',
-];
-
 const FILM =
   'pointer-events-none absolute inset-0 h-full w-full object-cover motion-safe:duration-image motion-safe:ease-cedar motion-safe:group-hover:scale-105';
 
@@ -189,9 +180,9 @@ function SpecCard({ spec, clip }: { spec: Spec; clip: Clip | undefined }) {
   return (
     <div
       ref={rootRef}
-      className="group relative flex aspect-[3/4] w-full flex-col overflow-hidden rounded-card border border-inverse/10 bg-ink shadow-card motion-safe:transition motion-safe:duration-hover motion-safe:ease-cedar motion-safe:hover:-translate-y-1 motion-safe:hover:scale-[1.015] hover:shadow-lift"
+      className="group relative flex h-full w-full flex-col overflow-hidden rounded-card border border-inverse/10 bg-ink shadow-card motion-safe:transition motion-safe:duration-hover motion-safe:ease-cedar motion-safe:hover:-translate-y-1 motion-safe:hover:scale-[1.015] hover:shadow-lift"
     >
-      <div className="cg-spec-film pointer-events-none absolute inset-x-0 top-0 h-[72%] overflow-hidden">
+      <div className="cg-spec-film pointer-events-none relative aspect-[5/3] w-full overflow-hidden">
         {clip ? (
           <picture>
             <source srcSet={clip.posterWebp} type="image/webp" />
@@ -233,13 +224,11 @@ function SpecCard({ spec, clip }: { spec: Spec; clip: Clip | undefined }) {
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_50%_at_50%_0%,rgb(var(--text-inverse)/0.14),transparent_70%)]"
         />
       </div>
-      <div className="relative z-10 mt-auto flex min-h-[34%] flex-col justify-end gap-2 px-4 pb-5 pt-6 sm:px-5">
-        <dt className="font-display text-heading-m-m font-medium leading-none text-inverse md:text-heading-m">
+      <div className="relative z-10 flex flex-1 flex-col gap-1 px-2 pb-2 pt-2 lg:px-2.5 lg:pb-2.5 lg:pt-2.5">
+        <dt className="font-display text-[13px] font-medium leading-none text-inverse lg:text-[15px]">
           {spec.label}
         </dt>
-        <dd className="text-body-m-m font-medium text-inverse md:text-body-m" style={{ lineHeight: 1.35 }}>
-          {spec.value}
-        </dd>
+        <dd className="text-[12px] font-medium leading-snug text-inverse">{spec.value}</dd>
       </div>
     </div>
   );
@@ -255,13 +244,10 @@ export function StandardSpecs({
   return (
     <dl
       aria-labelledby={labelledBy}
-      className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-6 lg:overflow-visible lg:py-2"
+      className="mt-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-5 md:gap-2 md:overflow-visible lg:gap-2.5"
     >
-      {specs.map((spec, index) => (
-        <div
-          key={spec.label}
-          className={`w-[80%] max-w-[300px] shrink-0 snap-start sm:w-[46%] lg:w-auto lg:max-w-none lg:min-w-0 ${PLACEMENT[index] ?? 'lg:col-span-2'}`}
-        >
+      {specs.map((spec) => (
+        <div key={spec.label} className="flex w-[78%] max-w-[240px] shrink-0 snap-start md:w-auto md:max-w-none md:min-w-0">
           <SpecCard spec={spec} clip={CLIPS[spec.label]} />
         </div>
       ))}
