@@ -98,14 +98,21 @@ function readSaveData(): boolean {
   return connection?.saveData === true;
 }
 
-function SpecCard({ spec, clip }: { spec: Spec; clip: Clip | undefined }) {
-  const rootRef = useRef<HTMLDivElement>(null);
+function SpecCard({
+  spec,
+  clip,
+  playVideos,
+  duplicate = false,
+}: {
+  spec: Spec;
+  clip: Clip | undefined;
+  playVideos: boolean;
+  duplicate?: boolean;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [reduce, setReduce] = useState(true);
   const [saveData, setSaveData] = useState(false);
   const [ready, setReady] = useState(false);
-  const [inView, setInView] = useState(false);
-  const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
@@ -128,24 +135,9 @@ function SpecCard({ spec, clip }: { spec: Spec; clip: Clip | undefined }) {
   const holdStill = !ready || reduce || saveData || !clip;
 
   useEffect(() => {
-    const root = rootRef.current;
-    if (!root || holdStill) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        const ratio = entry?.intersectionRatio ?? 0;
-        setInView(ratio >= 0.55);
-        if (ratio >= 0.08) setStarted(true);
-      },
-      { rootMargin: '48px 0px', threshold: [0, 0.08, 0.55] },
-    );
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, [holdStill]);
-
-  useEffect(() => {
     const video = videoRef.current;
     if (!video || !clip || holdStill) return;
-    if (!inView || document.hidden) {
+    if (!playVideos || document.hidden) {
       video.pause();
       return;
     }
@@ -155,7 +147,7 @@ function SpecCard({ spec, clip }: { spec: Spec; clip: Clip | undefined }) {
       void video.play().catch(() => {});
     };
     const sync = () => {
-      if (document.hidden || !inView) {
+      if (document.hidden || !playVideos) {
         video.pause();
         return;
       }
@@ -173,14 +165,14 @@ function SpecCard({ spec, clip }: { spec: Spec; clip: Clip | undefined }) {
       video.removeEventListener('canplay', play);
       document.removeEventListener('visibilitychange', sync);
     };
-  }, [holdStill, inView, started, clip]);
+  }, [holdStill, playVideos, clip]);
 
-  const showVideo = Boolean(clip) && started && !holdStill;
+  const showVideo = Boolean(clip) && playVideos && !holdStill;
 
   return (
     <div
-      ref={rootRef}
       className="group relative flex h-full w-full flex-col overflow-hidden rounded-card border border-inverse/10 bg-ink shadow-card motion-safe:transition motion-safe:duration-hover motion-safe:ease-cedar motion-safe:hover:-translate-y-1 motion-safe:hover:scale-[1.015] hover:shadow-lift"
+      tabIndex={duplicate ? -1 : undefined}
     >
       <div className="cg-spec-film pointer-events-none relative aspect-[5/3] w-full overflow-hidden">
         {clip ? (
@@ -234,6 +226,36 @@ function SpecCard({ spec, clip }: { spec: Spec; clip: Clip | undefined }) {
   );
 }
 
+function SpecSet({
+  specs,
+  labelledBy,
+  playVideos,
+  duplicate = false,
+}: {
+  specs: readonly Spec[];
+  labelledBy?: string;
+  playVideos: boolean;
+  duplicate?: boolean;
+}) {
+  const cards = specs.map((spec) => (
+    <div key={duplicate ? `${spec.label}-loop` : spec.label} className="cg-spec-slot">
+      <SpecCard spec={spec} clip={CLIPS[spec.label]} playVideos={playVideos} duplicate={duplicate} />
+    </div>
+  ));
+  if (duplicate) {
+    return (
+      <div className="cg-spec-half cg-spec-duplicate" aria-hidden="true">
+        {cards}
+      </div>
+    );
+  }
+  return (
+    <dl aria-labelledby={labelledBy} className="cg-spec-half">
+      {cards}
+    </dl>
+  );
+}
+
 export function StandardSpecs({
   specs,
   labelledBy,
@@ -241,16 +263,26 @@ export function StandardSpecs({
   specs: readonly Spec[];
   labelledBy: string;
 }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setNear(Boolean(entry?.isIntersecting)),
+      { rootMargin: '240px 0px', threshold: 0 },
+    );
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <dl
-      aria-labelledby={labelledBy}
-      className="mt-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-5 md:gap-2 md:overflow-visible lg:gap-2.5"
-    >
-      {specs.map((spec) => (
-        <div key={spec.label} className="flex w-[78%] max-w-[240px] shrink-0 snap-start md:w-auto md:max-w-none md:min-w-0">
-          <SpecCard spec={spec} clip={CLIPS[spec.label]} />
-        </div>
-      ))}
-    </dl>
+    <div ref={rootRef} className="cg-spec-marquee mt-4">
+      <div className="cg-spec-track">
+        <SpecSet specs={specs} labelledBy={labelledBy} playVideos={near} />
+        <SpecSet specs={specs} playVideos={near} duplicate />
+      </div>
+    </div>
   );
 }

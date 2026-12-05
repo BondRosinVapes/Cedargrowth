@@ -97,6 +97,72 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 160px 160px;
   }
+
+  /*
+    Continuous spec loop. Each slot is 220px of card plus 12px of trailing
+    gap, so five slots are 1160px and the two halves are the same width.
+    1160px / 36px per second = 32.222s. The track moves from 0 to -50% on a
+    linear infinite timeline, which lands on the identical second half.
+  */
+  .cg-spec-marquee {
+    overflow: hidden;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .cg-spec-track {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+    animation: cg-spec-marquee 32.222s linear infinite;
+  }
+
+  .cg-spec-half {
+    display: flex;
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cg-spec-slot {
+    box-sizing: border-box;
+    flex: 0 0 232px;
+    width: 232px;
+    padding-right: 12px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cg-spec-marquee {
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cg-spec-track {
+      animation: none;
+      transform: none;
+      will-change: auto;
+    }
+
+    .cg-spec-marquee {
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+
+    .cg-spec-duplicate {
+      display: none;
+    }
+  }
+}
+
+@keyframes cg-spec-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 
 /*
