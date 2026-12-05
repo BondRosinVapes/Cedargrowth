@@ -222,6 +222,25 @@
     will-change: transform;
   }
 }
+/* Same lift on the mobile row. Touch has no fine pointer, so the rule above
+   never matched a phone. Room above the pen keeps the 12px rise inside the row. */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .bond-stage {
+    padding-top: 16px;
+  }
+  .bond-device {
+    transition:
+      transform 400ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      filter 400ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .bond-stage:hover .bond-device,
+  .bond-stage:focus-visible .bond-device,
+  .bond-stage:active .bond-device {
+    transform: translateY(-12px) rotate(-2.5deg) scale(1.02);
+    filter: drop-shadow(0 22px 14px rgb(28 27 25 / 0.1));
+    will-change: transform;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .bond-device {
     transform: none;
