@@ -12,7 +12,7 @@ import { AdminSales } from '@/components/sales/AdminSales';
 import { TargetsPanel } from '@/components/sales/TargetsPanel';
 import { NotificationsPanel, ThresholdSignoff, alertTabLabel, useAlertCount } from '@/components/sales/ManagerTools';
 import { MODERN_LOOK, TYPE, BTN_QUIET } from '@/components/sales/look';
-import { Avatar, BENTO_GRID, BENTO_TILE, Chip, CountUp, EmptyState, ProgressBar, Ring, SkeletonBlock, SortHead, StatRow, TABLE, TABLE_FRAME, TAB_BAR, TD, TD_STRONG, TR, priorityTone, stageTone, tabClass } from '@/components/sales/ui';
+import { Avatar, BENTO_GRID, BENTO_TILE, Chip, CountUp, EmptyState, ProgressBar, Ring, SkeletonBlock, SortHead, StatRow, TABLE, TABLE_FRAME, TAB_BAR, TD, TD_STRONG, TR, priorityTone, stageTone, tabClass, tabSpanClass } from '@/components/sales/ui';
 import type { Employee } from '@/lib/admin/employees';
 import type { Overview, Section } from '@/lib/admin/overview';
 
@@ -77,10 +77,10 @@ export function AdminDashboard({ purchasingBuilt }: { purchasingBuilt: boolean }
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="Admin views" className={TAB_BAR}>
-        {TABS.map((item) => {
+        {TABS.map((item, index) => {
           const Icon = TAB_ICON[item];
           return (
-            <button key={item} type="button" aria-pressed={tab === item} onClick={() => setTab(item)} className={`${tabClass(tab === item)}${item === 'employees' ? ' col-span-2 md:col-auto' : ''}`}>
+            <button key={item} type="button" aria-pressed={tab === item} onClick={() => setTab(item)} className={`${tabClass(tab === item)}${tabSpanClass(index, TABS.length)}`}>
               <Icon aria-hidden="true" className={`h-4 w-4 ${tab === item ? 'text-cedar' : 'text-tertiary'}`} strokeWidth={1.75} />
               {item === 'alerts' ? alertTabLabel(alertCount) : TAB_LABEL[item]}
             </button>

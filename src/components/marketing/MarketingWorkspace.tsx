@@ -13,7 +13,7 @@ import { ACCOUNT_STAGE_LABEL, ACCOUNT_STAGES } from '@/lib/sales/stages';
 import type { Facets, HomeSummary, TargetRow } from '@/lib/marketing/model';
 import { AlertTriangle, CalendarDays, Home as HomeIcon, ListChecks, MapPin, NotebookPen, RefreshCw, Search as SearchIcon, Store, Target, UserPlus, X } from 'lucide-react';
 import { BTN_BASE, BTN_PRIMARY, BTN_QUIET, MODERN_LOOK, TYPE } from '@/components/sales/look';
-import { Avatar, BENTO_GRID, BENTO_TILE, BENTO_TILE_HOVER, Chip, EmptyState, NOTICE, SkeletonBlock, Spinner, StatRow, TAB_BAR, priorityTone, stageTone, tabClass } from '@/components/sales/ui';
+import { Avatar, BENTO_GRID, BENTO_TILE, BENTO_TILE_HOVER, Chip, EmptyState, NOTICE, SkeletonBlock, Spinner, StatRow, TAB_BAR, priorityTone, stageTone, tabClass, tabSpanClass } from '@/components/sales/ui';
 
 const btn = BTN_BASE;
 const input = MODERN_LOOK.input;
@@ -94,11 +94,11 @@ export function MarketingWorkspace() {
   return (
     <section className="flex flex-col gap-6">
       <nav aria-label="Marketing sections" className={TAB_BAR}>
-        {TABS.map(([id, label]) => {
+        {TABS.map(([id, label], index) => {
           const Icon = TAB_ICON[id];
           return (
-            <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={tabClass(tab === id)}>
-              <Icon aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
+            <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={`${tabClass(tab === id)}${tabSpanClass(index, TABS.length)}`}>
+              <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 ${tab === id ? 'text-cedar' : 'text-tertiary'}`} strokeWidth={1.75} />
               {label}
             </button>
           );
