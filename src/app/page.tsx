@@ -129,27 +129,27 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Block 5, the DNA test */}
-      <section className="bg-parchment py-16 md:py-40">
-        <div className="mx-auto grid max-w-content grid-cols-1 items-center gap-10 px-page-margin-mobile md:grid-cols-2 md:gap-16 md:px-page-margin">
+      {/* Block 5, the DNA test. The kit bleeds off the left edge and fades toward the copy. */}
+      <section className="relative overflow-hidden bg-parchment lg:h-[540px]">
+        <div className="cg-traits-mask pointer-events-none relative -mb-8 h-72 w-full md:h-80 lg:absolute lg:inset-y-0 lg:left-0 lg:mb-0 lg:h-full lg:w-[52%]">
           {home.placeholders.dna.image ? (
-            <div className="relative mx-auto aspect-[7/8] w-full max-w-[22rem] overflow-hidden">
-              <Image
-                src={home.placeholders.dna.image}
-                alt={home.placeholders.dna.alt}
-                fill
-                sizes="(min-width: 768px) 22rem, 100vw"
-                className="object-cover"
-              />
-            </div>
+            <Image
+              src={home.placeholders.dna.image}
+              alt={home.placeholders.dna.alt}
+              fill
+              sizes="(min-width: 1024px) 52vw, 100vw"
+              className="object-cover object-[center_28%] lg:object-[center_42%]"
+            />
           ) : (
             <Placeholder
               family={home.placeholders.dna.family}
               alt={home.placeholders.dna.alt}
-              className="aspect-[4/3]"
+              className="h-full w-full"
             />
           )}
-          <div className="flex flex-col items-start gap-6">
+        </div>
+        <div className="relative z-10 mx-auto flex w-full max-w-content items-center px-page-margin-mobile pb-16 md:px-page-margin md:pb-20 lg:h-full lg:pb-0">
+          <div className="flex w-full flex-col items-start gap-6 lg:ml-auto lg:w-[48%] lg:max-w-editorial">
             <Eyebrow>{home.dna.eyebrow}</Eyebrow>
             <h2 className="font-display text-heading-m-m md:text-heading-m text-primary">
               {home.dna.headline}
@@ -162,6 +162,18 @@ export default function HomePage() {
             </ButtonLink>
           </div>
         </div>
+        <style>{`
+          .cg-traits-mask {
+            -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 92%);
+            mask-image: linear-gradient(to bottom, #000 45%, transparent 92%);
+          }
+          @media (min-width: 1024px) {
+            .cg-traits-mask {
+              -webkit-mask-image: linear-gradient(to left, transparent 0%, #000 38%);
+              mask-image: linear-gradient(to left, transparent 0%, #000 38%);
+            }
+          }
+        `}</style>
       </section>
 
       {/* Block 6, transparency band */}
