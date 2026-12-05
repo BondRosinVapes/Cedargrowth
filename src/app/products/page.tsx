@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { ButtonLink } from '@/components/atoms/ButtonLink';
 import { LineReveal } from '@/components/motion/LineReveal';
-import { BondReleasing, ComingSoon, Pipeline } from '@/components/products/ProductsShowcase';
+import { BondPrerollBanner } from '@/components/products/BondPrerollBanner';
+import { BondReleasing, Pipeline } from '@/components/products/ProductsShowcase';
 import { SOFT_TILE } from '@/components/shell/soft';
 import { showcase } from '@/content/products-showcase';
 
@@ -12,10 +13,10 @@ export const metadata: Metadata = {
 };
 
 // The Products page (P19): what is on. Three sections, in order: the three Bond
-// vapes coming soon, Bond infused pre-rolls coming soon, and the
-// CedarGrowth pipeline (names and formats only). The Where to buy tile and the
-// age gate and footer warnings from the site shell are unchanged. The
-// product detail pages at /products/[slug] are real routes and are untouched.
+// vapes coming soon, the Bond pre-roll banner, and the CedarGrowth pipeline
+// (names and formats only). The Where to buy tile and the age gate and footer
+// warnings from the site shell are unchanged. The product detail pages at
+// /products/[slug] are real routes and are untouched.
 export default function ProductsPage() {
   return (
     <>
@@ -33,7 +34,7 @@ export default function ProductsPage() {
       </section>
 
       <BondReleasing />
-      <ComingSoon />
+      <BondPrerollBanner />
       <Pipeline />
 
       <section className="bg-parchment py-16 md:py-24">
