@@ -46,6 +46,34 @@ export const metadata: Metadata = {
   },
 };
 
+function AbsenceFigures({
+  item,
+  index,
+}: {
+  item: (typeof ABSENCES)[number];
+  index: number;
+}) {
+  return (
+    <>
+      <Counter
+        mode="countDown"
+        from={item.ceiling}
+        to={0}
+        pad={1}
+        ariaHidden
+        delay={MOTION.duration.slow + index * MOTION.stagger}
+        className="font-mono text-data text-inverse/50"
+      />
+      <Rise
+        delay={MOTION.duration.slow + index * MOTION.stagger + MOTION.duration.fast}
+        className="text-body-l-m text-inverse md:text-body-l"
+      >
+        {item.label}
+      </Rise>
+    </>
+  );
+}
+
 export default function HomePage() {
   return (
     <>
@@ -69,50 +97,31 @@ export default function HomePage() {
       {/* Section A, the process band */}
       <TwoInputsBand />
 
-      {/* Block 4, the five absences centerpiece. The 4 interior verticals
-          between the 5 cells draw simultaneously (RuleDraw, 720ms), then the
-          five counters count down from their ceiling to 0 staggered 80ms
-          apart, and each label rises 240ms after its own counter starts. */}
+      {/* Block 4, the five absences. Below 768 the five cards travel right to
+          left in one continuous loop. At 768 and up they stay five columns:
+          the 4 interior verticals draw together (RuleDraw, 720ms), then the
+          counters count down from their ceiling to 0 staggered 80ms apart,
+          and each label rises 240ms after its own counter starts. */}
       <section className="bg-ink pb-16 md:pb-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <Eyebrow tone="inverse" className="mb-8">
             The CedarGrowth solventless line.
           </Eyebrow>
-          <div className="relative">
-            <ul className="grid grid-cols-1 border-t border-hairline-inverse sm:grid-cols-3 md:grid-cols-5">
+          <div className="relative hidden md:block">
+            <ul className="grid grid-cols-5 border-t border-hairline-inverse">
               {ABSENCES.map((item, index) => (
                 <li
                   key={item.label}
-                  className="flex flex-col items-center justify-center gap-3 border-b border-hairline-inverse py-8 text-center md:border-b-0 md:px-6"
+                  className="flex flex-col items-center justify-center gap-3 border-b-0 px-6 py-8 text-center"
                 >
-                  <Counter
-                    mode="countDown"
-                    from={item.ceiling}
-                    to={0}
-                    pad={1}
-                    ariaHidden
-                    delay={MOTION.duration.slow + index * MOTION.stagger}
-                    className="font-mono text-data text-inverse/50"
-                  />
-                  <Rise
-                    delay={
-                      MOTION.duration.slow +
-                      index * MOTION.stagger +
-                      MOTION.duration.fast
-                    }
-                    className="text-body-l-m md:text-body-l text-inverse"
-                  >
-                    {item.label}
-                  </Rise>
+                  <AbsenceFigures item={item} index={index} />
                 </li>
               ))}
             </ul>
-            {/* Exactly 4 interior verticals for the 5 cells, md+ only
-                (matches the ul's own grid-cols-5, no gap, so each rule sits
-                flush on a real column boundary and never doubles the old
-                static border). */}
+            {/* Exactly 4 interior verticals for the 5 cells. The grid has no
+                gap, so each rule sits flush on a column boundary. */}
             <div
-              className="pointer-events-none absolute inset-0 hidden md:grid md:grid-cols-5"
+              className="pointer-events-none absolute inset-0 grid grid-cols-5"
               aria-hidden="true"
             >
               {[0, 1, 2, 3].map((i) => (
@@ -125,6 +134,44 @@ export default function HomePage() {
                 </div>
               ))}
             </div>
+          </div>
+          <div className="md:hidden">
+            <div
+              className="min-w-0 max-w-full overflow-hidden motion-reduce:hidden"
+              role="region"
+              aria-label="The CedarGrowth solventless line"
+            >
+              <ul className="absence-marquee flex w-max">
+                {ABSENCES.map((item, index) => (
+                  <li
+                    key={item.label}
+                    className="mr-4 flex w-[65vw] shrink-0 flex-col items-center justify-center gap-4 rounded-tile border border-hairline-inverse px-6 py-8 text-center"
+                  >
+                    <AbsenceFigures item={item} index={index} />
+                  </li>
+                ))}
+                {ABSENCES.map((item) => (
+                  <li
+                    key={`${item.label}-loop`}
+                    aria-hidden="true"
+                    className="mr-4 flex w-[65vw] shrink-0 flex-col items-center justify-center gap-4 rounded-tile border border-hairline-inverse px-6 py-8 text-center"
+                  >
+                    <span className="font-mono text-data text-inverse/50">0</span>
+                    <span className="text-body-l-m text-inverse">{item.label}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <ul className="hidden border-t border-hairline-inverse motion-reduce:grid">
+              {ABSENCES.map((item, index) => (
+                <li
+                  key={item.label}
+                  className="flex flex-col items-center justify-center gap-3 border-b border-hairline-inverse py-8 text-center"
+                >
+                  <AbsenceFigures item={item} index={index} />
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
