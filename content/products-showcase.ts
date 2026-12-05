@@ -68,7 +68,7 @@ export const showcase = {
           'For the golden hour. 100% solventless live rosin from fresh-frozen cannabis. Nothing added. Nothing removed.',
         aroma: 'Fuel · Gas · Rich',
         href: 'https://www.bondvapes.com/no-3',
-        mood: '/bond/collection/no3-mood.webp',
+        mood: '/bond/collection/no3-mood-poster.webp',
         moodWebm: '/bond/collection/no3-mood.webm',
         moodMp4: '/bond/collection/no3-mood.mp4',
         device: '/bond/collection/no3-device.webp',
