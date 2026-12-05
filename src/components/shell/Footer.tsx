@@ -14,7 +14,7 @@ export function Footer() {
     <footer>
       <div className="bg-ink text-inverse">
       <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin py-16 md:py-24">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 md:gap-10">
           {FOOTER_COLUMNS.map((col) => (
             <nav key={col.heading} aria-label={col.heading}>
               <p className="mb-4 font-mono text-specimen uppercase tracking-specimen text-inverse/60">
