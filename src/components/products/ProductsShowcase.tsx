@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { Chip } from '@/components/sales/ui';
 import { BTN_BASE, LINK_BTN_QUIET, TYPE } from '@/components/sales/look';
+import { BondMood } from '@/components/products/BondMood';
 import { StandardSpecs } from '@/components/products/StandardSpecs';
 import { SOFT_CELL, SOFT_LABEL, SOFT_TILE } from '@/components/shell/soft';
 import { LINES, PIGMENT_MARK } from '@/lib/lines';
@@ -23,14 +24,8 @@ function BondTile({ product }: { product: BondProduct }) {
     <li className="flex">
       <article className={`group flex w-full flex-col gap-5 p-3 ${SOFT_TILE} ${TILE_HOVER}`}>
         <div className="relative aspect-[3/4] overflow-hidden rounded-tile bg-ink">
-          {/* Bond's own published mood image and device image, saved locally. */}
-          <Image
-            src={product.mood}
-            alt=""
-            fill
-            sizes="(min-width: 768px) 33vw, 100vw"
-            className="object-cover motion-safe:transition-transform motion-safe:duration-hover motion-safe:group-hover:scale-105"
-          />
+          {/* Mood moves behind the device. The device image stays a still layer. */}
+          <BondMood poster={product.mood} webm={product.moodWebm} mp4={product.moodMp4} />
           <div aria-hidden="true" className="absolute inset-0 bg-ink/25" />
           <a
             href={product.href}
