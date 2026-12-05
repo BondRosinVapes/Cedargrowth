@@ -11,12 +11,21 @@
   html {
     background-color: theme('colors.parchment');
     color: theme('colors.primary');
+    scroll-padding-bottom: var(--ocm-bar-offset, 5.5rem);
+    /*
+      The document scrolls in the space above the fixed OCM bar, so the bar
+      never covers the footer or the last line of a short page.
+    */
+    height: calc(100vh - var(--ocm-bar-offset, 5.5rem));
+    height: calc(100dvh - var(--ocm-bar-offset, 5.5rem));
+    overflow-y: auto;
   }
 
   body {
     font-family: theme('fontFamily.sans');
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    min-height: 100%;
   }
 
   /* Tabular numerals on every data and specimen figure. */
@@ -345,4 +354,22 @@
   .process-base {
     opacity: 1;
   }
+}
+
+/*
+  One yellow bar at a time. Full-screen shells mount their own fixed bar.
+  Hide the others while a shell is open so the warning is not stacked or
+  repeated in the tab order. The open shell's own bar stays.
+*/
+body:has([data-age-gate]) [data-ocm-bar],
+body:has(#mobile-menu) [data-ocm-bar],
+body:has(.crm-desk) [data-ocm-bar],
+body:has(.kelvin-root) [data-ocm-bar] {
+  display: none;
+}
+body:has([data-age-gate]) [data-age-gate] [data-ocm-bar],
+body:has(#mobile-menu) #mobile-menu [data-ocm-bar],
+body:has(.crm-desk) .crm-desk [data-ocm-bar],
+body:has(.kelvin-root) .kelvin-root [data-ocm-bar] {
+  display: block;
 }

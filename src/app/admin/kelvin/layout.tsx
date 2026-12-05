@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { OcmWarning } from '@/components/shell/OcmWarning';
 import './kelvin.css';
 
 // The console layer. A fixed full viewport dark surface that sits over the
@@ -12,5 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default function KelvinLayout({ children }: { children: ReactNode }) {
-  return <div className="kelvin-root">{children}</div>;
+  return (
+    <div className="kelvin-root">
+      {children}
+      <OcmWarning />
+    </div>
+  );
 }

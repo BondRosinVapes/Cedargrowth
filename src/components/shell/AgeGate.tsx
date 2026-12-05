@@ -82,7 +82,8 @@ export function AgeGate() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="age-gate-heading"
-      className="fixed inset-0 z-50 flex flex-col bg-parchment"
+      data-age-gate=""
+      className="fixed inset-0 z-50 flex flex-col bg-parchment pb-[var(--ocm-bar-offset,5.5rem)]"
     >
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-page-margin-mobile py-16 md:px-page-margin">
       <div className="flex w-full max-w-editorial flex-col gap-8 border border-hairline bg-parchment p-8 md:p-12">
@@ -113,7 +114,7 @@ export function AgeGate() {
                 required
                 checked={confirmed}
                 onChange={(event) => setConfirmed(event.target.checked)}
-                className="peer absolute inset-0 h-11 w-11 appearance-none border border-ink bg-parchment checked:bg-ink"
+                className="peer absolute inset-0 h-11 w-11 appearance-none rounded-[6px] border border-ink bg-parchment checked:bg-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar"
               />
               <svg
                 aria-hidden="true"
@@ -132,11 +133,7 @@ export function AgeGate() {
           <button
             type="submit"
             aria-disabled={!confirmed}
-            className={
-              confirmed
-                ? 'cg-btn self-start'
-                : 'inline-flex min-h-11 items-center self-start border border-hairline bg-bone px-6 py-4 font-sans text-caption font-medium uppercase tracking-eyebrow text-secondary'
-            }
+            className="cg-btn self-start aria-disabled:opacity-60"
           >
             {ageGate.submitCta}
           </button>

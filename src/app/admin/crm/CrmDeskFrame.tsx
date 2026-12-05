@@ -32,12 +32,12 @@ export function CrmDeskFrame({ children }: { children: ReactNode }) {
     <div
       ref={ref}
       tabIndex={-1}
-      className="crm-desk fixed inset-0 z-[80] overflow-auto bg-parchment text-primary outline-none [&_:focus-visible]:outline [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-cedar"
+      className="crm-desk fixed inset-0 z-[80] flex flex-col overflow-hidden bg-parchment pb-[var(--ocm-bar-offset,5.5rem)] text-primary outline-none [&_:focus-visible]:outline [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-cedar"
     >
-      <div className="flex min-h-full flex-col">
-        <div className="flex-1">{children}</div>
-        <OcmWarning />
+      <div className="min-h-0 flex-1 overflow-auto">
+        {children}
       </div>
+      <OcmWarning />
     </div>
   );
 }

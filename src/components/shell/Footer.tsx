@@ -8,7 +8,7 @@ import { OcmWarning } from './OcmWarning';
 
 // Footer on ink (Block 9). Four link columns, license identifier, address, the
 // 21 plus line, the required state warning block, and a small newsletter row.
-// The yellow OCM band is the last thing in the footer, flush to the page edge.
+// The yellow OCM band is mounted here and fixed to the viewport bottom.
 // License and the older warning caption stay UNKNOWN until confirmed.
 
 export function Footer() {
