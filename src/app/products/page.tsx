@@ -40,12 +40,7 @@ export default function ProductsPage() {
         />
         <div className="relative z-10 order-2 mx-auto w-full max-w-content px-page-margin-mobile md:px-page-margin">
           <div className="flex max-w-editorial flex-col gap-6">
-            <div className="flex items-baseline justify-between gap-4">
-              <Eyebrow>{showcase.hero.eyebrow}</Eyebrow>
-              <p className="font-mono text-[11px] uppercase tracking-[0.04em] text-primary lg:hidden">
-                CONCEPT RENDER
-              </p>
-            </div>
+            <Eyebrow>{showcase.hero.eyebrow}</Eyebrow>
             <LineReveal
               text={showcase.hero.headline}
               className="font-display text-display-l-m md:text-display-xl text-primary"
@@ -54,9 +49,6 @@ export default function ProductsPage() {
           </div>
         </div>
         <HeroLoopMedia />
-        <p className="pointer-events-none absolute bottom-6 right-6 z-10 hidden font-mono text-[11px] uppercase tracking-[0.04em] text-primary lg:block">
-          CONCEPT RENDER
-        </p>
       </section>
 
       <BondReleasing />

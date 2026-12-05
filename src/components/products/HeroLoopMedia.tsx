@@ -1,12 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
 
 // Products hero pour. Reuses the Home hero rule that reduced motion shows
-// the poster only and does not request the video. This component does not
-// retry play() on pause, so an offscreen pause and the pause button both
-// stick. The Home hero is a different component and is not changed.
+// the poster only and does not request the video. Play starts in view and
+// pauses offscreen. The Home hero is a different component and is not changed.
 
 const BASE = '/media/products-hero';
 
@@ -28,7 +26,6 @@ export function HeroLoopMedia() {
   const [saveData, setSaveData] = useState(false);
   const [seen, setSeen] = useState(false);
   const [inView, setInView] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [playFailed, setPlayFailed] = useState(false);
 
@@ -68,14 +65,12 @@ export function HeroLoopMedia() {
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !mountVideo) return;
-    if (inView && !userPaused) {
+    if (inView) {
       void video.play().catch(() => setPlayFailed(true));
     } else {
       video.pause();
     }
-  }, [mountVideo, inView, userPaused]);
-
-  const showControl = mountVideo;
+  }, [mountVideo, inView]);
 
   return (
     <>
@@ -141,28 +136,7 @@ export function HeroLoopMedia() {
           ) : null}
         </div>
       </div>
-    </div>
-      {showControl ? (
-        <button
-          type="button"
-          aria-label={userPaused ? 'Play video' : 'Pause video'}
-          onClick={() => setUserPaused((value) => !value)}
-          className="absolute right-3 top-[calc(75vw-3.5rem)] z-20 inline-flex h-11 w-11 items-center justify-center border border-ink/30 bg-parchment text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar md:top-[calc(56.25vw-3.5rem)] lg:bottom-16 lg:right-6 lg:top-auto"
-        >
-          <span className="relative block h-5 w-5">
-            <Pause
-              aria-hidden="true"
-              strokeWidth={1.5}
-              className={`absolute inset-0 h-5 w-5 motion-safe:transition-opacity motion-safe:duration-[120ms] ${userPaused ? 'opacity-0' : 'opacity-100'}`}
-            />
-            <Play
-              aria-hidden="true"
-              strokeWidth={1.5}
-              className={`absolute inset-0 h-5 w-5 motion-safe:transition-opacity motion-safe:duration-[120ms] ${userPaused ? 'opacity-100' : 'opacity-0'}`}
-            />
-          </span>
-        </button>
-      ) : null}
+      </div>
       <style>{`
         .cg-hero-loop-mask {
           -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 92%), linear-gradient(to right, transparent 0%, #000 38%);
