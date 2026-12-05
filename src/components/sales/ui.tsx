@@ -248,9 +248,16 @@ export function Spinner() {
 // ---- Added for the Admin pass (KCCC-11). Sales does not use these.
 
 // Tab button classes, same look as the Sales tab bar.
-export const TAB_BAR = 'flex flex-wrap items-center gap-1.5 rounded-card border border-hairline/60 bg-bone/50 p-1.5';
+// Below 768 the bar is two equal columns with an 8px gap. From 768 it is the
+// original wrapping row. Hover and press tints run only for a fine pointer,
+// so a tap cannot leave a highlight on a tab that is not selected.
+const FINE = '[@media(hover:hover)_and_(pointer:fine)]';
+export const TAB_BAR = 'grid w-full grid-cols-2 gap-2 rounded-card border border-hairline/60 bg-bone/50 p-2 md:flex md:flex-wrap md:items-center md:gap-1.5 md:p-1.5';
 export function tabClass(active: boolean): string {
-  return `inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-tile px-3.5 py-2 text-body-s font-medium leading-none active:translate-y-px motion-safe:transition motion-safe:duration-hover ${active ? 'bg-clinical text-primary shadow-card ring-1 ring-hairline/70 hover:bg-clinical hover:text-cedar' : 'text-secondary hover:bg-cedar/10 hover:text-cedar active:bg-cedar/20'}`;
+  const base = `inline-flex min-h-[44px] w-full min-w-0 cursor-pointer items-center justify-start gap-2 whitespace-nowrap rounded-tile px-1.5 py-2 font-medium leading-none max-md:text-caption-m max-md:tracking-[0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar motion-safe:transition motion-safe:duration-hover md:w-auto md:px-3.5 md:text-body-s ${FINE}:active:translate-y-px`;
+  return active
+    ? `${base} bg-clinical text-primary shadow-card ring-1 ring-hairline/70 ${FINE}:hover:bg-clinical ${FINE}:hover:text-cedar`
+    : `${base} text-secondary ${FINE}:hover:bg-cedar/10 ${FINE}:hover:text-cedar ${FINE}:active:bg-cedar/20`;
 }
 
 // Card-framed table: rounded frame, calm header, roomy rows, row hover.
