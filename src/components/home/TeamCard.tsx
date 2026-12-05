@@ -20,7 +20,7 @@ export function TeamCard({ member }: { member: TeamMember }) {
         }
       }}
     >
-      <div className="relative aspect-[4/5] overflow-hidden bg-bone">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-tile bg-bone">
         <picture className="absolute inset-0">
           <source srcSet={member.portrait.avif} type="image/avif" />
           <source srcSet={member.portrait.webp} type="image/webp" />
