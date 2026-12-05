@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Rise } from '@/components/motion/Rise';
 import { home } from '@/content/home';
 
@@ -61,18 +62,24 @@ export function BondDevices({ products }: { products: readonly Product[] }) {
             <Rise className="bond-rise h-full" delay={0.12 + index * 0.06}>
               <figure className="bond-card flex h-full w-[13.5rem] flex-col items-center gap-4 md:w-auto">
                 <div className="bond-stage">
-                  <picture>
-                    <source srcSet={product.avif} type="image/avif" />
-                    <img
-                      src={product.webp}
-                      alt={product.alt}
-                      width={DEVICE_WIDTH}
-                      height={DEVICE_HEIGHT}
-                      loading="lazy"
-                      decoding="async"
-                      className="bond-device h-64 w-auto md:h-64 lg:h-96"
-                    />
-                  </picture>
+                  <Link
+                    href="/products#bond-vapes"
+                    aria-label={`See ${product.name} on the products page`}
+                    className="inline-block border-0 bg-transparent p-0 text-inherit no-underline shadow-none hover:border-0 hover:bg-transparent hover:text-inherit hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar"
+                  >
+                    <picture>
+                      <source srcSet={product.avif} type="image/avif" />
+                      <img
+                        src={product.webp}
+                        alt={product.alt}
+                        width={DEVICE_WIDTH}
+                        height={DEVICE_HEIGHT}
+                        loading="lazy"
+                        decoding="async"
+                        className="bond-device h-64 w-auto md:h-64 lg:h-96"
+                      />
+                    </picture>
+                  </Link>
                 </div>
                 <figcaption className="text-center font-mono text-specimen-m text-secondary md:text-specimen">
                   {product.name}

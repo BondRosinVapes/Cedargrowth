@@ -83,7 +83,7 @@ function BondTile({ product }: { product: BondProduct }) {
 export function BondReleasing() {
   const r = showcase.releasing;
   return (
-    <section className="bg-bone py-16 md:py-24">
+    <section id="bond-vapes" className="scroll-mt-28 bg-bone py-16 md:py-24">
       <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
         <div className="flex max-w-editorial flex-col gap-6">
           <Eyebrow>{r.eyebrow}</Eyebrow>
