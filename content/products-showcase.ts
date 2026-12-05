@@ -54,7 +54,7 @@ export const showcase = {
           'For the evening hours. 100% solventless live rosin from fresh-frozen cannabis. Nothing added. Nothing removed.',
         aroma: 'Earthy · Gassy · Savory',
         href: 'https://www.bondvapes.com/no-2',
-        mood: '/bond/collection/no2-mood-poster.webp',
+        mood: '/bond/collection/no2-mood.webp',
         moodWebm: '/bond/collection/no2-mood.webm',
         moodMp4: '/bond/collection/no2-mood.mp4',
         device: '/bond/collection/no2-device.webp',
