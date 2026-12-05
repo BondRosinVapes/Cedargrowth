@@ -20,6 +20,12 @@ export function Header() {
   const reserveCount = hydrated ? count : 0;
 
   const menuBtnRef = useRef<HTMLButtonElement>(null);
+const reserveName =
+  reserveCount === 0
+    ? 'Reserve'
+    : reserveCount === 1
+      ? 'Reserve, 1 item'
+      : `Reserve, ${reserveCount} items`;
 
   // Bottom hairline draws in once the page has scrolled past the header. The
   // header itself never resizes or slides, only the hairline's scaleX moves.
@@ -92,12 +98,20 @@ export function Header() {
               <li>
                 <Link
                   href="/reserve"
+                  aria-label={reserveName}
                   className="flex items-center gap-2 cedar-underline text-body-m leading-none tracking-nav text-primary"
                 >
                   <ShoppingBag size={16} strokeWidth={1.5} aria-hidden="true" />
-                  Reserve
-                  <span>
-                    ({reserveCount})
+                  <span className="relative">
+                    Reserve
+                    {reserveCount > 0 ? (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-full top-1/2 ml-1 -translate-y-1/2 font-mono text-specimen leading-none text-tertiary"
+                      >
+                        ({reserveCount})
+                      </span>
+                    ) : null}
                   </span>
                 </Link>
               </li>
@@ -139,13 +153,18 @@ export function Header() {
           <Logo priority />
           <Link
             href="/reserve"
-            aria-label={`Reservations, ${reserveCount} items`}
-            className="relative justify-self-end p-1 text-primary"
+            aria-label={reserveName}
+            className="relative inline-flex items-center justify-self-end p-1 text-primary"
           >
             <ShoppingBag size={20} strokeWidth={1.5} aria-hidden="true" />
-            <span className="ml-1 font-mono text-specimen text-tertiary">
-              ({reserveCount})
-            </span>
+            {reserveCount > 0 ? (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-full top-1/2 mr-1 -translate-y-1/2 font-mono text-specimen leading-none text-tertiary"
+              >
+                ({reserveCount})
+              </span>
+            ) : null}
           </Link>
         </div>
       </div>
