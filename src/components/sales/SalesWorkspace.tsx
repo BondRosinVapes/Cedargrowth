@@ -5,9 +5,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { DeskTab, type DeskTabName } from './DeskTab';
 import { TargetsPanel } from './TargetsPanel';
 import { NotificationsPanel, ThresholdSignoff, alertTabLabel, useAlertCount } from './ManagerTools';
-import { AlertTriangle, ArrowDownAZ, ArrowUpRight, CalendarCheck, CalendarClock, CalendarPlus, Mail, Check, ChevronDown, Flag, Handshake, Layers, MapPin, ShieldCheck, Store, TrendingUp, Users } from 'lucide-react';
+import { AlertTriangle, ArrowDownAZ, ArrowUpRight, CalendarCheck, CalendarClock, CalendarPlus, Check, CheckSquare, ChevronDown, Contact, Flag, Handshake, Layers, Mail, MapPin, NotebookPen, Package, ShieldCheck, Store, Target, TrendingUp, UserPlus, Users } from 'lucide-react';
 import { MODERN_LOOK, TYPE, BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, LINK_BTN_QUIET, ITEM_CARD, ITEM_GRID } from './look';
-import { BENTO_GRID, BENTO_TILE, BENTO_TILE_HOVER, Chip, CollapsibleTile, EmptyState, FilterChip, MixBar, NOTICE, SectionHeader, SkeletonBlock, Spinner, StatTile, TAB_BAR, bentoSpan, priorityTone, stageTone, tabClass, trendTone } from './ui';
+import { BENTO_GRID, BENTO_TILE, BENTO_TILE_HOVER, Chip, CollapsibleTile, EmptyState, FilterChip, MixBar, NOTICE, SectionHeader, SkeletonBlock, Spinner, StatTile, TAB_BAR, bentoSpan, priorityTone, stageTone, tabClass, tabSpanClass, trendTone } from './ui';
 import { EmailPanel, MeetingPanel } from '@/components/google/SalesGoogleActions';
 import { ACCOUNT_STAGES, ACCOUNT_STAGE_LABEL, UPDATE_CHANNELS, CHANNEL_LABEL, UPDATE_OUTCOMES } from '@/lib/sales/stages';
 
@@ -32,7 +32,21 @@ const DESK_TABS: readonly Tab[] = ['pipeline', 'tasks', 'contacts', 'notes', 'ba
 const btn = MODERN_LOOK.btn;
 const input = MODERN_LOOK.input;
 // Tab icons are decorative; the visible label is the same text as before.
-const TAB_ICON = { today: CalendarCheck, accounts: Store, 'in-contact': Users, market: TrendingUp, alerts: AlertTriangle, thresholds: ShieldCheck } as const;
+const TAB_ICON: Record<Tab, typeof Store> = {
+  today: CalendarCheck,
+  accounts: Store,
+  pipeline: Layers,
+  tasks: CheckSquare,
+  contacts: Contact,
+  notes: NotebookPen,
+  batches: Package,
+  prospects: UserPlus,
+  'in-contact': Users,
+  market: TrendingUp,
+  targets: Target,
+  alerts: AlertTriangle,
+  thresholds: ShieldCheck,
+};
 
 async function post(path: string, body: Record<string, unknown>) {
   const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-cedargrowth-portal': '1' }, body: JSON.stringify(body) });
@@ -102,21 +116,26 @@ export function SalesWorkspace({ scope, google = null }: { scope: 'all' | 'own';
       return 0;
     });
   const priorities = [...new Set(accounts.map((row) => row.priority).filter((v): v is string => !!v))];
+  const visibleTabs = TABS.filter((item) => manager || !MANAGER_TABS.includes(item));
 
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="Sales views" className={TAB_BAR}>
-        {TABS.filter((item) => manager || !MANAGER_TABS.includes(item)).map((item) => {
-          const Icon = (TAB_ICON as Partial<Record<Tab, typeof Store>>)[item];
+        {visibleTabs.map((item, index) => {
+          const Icon = TAB_ICON[item];
           return (
-            <button key={item} type="button" onClick={() => setTab(item)} aria-pressed={tab === item} className={tabClass(tab === item)}>
-              {Icon ? <Icon aria-hidden="true" className={`h-4 w-4 ${tab === item ? 'text-cedar' : 'text-tertiary'}`} strokeWidth={1.75} /> : null}
+            <button key={item} type="button" onClick={() => setTab(item)} aria-pressed={tab === item} className={`${tabClass(tab === item)}${tabSpanClass(index, visibleTabs.length)}`}>
+              <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 ${tab === item ? 'text-cedar' : 'text-tertiary'}`} strokeWidth={1.75} />
               {item === 'alerts' ? alertTabLabel(alertCount) : item === 'targets' && !manager ? 'My target' : TAB_LABEL[item]}{item === 'in-contact' && (data.inContact?.length ?? 0) > 0 ? ` (${data.inContact?.length})` : ''}
             </button>
           );
         })}
-        <Link href="/sales/field" className={`inline-flex min-h-[44px] w-full min-w-0 items-center justify-start gap-2 rounded-tile border px-1.5 py-2 font-medium leading-snug max-md:text-caption-m max-md:tracking-[0] md:w-auto md:px-3.5 md:text-body-s md:leading-none [@media(hover:hover)_and_(pointer:fine)]:active:translate-y-px motion-safe:transition motion-safe:duration-hover ${LINK_BTN_QUIET}`}><MapPin aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.75} />Field app and Maps stops<ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} /></Link>
+        <Link href="/sales/field" className={`hidden min-h-[44px] items-center gap-2 rounded-tile border px-3.5 py-2 text-body-s font-medium leading-none md:inline-flex [@media(hover:hover)_and_(pointer:fine)]:active:translate-y-px motion-safe:transition motion-safe:duration-hover ${LINK_BTN_QUIET}`}><MapPin aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.75} />Field app and Maps stops<ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} /></Link>
       </nav>
+      <Link href="/sales/field" className="inline-flex min-h-[44px] w-full items-center justify-between gap-2 text-caption-m font-medium text-cedar focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar md:hidden">
+        Field app and Maps stops
+        <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+      </Link>
       {/* Keyed on the tab so each view fades in; motion-safe keeps it still for reduced motion. */}
       <div key={tab} className="flex flex-col gap-6 motion-safe:animate-fade">
         {message ? <p role="status" className={NOTICE}>{message}</p> : null}

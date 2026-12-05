@@ -253,6 +253,10 @@ export function Spinner() {
 // so a tap cannot leave a highlight on a tab that is not selected.
 const FINE = '[@media(hover:hover)_and_(pointer:fine)]';
 export const TAB_BAR = 'grid w-full grid-cols-2 gap-2 rounded-card border border-hairline/60 bg-bone/50 p-2 md:flex md:flex-wrap md:items-center md:gap-1.5 md:p-1.5';
+export function tabSpanClass(index: number, count: number): string {
+  return index === count - 1 && count % 2 === 1 ? ' col-span-2 md:col-auto' : '';
+}
+
 export function tabClass(active: boolean): string {
   const base = `inline-flex min-h-[44px] w-full min-w-0 cursor-pointer items-center justify-start gap-2 whitespace-nowrap rounded-tile px-1.5 py-2 font-medium leading-none max-md:text-caption-m max-md:tracking-[0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar motion-safe:transition motion-safe:duration-hover md:w-auto md:px-3.5 md:text-body-s ${FINE}:active:translate-y-px`;
   return active
