@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { requirePortal } from '@/lib/portals/gate';
-import { GoogleConnectionCard, googleNotice } from '@/components/google/GoogleConnectionCard';
+import { GoogleConnectionCard } from '@/components/google/GoogleConnectionCard';
+import { googleNotice } from '@/lib/google/notice';
 import { googleViewFor } from '@/lib/google/route';
 import { PortalFrame } from '@/components/portals/PortalFrame';
 import { MarketingWorkspace } from '@/components/marketing/MarketingWorkspace';

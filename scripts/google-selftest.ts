@@ -18,6 +18,7 @@ import { buildRawMessage, parseAddressList, validateCompose, validateMeeting } f
 import { handleSalesEmail, handleSalesMeeting, type GoogleSalesCtx } from '../src/lib/google/salesActions.ts';
 import type { ConnectionWrite, GoogleStore } from '../src/lib/google/store.ts';
 import { NOT_SET_UP } from '../src/lib/google/shared.ts';
+import { googleNotice } from '../src/lib/google/notice.ts';
 import { resolvePortalAccess } from '../src/lib/portals/access.ts';
 import type { SalesStore, SalesUpdateCall } from '../src/lib/sales/store.ts';
 import type { PortalAccount } from '../src/lib/sales/today.ts';
@@ -406,6 +407,15 @@ async function main() {
     check(!all.some(([, s]) => /info@cedargrowthco\.com/.test(s) && /google/i.test(s) && /attendee/i.test(s)), 'no automatic info@ invite');
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { dependencies: Record<string, string> };
     check(!Object.keys(pkg.dependencies).some((d) => /google|oauth|jose|openid/i.test(d)), 'no new Google or OAuth dependency');
+    check(googleNotice('connected')?.text === 'Google is connected.' && googleNotice('connected')?.ok === true, 'a server caller can run googleNotice');
+    check(googleNotice(undefined) === null && googleNotice(['connected']) === null && googleNotice('nope') === null, 'googleNotice ignores missing and unknown codes');
+    check(googleNotice('not_set_up')?.text === `${NOT_SET_UP}.`, 'the not set up notice uses the shared line');
+    for (const page of ['src/app/admin/page.tsx', 'src/app/sales/page.tsx', 'src/app/purchasing/page.tsx', 'src/app/marketing/page.tsx']) {
+      const source = readFileSync(page, 'utf8');
+      const imports = source.split('\n').filter((line) => line.trimStart().startsWith('import '));
+      check(imports.some((line) => line.includes("from '@/lib/google/notice'")), `${page} imports googleNotice from the server module`);
+      check(!imports.some((line) => line.includes('googleNotice') && line.includes("from '@/components/google/GoogleConnectionCard'")), `${page} does not import googleNotice from the client module`);
+    }
     const mig = readFileSync('supabase/migrations/0156_crm_google_connections.sql', 'utf8');
     check(mig.includes('HELD FOR GARY') && /grant select \(id, owner_email, google_email, scopes, connected_at, updated_at, last_used_at\)/.test(mig) && !/grant select on table public\.crm_google_connections to authenticated/.test(mig), 'migration 0156 is marked held and grants authenticated no ciphertext column');
   }

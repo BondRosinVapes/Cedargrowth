@@ -17,21 +17,6 @@ import { NOT_SET_UP, SCOPE_LABEL, type GoogleStatusView, type TeamConnectionRow 
 // BTN_PRIMARY for an <a> (an anchor is never :disabled, so no enabled: prefix).
 const LINK_BTN_PRIMARY = 'border-ink bg-ink text-inverse hover:border-cedar hover:bg-cedar hover:shadow-card active:bg-cedar/85';
 
-const NOTICE_TEXT: Record<string, { ok: boolean; text: string }> = {
-  connected: { ok: true, text: 'Google is connected.' },
-  cancelled: { ok: false, text: 'Google connection was cancelled. Nothing was saved.' },
-  wrong_domain: { ok: false, text: 'Only cedargrowthco.com Google accounts can be connected. Nothing was saved.' },
-  wrong_account: { ok: false, text: 'Connect the Google account for the address you sign in with. Nothing was saved.' },
-  no_offline: { ok: false, text: 'Google did not grant ongoing access. Try again and allow access. Nothing was saved.' },
-  expired: { ok: false, text: 'That connection attempt expired. Start again.' },
-  failed: { ok: false, text: 'Google connection did not finish. Nothing was saved.' },
-  not_set_up: { ok: false, text: `${NOT_SET_UP}.` },
-};
-
-export function googleNotice(value: string | string[] | undefined): { ok: boolean; text: string } | null {
-  return typeof value === 'string' ? NOTICE_TEXT[value] ?? null : null;
-}
-
 function connectHref(next: string): string {
   return `/api/google/oauth/start?next=${encodeURIComponent(next)}`;
 }
