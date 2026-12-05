@@ -25,6 +25,12 @@ const CREAM = '#F4EFE6';
 const MUTED = '#C9BBA8';
 const RULE = '#B5424A';
 
+// Same pill, lift, and focus ring as the public buttons (cg-btn / rounded-pill).
+// Filled stays the primary role. Outline stays the secondary role.
+// Copy and links stay. Rest colors stay the Bond cream pair.
+const BUTTON =
+  'inline-flex min-h-11 items-center justify-center rounded-pill px-6 py-3 text-center font-sans text-[12px] font-medium uppercase tracking-[0.16em] outline-none hover:shadow-lift focus-visible:shadow-lift focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4EFE6] motion-safe:transition motion-safe:duration-hover motion-safe:ease-cedar motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:-translate-y-0.5 motion-safe:active:translate-y-0 motion-reduce:transform-none';
+
 function ExternalButton({
   href,
   children,
@@ -41,8 +47,8 @@ function ExternalButton({
       rel="noopener noreferrer"
       className={
         filled
-          ? 'inline-flex min-h-11 items-center justify-center bg-[#F4EFE6] px-6 py-3 text-center font-sans text-[12px] font-medium uppercase tracking-[0.16em] text-[#140D0C] outline-none hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4EFE6] motion-safe:transition-colors motion-safe:duration-200'
-          : 'inline-flex min-h-11 items-center justify-center border border-[#F4EFE6] bg-transparent px-6 py-3 text-center font-sans text-[12px] font-medium uppercase tracking-[0.16em] text-[#F4EFE6] outline-none hover:bg-[#F4EFE6]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4EFE6] motion-safe:transition-colors motion-safe:duration-200'
+          ? `${BUTTON} bg-[#F4EFE6] text-[#140D0C] hover:bg-clinical`
+          : `${BUTTON} border border-[#F4EFE6] bg-transparent text-[#F4EFE6] hover:border-clinical hover:bg-[#F4EFE6]/15`
       }
     >
       {children}
