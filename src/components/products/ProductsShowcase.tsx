@@ -125,29 +125,6 @@ export function BondReleasing() {
   );
 }
 
-export function ComingSoon() {
-  const c = showcase.comingSoon;
-  return (
-    <section className="bg-parchment py-16 md:py-24">
-      <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
-        <div className="flex max-w-editorial flex-col gap-6">
-          <Eyebrow>{c.eyebrow}</Eyebrow>
-          <h2 className="font-display text-heading-m-m md:text-heading-m text-primary">
-            {c.headline}
-          </h2>
-        </div>
-        <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className={`flex flex-col items-start gap-4 p-6 md:p-8 ${SOFT_TILE} ${TILE_HOVER}`}>
-            <Chip tone="attention">{c.chip}</Chip>
-            <h3 className={TYPE.title}>{c.name}</h3>
-            <p className={TYPE.body}>{c.line}</p>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export function Pipeline() {
   const p = showcase.pipeline;
   return (

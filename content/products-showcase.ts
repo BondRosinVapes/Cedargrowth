@@ -88,12 +88,17 @@ export const showcase = {
       'Concerned about your cannabis use? Contact the New York State HOPEline by texting HOPENY (467369), calling 1-877-8-HOPENY (18778467369), or visiting oasas.ny.gov/hopeline.',
     ],
   },
-  comingSoon: {
-    eyebrow: 'Coming soon',
-    headline: 'Next from Bond.',
-    chip: 'Coming soon',
-    name: 'Bond infused pre-rolls',
-    line: 'Coming soon from Bond.',
+  prerollBanner: {
+    eyebrow: 'COMING SOON',
+    age: '21+',
+    heading: 'BOND PRE-ROLLS',
+    body: 'Hash infused premium cannabis, cigarette style. Keep up to date.',
+    joinLabel: 'JOIN THE HAUS',
+    joinHref: 'https://www.bondvapes.com/haus',
+    followLabel: 'FOLLOW @BONDVAPESNY',
+    followHref: 'https://www.instagram.com/bondvapesny/',
+    adults: 'For adults 21 and over.',
+    alt: 'Concept render of a black leather Bond pre-roll pack holding seven hash infused pre-rolls on a dark wood table.',
   },
   pipeline: {
     eyebrow: 'CedarGrowth',
