@@ -25,9 +25,9 @@ export function TeamSection() {
           </ButtonLink>
         </div>
         <RuleDraw className="h-px w-full bg-hairline" />
-        <div className="mx-auto grid w-full grid-cols-1 gap-x-4 pt-5 lg:w-fit lg:grid-cols-[260px_260px_260px]">
-          {team.map((member, index) => (
-            <TeamCard key={member.name} member={member} column={(index + 1) as 1 | 2 | 3} />
+        <div className="mx-auto grid w-full grid-cols-1 items-start gap-y-8 pt-5 lg:w-fit lg:grid-cols-[280px_280px_280px] lg:gap-x-4 lg:gap-y-0">
+          {team.map((member) => (
+            <TeamCard key={member.name} member={member} />
           ))}
         </div>
       </div>
