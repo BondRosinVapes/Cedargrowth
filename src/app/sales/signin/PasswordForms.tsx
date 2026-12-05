@@ -59,6 +59,8 @@ export function SetPasswordForm({ tokenHash, type }: { tokenHash: string | null;
         <input type="password" autoComplete="new-password" minLength={12} maxLength={128} value={confirm} onChange={(e) => setConfirm(e.target.value)} required className={input} />
       </label>
       {message ? <p role={message.ok ? 'status' : 'alert'} className={`text-caption ${message.ok ? 'text-primary' : 'text-fail'}`}>{message.text}</p> : null}
+      {/* P21: optional next step after a first password. Skippable. */}
+      {message?.ok && mode === 'token' ? <Link href="/sales/signin?then=google" className="text-caption text-primary underline">Sign in, then connect Google for Gmail and Calendar (optional)</Link> : null}
       <button type="submit" disabled={pending} className={button}>{pending ? 'Saving' : mode === 'token' ? 'Set password' : 'Change password'}</button>
       <Link href="/sales/signin" className="text-caption text-secondary underline">Back to sign in</Link>
     </form>

@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-export function SignInForm({ nextPath }: { nextPath: string }) {
+// thenGoogle (P21): after a first password, sign-in continues to the optional
+// "Connect Google" step instead of the portal; that step links on to the portal.
+export function SignInForm({ nextPath, thenGoogle = false }: { nextPath: string; thenGoogle?: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,7 +24,7 @@ export function SignInForm({ nextPath }: { nextPath: string }) {
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok && typeof body.next === 'string') {
-        router.replace(body.next);
+        router.replace(thenGoogle ? '/sales/signin/connect-google' : body.next);
         router.refresh();
         return;
       }
