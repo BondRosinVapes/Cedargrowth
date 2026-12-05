@@ -93,7 +93,7 @@ export default function SetPasswordPage() {
                 value={pw}
                 onChange={(ev) => setPw(ev.target.value)}
                 required
-                className="border border-hairline bg-clinical p-3 text-body-m text-primary focus-visible:outline-cedar"
+                className="rounded-[8px] border border-hairline bg-clinical p-3 text-body-m text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -104,7 +104,7 @@ export default function SetPasswordPage() {
                 value={pw2}
                 onChange={(ev) => setPw2(ev.target.value)}
                 required
-                className="border border-hairline bg-clinical p-3 text-body-m text-primary focus-visible:outline-cedar"
+                className="rounded-[8px] border border-hairline bg-clinical p-3 text-body-m text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar"
               />
             </label>
             {error ? (

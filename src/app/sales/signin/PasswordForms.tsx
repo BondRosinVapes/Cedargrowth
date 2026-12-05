@@ -7,9 +7,9 @@
 import Link from 'next/link';
 import { useState } from 'react';
 
-const input = 'border border-hairline bg-clinical px-3 py-3 text-body-m text-primary';
+const input = 'rounded-[8px] border border-hairline bg-clinical px-3 py-3 text-body-m text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar';
 const label = 'font-mono text-specimen uppercase tracking-specimen text-tertiary';
-const button = 'border border-ink px-4 py-3 font-mono text-specimen uppercase disabled:opacity-40';
+const button = 'rounded-[8px] border border-ink px-4 py-3 font-mono text-specimen uppercase focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar disabled:opacity-40';
 
 async function post(path: string, payload: Record<string, unknown>): Promise<Record<string, unknown>> {
   try {

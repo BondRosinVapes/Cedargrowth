@@ -53,7 +53,7 @@ export default function PracticeSignInPage() {
               value={email}
               onChange={(ev) => setEmail(ev.target.value)}
               required
-              className="border border-hairline bg-clinical p-3 text-body-m text-primary focus-visible:outline-cedar"
+              className="rounded-[8px] border border-hairline bg-clinical p-3 text-body-m text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar"
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -64,7 +64,7 @@ export default function PracticeSignInPage() {
               value={password}
               onChange={(ev) => setPassword(ev.target.value)}
               required
-              className="border border-hairline bg-clinical p-3 text-body-m text-primary focus-visible:outline-cedar"
+              className="rounded-[8px] border border-hairline bg-clinical p-3 text-body-m text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar"
             />
           </label>
           {error ? (
