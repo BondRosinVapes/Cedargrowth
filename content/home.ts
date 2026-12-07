@@ -82,7 +82,8 @@ export const home = {
   // here if the filenames change. The player does not name the files.
   // The page requests the web MP4 and the VP9 WebM. The untouched master is
   // public/bond/no1-film/bond-no1-master.mp4 and is not requested.
-  // Posters are the final held frame, at 768, 1280, and 1920.
+  // The files on disk are the v9 cut, 29 seconds. Duration is read from the
+  // media, not hardcoded. Posters are the final held frame, at 768, 1280, and 1920.
   bondFilm: {
     label: 'Bond No.1 product film',
     playLabel: 'Play Bond No.1 product film',
