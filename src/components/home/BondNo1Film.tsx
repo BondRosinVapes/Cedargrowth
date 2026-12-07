@@ -10,15 +10,25 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 // and the picture is contained, so the end card on the right is never cropped.
 // Paths come only from the film prop (home.bondFilm).
 //
-// The section is full bleed at every width. Its ground is the film's own
-// encoded black, sampled from the picture as rgb(1, 1, 1). That is not #000
-// and not the ink token. On a very wide screen the height caps at the
-// viewport and the 16:9 frame stays centered on that same black.
+// The section is full bleed. Its ground is the film's encoded black, rgb(1, 1, 1).
+// The picture is 25 percent larger than a full-width 16:9: the section is
+// 70.3125vw tall (1.25 times 56.25vw), capped at 125vh on a short wide screen.
+//
+// A scan of all 870 frames (max channel above 8) puts every device, rim,
+// leader line, callout, and end-card glyph inside x 336..1831, y 116..925
+// of the 1920x1080 frame. A centered 1.25 scale would crop 192px from each
+// side and cut the leader line that ends at x 1831. The window is shifted
+// to x 316..1852, which is exactly 1920/1.25 wide, so the scale stays 1.25
+// and 20 source pixels of black remain past the content on both sides.
+// The same scale holds at every full-width viewport because the crop is a
+// fraction of the frame. Vertically the whole frame stays in view.
 
 const ENTER = 0.4;
 const EXIT = 0.1;
 const FILM_BLACK = '#010101';
-const POSTER_SIZES = 'min(100vw, calc(100vh * 16 / 9))';
+// 316 / 1920. Left edge of the source window, as a fraction of the frame.
+const WINDOW_LEFT = 316 / 1920;
+const POSTER_SIZES = 'min(125vw, 222.222vh)';
 
 export type BondFilmMedia = {
   label: string;
@@ -163,55 +173,58 @@ export function BondNo1Film({ film }: { film: BondFilmMedia }) {
       <div
         ref={rootRef}
         data-bond-film=""
-        className="relative w-full h-[min(56.25vw,100vh)]"
+        data-film-scale="1.25"
+        className="relative w-full overflow-hidden h-[min(70.3125vw,125vh)]"
         style={{ backgroundColor: FILM_BLACK }}
       >
         <p className="sr-only">{film.label}</p>
-        <video
-          ref={videoRef}
-          className="absolute inset-0 h-full w-full object-contain"
-          style={{ backgroundColor: FILM_BLACK }}
-          muted
-          playsInline
-          preload="metadata"
-          poster={film.poster}
-          aria-label={film.label}
-          onPlaying={() => {
-            setPhase('playing');
-            setNeedsPlay(false);
-          }}
-          onEnded={() => {
-            setPhase('ended');
-            if (reduceRef.current) setNeedsPlay(true);
+        <div
+          className="absolute top-0 h-full"
+          style={{
+            width: 'min(125vw, 222.222vh)',
+            left: `calc(min(125vw, 222.222vh) * -${WINDOW_LEFT})`,
+            backgroundColor: FILM_BLACK,
           }}
         >
-          <source src={film.webm} type="video/webm" />
-          <source src={film.mp4} type="video/mp4" />
-        </video>
-        <picture
-          className={
-            showPoster
-              ? 'pointer-events-none absolute inset-0 h-full w-full'
-              : 'hidden'
-          }
-        >
-          <source srcSet={film.avifSrcSet} type="image/avif" sizes={POSTER_SIZES} />
-          <source srcSet={film.webpSrcSet} type="image/webp" sizes={POSTER_SIZES} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={film.poster}
-            alt=""
+          <video
+            ref={videoRef}
             className="h-full w-full object-contain"
             style={{ backgroundColor: FILM_BLACK }}
-            decoding="async"
-          />
-        </picture>
-        <button
-          type="button"
-          className={controlClass}
-          aria-label={film.playLabel}
-          onClick={playFromStart}
-        >
+            muted
+            playsInline
+            preload="metadata"
+            poster={film.poster}
+            aria-label={film.label}
+            onPlaying={() => {
+              setPhase('playing');
+              setNeedsPlay(false);
+            }}
+            onEnded={() => {
+              setPhase('ended');
+              if (reduceRef.current) setNeedsPlay(true);
+            }}
+          >
+            <source src={film.webm} type="video/webm" />
+            <source src={film.mp4} type="video/mp4" />
+          </video>
+          <picture
+            className={
+              showPoster ? 'pointer-events-none absolute inset-0 h-full w-full' : 'hidden'
+            }
+          >
+            <source srcSet={film.avifSrcSet} type="image/avif" sizes={POSTER_SIZES} />
+            <source srcSet={film.webpSrcSet} type="image/webp" sizes={POSTER_SIZES} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={film.poster}
+              alt=""
+              className="h-full w-full object-contain"
+              style={{ backgroundColor: FILM_BLACK }}
+              decoding="async"
+            />
+          </picture>
+        </div>
+        <button type="button" className={controlClass} aria-label={film.playLabel} onClick={playFromStart}>
           <span className="flex h-11 w-11 items-center justify-center border border-inverse bg-ink text-inverse">
             <Play size={20} strokeWidth={1.5} aria-hidden="true" />
           </span>
