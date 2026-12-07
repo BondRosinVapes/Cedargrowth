@@ -10,14 +10,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 // and the picture is contained, so the end card on the right is never cropped.
 // Paths come only from the film prop (home.bondFilm).
 //
-// Below 1024 the frame runs edge to edge. From 1024 it insets with the same
-// page margin as the neighboring sections.
+// The section is full bleed at every width. Its ground is the film's own
+// encoded black, sampled from the picture as rgb(1, 1, 1). That is not #000
+// and not the ink token. On a very wide screen the height caps at the
+// viewport and the 16:9 frame stays centered on that same black.
 
 const ENTER = 0.4;
 const EXIT = 0.1;
-// 1024 and up: page margin (64px) inside the 1280 content cap. Below that
-// the frame is the viewport width.
-const POSTER_SIZES = '(min-width: 1024px) min(1152px, calc(100vw - 128px)), 100vw';
+const FILM_BLACK = '#010101';
+const POSTER_SIZES = 'min(100vw, calc(100vh * 16 / 9))';
 
 export type BondFilmMedia = {
   label: string;
@@ -158,66 +159,63 @@ export function BondNo1Film({ film }: { film: BondFilmMedia }) {
         : 'absolute inset-0 hidden items-center justify-center motion-reduce:flex';
 
   return (
-    <section className="bg-ink pb-16 md:pb-24" aria-label={film.label}>
-      <div className="mx-auto w-full max-w-content lg:px-page-margin">
-        <div ref={rootRef} data-bond-film="" className="relative aspect-video w-full bg-ink">
-          <p className="sr-only">{film.label}</p>
-          <video
-            ref={videoRef}
-            className="absolute inset-0 h-full w-full object-contain"
-            muted
-            playsInline
-            preload="metadata"
-            poster={film.poster}
-            aria-label={film.label}
-            onPlaying={() => {
-              setPhase('playing');
-              setNeedsPlay(false);
-            }}
-            onEnded={() => {
-              setPhase('ended');
-              if (reduceRef.current) setNeedsPlay(true);
-            }}
-          >
-            <source src={film.webm} type="video/webm" />
-            <source src={film.mp4} type="video/mp4" />
-          </video>
-          <picture
-            className={
-              showPoster
-                ? 'pointer-events-none absolute inset-0 h-full w-full'
-                : 'hidden'
-            }
-          >
-            <source
-              srcSet={film.avifSrcSet}
-              type="image/avif"
-              sizes={POSTER_SIZES}
-            />
-            <source
-              srcSet={film.webpSrcSet}
-              type="image/webp"
-              sizes={POSTER_SIZES}
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={film.poster}
-              alt=""
-              className="h-full w-full object-contain"
-              decoding="async"
-            />
-          </picture>
-          <button
-            type="button"
-            className={controlClass}
-            aria-label={film.playLabel}
-            onClick={playFromStart}
-          >
-            <span className="flex h-11 w-11 items-center justify-center border border-inverse bg-ink text-inverse">
-              <Play size={20} strokeWidth={1.5} aria-hidden="true" />
-            </span>
-          </button>
-        </div>
+    <section aria-label={film.label} className="w-full" style={{ backgroundColor: FILM_BLACK }}>
+      <div
+        ref={rootRef}
+        data-bond-film=""
+        className="relative w-full h-[min(56.25vw,100vh)]"
+        style={{ backgroundColor: FILM_BLACK }}
+      >
+        <p className="sr-only">{film.label}</p>
+        <video
+          ref={videoRef}
+          className="absolute inset-0 h-full w-full object-contain"
+          style={{ backgroundColor: FILM_BLACK }}
+          muted
+          playsInline
+          preload="metadata"
+          poster={film.poster}
+          aria-label={film.label}
+          onPlaying={() => {
+            setPhase('playing');
+            setNeedsPlay(false);
+          }}
+          onEnded={() => {
+            setPhase('ended');
+            if (reduceRef.current) setNeedsPlay(true);
+          }}
+        >
+          <source src={film.webm} type="video/webm" />
+          <source src={film.mp4} type="video/mp4" />
+        </video>
+        <picture
+          className={
+            showPoster
+              ? 'pointer-events-none absolute inset-0 h-full w-full'
+              : 'hidden'
+          }
+        >
+          <source srcSet={film.avifSrcSet} type="image/avif" sizes={POSTER_SIZES} />
+          <source srcSet={film.webpSrcSet} type="image/webp" sizes={POSTER_SIZES} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={film.poster}
+            alt=""
+            className="h-full w-full object-contain"
+            style={{ backgroundColor: FILM_BLACK }}
+            decoding="async"
+          />
+        </picture>
+        <button
+          type="button"
+          className={controlClass}
+          aria-label={film.playLabel}
+          onClick={playFromStart}
+        >
+          <span className="flex h-11 w-11 items-center justify-center border border-inverse bg-ink text-inverse">
+            <Play size={20} strokeWidth={1.5} aria-hidden="true" />
+          </span>
+        </button>
       </div>
     </section>
   );
