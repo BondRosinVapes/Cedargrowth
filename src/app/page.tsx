@@ -8,6 +8,7 @@ import { HomeHero } from '@/components/home/HomeHero';
 import { IntroReveal } from '@/components/home/IntroReveal';
 import { PureByDesign } from '@/components/home/PureByDesign';
 import { BondBrand } from '@/components/home/BondBrand';
+import { BondNo1Film } from '@/components/home/BondNo1Film';
 import { TwoInputsBand } from '@/components/home/TwoInputsBand';
 import { TeamSection } from '@/components/home/TeamSection';
 import { Rise } from '@/components/motion/Rise';
@@ -102,7 +103,7 @@ export default function HomePage() {
           the 4 interior verticals draw together (RuleDraw, 720ms), then the
           counters count down from their ceiling to 0 staggered 80ms apart,
           and each label rises 240ms after its own counter starts. */}
-      <section className="bg-ink pb-16 md:pb-24">
+      <section className="bg-ink">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <Eyebrow tone="inverse" className="mb-8">
             The CedarGrowth solventless line.
@@ -175,6 +176,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <BondNo1Film film={home.bondFilm} />
 
       {/* Block 5, the DNA test. The kit bleeds off the left edge and fades toward the copy. */}
       <section className="relative overflow-hidden bg-parchment lg:h-[540px]">
