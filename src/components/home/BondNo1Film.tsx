@@ -18,16 +18,23 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const ENTER = 0.4;
 const EXIT = 0.1;
 const FILM_BLACK = '#010101';
+const DESKTOP_QUERY = '(min-width: 1024px)';
+const MOBILE_QUERY = '(max-width: 1023px)';
 const POSTER_SIZES = 'min(100vw, calc(100vh * 16 / 9))';
 
-export type BondFilmMedia = {
-  label: string;
-  playLabel: string;
+export type BondFilmCut = {
   mp4: string;
   webm: string;
   poster: string;
   avifSrcSet: string;
   webpSrcSet: string;
+};
+
+export type BondFilmMedia = {
+  label: string;
+  playLabel: string;
+  desktop: BondFilmCut;
+  mobile: BondFilmCut;
 };
 
 type Phase = 'idle' | 'playing' | 'ended';
@@ -38,8 +45,11 @@ export function BondNo1Film({ film }: { film: BondFilmMedia }) {
   const reduceRef = useRef(false);
   const awayRef = useRef(true);
   const mountedRef = useRef(true);
+  const phaseRef = useRef<Phase>('idle');
   const [phase, setPhase] = useState<Phase>('idle');
   const [needsPlay, setNeedsPlay] = useState(false);
+  // null until matchMedia runs, so the first load attaches only one cut.
+  const [wide, setWide] = useState<boolean | null>(null);
 
   const playFromStart = useCallback(() => {
     const video = videoRef.current;
@@ -105,6 +115,56 @@ export function BondNo1Film({ film }: { film: BondFilmMedia }) {
   }, []);
 
   useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+
+  useEffect(() => {
+    const mq = window.matchMedia(DESKTOP_QUERY);
+    const apply = () => setWide(mq.matches);
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, []);
+
+  useEffect(() => {
+    if (wide === null) return;
+    const video = videoRef.current;
+    if (!video) return;
+    let alive = true;
+    const ended = phaseRef.current === 'ended';
+    const playing = phaseRef.current === 'playing';
+    const inView = !awayRef.current;
+    video.load();
+    const settle = () => {
+      if (!alive || !mountedRef.current) return;
+      if (reduceRef.current) {
+        setPhase('idle');
+        setNeedsPlay(true);
+        return;
+      }
+      if (!inView) return;
+      if (ended) {
+        try {
+          if (Number.isFinite(video.duration)) {
+            video.currentTime = Math.max(0, video.duration - 0.05);
+          }
+        } catch {
+          // Seek can reject before the new cut has metadata.
+        }
+        setPhase('ended');
+        return;
+      }
+      if (playing) playFromStart();
+    };
+    if (video.readyState >= 1) settle();
+    else video.addEventListener('loadedmetadata', settle, { once: true });
+    return () => {
+      alive = false;
+      video.removeEventListener('loadedmetadata', settle);
+    };
+  }, [wide, playFromStart]);
+
+  useEffect(() => {
     const root = rootRef.current;
     const video = videoRef.current;
     if (!root || !video) return;
@@ -150,6 +210,7 @@ export function BondNo1Film({ film }: { film: BondFilmMedia }) {
     return () => observer.disconnect();
   }, [playFromStart]);
 
+  const cut = wide ? film.desktop : film.mobile;
   const showPoster = phase !== 'playing';
   const controlClass =
     phase === 'playing'
@@ -174,7 +235,7 @@ export function BondNo1Film({ film }: { film: BondFilmMedia }) {
           muted
           playsInline
           preload="metadata"
-          poster={film.poster}
+          poster={cut.poster}
           aria-label={film.label}
           onPlaying={() => {
             setPhase('playing');
@@ -185,8 +246,20 @@ export function BondNo1Film({ film }: { film: BondFilmMedia }) {
             if (reduceRef.current) setNeedsPlay(true);
           }}
         >
-          <source src={film.webm} type="video/webm" />
-          <source src={film.mp4} type="video/mp4" />
+          {wide === null ? null : (
+            <>
+              <source
+                src={cut.webm}
+                type="video/webm"
+                media={wide ? DESKTOP_QUERY : MOBILE_QUERY}
+              />
+              <source
+                src={cut.mp4}
+                type="video/mp4"
+                media={wide ? DESKTOP_QUERY : MOBILE_QUERY}
+              />
+            </>
+          )}
         </video>
         <picture
           className={
@@ -195,11 +268,23 @@ export function BondNo1Film({ film }: { film: BondFilmMedia }) {
               : 'hidden'
           }
         >
-          <source srcSet={film.avifSrcSet} type="image/avif" sizes={POSTER_SIZES} />
-          <source srcSet={film.webpSrcSet} type="image/webp" sizes={POSTER_SIZES} />
+          <source
+            media={DESKTOP_QUERY}
+            srcSet={film.desktop.avifSrcSet}
+            type="image/avif"
+            sizes={POSTER_SIZES}
+          />
+          <source
+            media={DESKTOP_QUERY}
+            srcSet={film.desktop.webpSrcSet}
+            type="image/webp"
+            sizes={POSTER_SIZES}
+          />
+          <source srcSet={film.mobile.avifSrcSet} type="image/avif" sizes={POSTER_SIZES} />
+          <source srcSet={film.mobile.webpSrcSet} type="image/webp" sizes={POSTER_SIZES} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={film.poster}
+            src={cut.poster}
             alt=""
             className="h-full w-full object-contain"
             style={{ backgroundColor: FILM_BLACK }}
