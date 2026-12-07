@@ -8,6 +8,7 @@ import { HomeHero } from '@/components/home/HomeHero';
 import { IntroReveal } from '@/components/home/IntroReveal';
 import { PureByDesign } from '@/components/home/PureByDesign';
 import { BondBrand } from '@/components/home/BondBrand';
+import { BondNo1Film } from '@/components/home/BondNo1Film';
 import { TwoInputsBand } from '@/components/home/TwoInputsBand';
 import { TeamSection } from '@/components/home/TeamSection';
 import { Rise } from '@/components/motion/Rise';
@@ -175,6 +176,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <BondNo1Film film={home.bondFilm} />
 
       {/* Block 5, the DNA test. The kit bleeds off the left edge and fades toward the copy. */}
       <section className="relative overflow-hidden bg-parchment lg:h-[540px]">

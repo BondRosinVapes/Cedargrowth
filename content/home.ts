@@ -77,6 +77,23 @@ export const home = {
       },
     ],
   },
+  // Bond No.1 homepage film. This object is the only path list. Ship a new
+  // cut by replacing the files in public/bond/no1-film, or edit the strings
+  // here if the filenames change. The player does not name the files.
+  // The page requests the web MP4 and the VP9 WebM. The untouched master is
+  // public/bond/no1-film/bond-no1-master.mp4 and is not requested.
+  // Posters are the final held frame, at 768, 1280, and 1920.
+  bondFilm: {
+    label: 'Bond No.1 product film',
+    playLabel: 'Play Bond No.1 product film',
+    mp4: '/bond/no1-film/bond-no1.mp4',
+    webm: '/bond/no1-film/bond-no1.webm',
+    poster: '/bond/no1-film/poster-1280.jpg',
+    avifSrcSet:
+      '/bond/no1-film/poster-768.avif 768w, /bond/no1-film/poster-1280.avif 1280w, /bond/no1-film/poster-1920.avif 1920w',
+    webpSrcSet:
+      '/bond/no1-film/poster-768.webp 768w, /bond/no1-film/poster-1280.webp 1280w, /bond/no1-film/poster-1920.webp 1920w',
+  },
   dna: {
     eyebrow: 'Precision',
     headline: 'Thirteen traits. One protocol.',
