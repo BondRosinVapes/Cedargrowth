@@ -21,14 +21,14 @@ export default function ResearchPage() {
   return (
     <>
       {/* Index header */}
-      <section className="bg-parchment py-16 md:py-40">
+      <section className="bg-parchment py-12 md:pt-24 md:pb-12">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <div className="flex max-w-editorial flex-col gap-6">
             <Eyebrow>{research.eyebrow}</Eyebrow>
             <h1 className="font-display text-display-l-m md:text-display-xl text-primary">
               <LineReveal text={research.headline} />
             </h1>
-            <Rise delay={0.16} className="text-body-m-m md:text-body-l text-secondary">
+            <Rise delay={0.16} className="max-w-[640px] text-body-m-m md:text-body-l text-secondary">
               {research.body}
             </Rise>
           </div>
@@ -36,15 +36,15 @@ export default function ResearchPage() {
       </section>
 
       {/* Pillars, as entries with data-driven counts */}
-      <section className="bg-bone py-16 md:py-24">
+      <section className="bg-bone py-12 md:py-12">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
-          <Eyebrow className="mb-8">Pillars</Eyebrow>
-          <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <Eyebrow className="mb-8 !text-secondary">Pillars</Eyebrow>
+          <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:grid-rows-[auto_auto]">
             {research.pillars.map((p) => (
-              <li key={p.key} className="flex">
+              <li key={p.key} className="flex lg:grid lg:row-span-2 lg:grid-rows-subgrid">
                 <Link
                   href={p.href}
-                  className={`group flex w-full flex-col gap-4 p-6 md:p-8 ${SOFT_TILE_LINK}`}
+                  className={`group flex w-full flex-col gap-4 p-6 md:p-8 lg:grid lg:row-span-2 lg:grid-rows-subgrid ${SOFT_TILE_LINK}`}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <h2 className="font-display text-heading-s-m font-medium text-primary motion-safe:transition motion-safe:duration-hover group-hover:text-cedar md:text-heading-s">
@@ -71,7 +71,7 @@ export default function ResearchPage() {
       </section>
 
       {/* Notes, three most recent */}
-      <section className="bg-parchment py-16 md:py-24">
+      <section className="bg-parchment py-12 md:py-12">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <Eyebrow className="mb-8">Notes</Eyebrow>
           <ul className="flex flex-col gap-4">
@@ -108,7 +108,7 @@ export default function ResearchPage() {
       </section>
 
       {/* Facility placeholder, kept in place */}
-      <section className="bg-bone py-16 md:py-24">
+      <section className="bg-bone py-12 md:pt-12 md:pb-24">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <div
             role="img"
