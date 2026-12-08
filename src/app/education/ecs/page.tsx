@@ -22,7 +22,7 @@ export default function EcsPage() {
   return (
     <article className="bg-parchment py-16 md:py-24">
       <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
-        <div className="mx-auto flex max-w-[720px] flex-col gap-6">
+        <div className="flex flex-col gap-6">
           <BackToResearch />
           <Eyebrow>{ECS.eyebrow}</Eyebrow>
           <h1 className="font-display text-display-l-m md:text-display-xl text-primary">
@@ -71,7 +71,7 @@ export default function EcsPage() {
         </div>
 
         {closing ? (
-          <section className="mx-auto mt-10 flex max-w-[720px] flex-col gap-4 border-t border-hairline pt-8">
+          <section className="mt-10 flex flex-col gap-4 border-t border-hairline pt-8">
             <h2 className="font-display text-heading-m-m md:text-heading-m text-primary">
               {closing.heading}
             </h2>
@@ -85,7 +85,7 @@ export default function EcsPage() {
           </section>
         ) : null}
 
-        <section className="mx-auto mt-6 max-w-[720px] border-t border-hairline pt-8">
+        <section className="mt-6 border-t border-hairline pt-8">
           <h2 className="mb-4 font-mono text-specimen uppercase tracking-specimen text-tertiary">
             References
           </h2>
