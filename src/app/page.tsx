@@ -103,7 +103,7 @@ export default function HomePage() {
           the 4 interior verticals draw together (RuleDraw, 720ms), then the
           counters count down from their ceiling to 0 staggered 80ms apart,
           and each label rises 240ms after its own counter starts. */}
-      <section className="bg-ink">
+      <section className="bg-ink md:pb-6">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <Eyebrow tone="inverse" className="mb-8">
             The CedarGrowth solventless line.
