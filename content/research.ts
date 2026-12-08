@@ -875,7 +875,7 @@ export const NOTE_CATEGORIES: NoteCategory[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// THE INDEX. Header plus three pillars. Counts derive from the data.
+// THE INDEX. Header plus four pillars. Counts derive from the data.
 // ---------------------------------------------------------------------------
 
 export const research = {
@@ -907,6 +907,16 @@ export const research = {
       count: CANNABINOIDS.length,
       description:
         'compounds, their chemistry, their receptor behavior, and how each survives extraction.',
+    },
+    {
+      key: 'dna',
+      title: 'The DNA Test',
+      href: '/dna',
+      count: null,
+      // First sentence of the landing-page DNA block (content/home.ts dna.body),
+      // with the card title standing in for "Our Cannabis DNA Test".
+      description:
+        'Reads how your body metabolizes cannabinoids, then matches you to a format, a ratio, and a starting protocol.',
     },
   ],
   facilityCaption: 'FACILITY . 998 BROADWAY',

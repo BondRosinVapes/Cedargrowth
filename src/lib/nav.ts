@@ -20,11 +20,12 @@ export type NavItem = {
 // Primary row order per Section 5.2. Every item is a plain link to its route:
 // the mega panel was removed in Prompt 11 because each destination is a real
 // page that fits on one screen, so there is nothing a dropdown would save.
+// DNA Test is not in this row. It is a pillar on /education, a Learn link in
+// the footer, and a block on the landing page. /dna stays at those entries.
 export const PRIMARY_NAV: NavItem[] = [
   { label: 'Method', href: '/method' },
   { label: 'Wellness', href: '/wellness' },
   { label: 'Products', href: '/products' },
-  { label: 'DNA Test', href: '/dna' },
   { label: 'Education', href: '/education' },
   { label: 'Transparency', href: '/transparency' },
   { label: 'Find', href: '/find' },
