@@ -34,11 +34,11 @@ export default function ResearchPage() {
         </div>
       </section>
 
-      {/* Pillars. Portrait plates in the landing-page Process frame: two by two
-          at every width, including mobile, where a single 16:25 column would
-          take most of the screen. Titles wrap. The ink fill is the stand-in
-          for a later background image or video. The scrim is the Process fade,
-          a little deeper, so this longer copy stays on the ink. */}
+      {/* Pillars. Two by two. Phone plates stay 16:25 so the copy can wrap.
+          From md they are square, and from lg they are 9:5 so the block fits
+          in one laptop screen instead of a tall portrait stack. Corners
+          stay 15px, then 1.1vw from lg. The ink fill stands in for a later
+          background image or video. */}
       <section className="bg-bone py-12 md:py-12">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <Eyebrow className="mb-8 !text-secondary">Pillars</Eyebrow>
@@ -49,12 +49,12 @@ export default function ResearchPage() {
                 <li key={p.key} className="min-w-0">
                   <Link
                     href={p.href}
-                    className="group relative block aspect-[16/25] overflow-hidden rounded-[15px] border border-bone/40 bg-ink motion-safe:transition-colors motion-safe:duration-hover hover:border-bone md:aspect-[3/5] lg:aspect-[9/16] lg:rounded-[1.1vw]"
+                    className="group relative block aspect-[16/25] overflow-hidden rounded-[15px] border border-bone/40 bg-ink motion-safe:transition-colors motion-safe:duration-hover hover:border-bone md:aspect-[1/1] lg:aspect-[9/5] lg:rounded-[1.1vw]"
                   >
                     <div className="absolute inset-0 bg-ink" data-pillar-media="" aria-hidden="true" />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-full md:h-[70%] lg:h-[52%]"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-full md:h-[88%] lg:h-[82%]"
                       style={{
                         backgroundImage:
                           'linear-gradient(to top, rgb(var(--surface-ink) / 0.92) 0%, rgb(var(--surface-ink) / 0.92) 78%, transparent 100%)',
