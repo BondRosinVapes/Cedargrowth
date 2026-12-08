@@ -6,18 +6,14 @@ export function StructureFigure({
   structure,
   open,
   showImage,
-  placed,
 }: {
   structure: Structure;
   open: boolean;
   showImage: boolean;
-  placed: boolean;
 }) {
   return (
     <figure
-      className={`${
-        placed ? 'md:col-start-2 md:row-start-1 md:self-start ' : ''
-      }m-0 flex w-full max-w-[17.5rem] flex-col border border-hairline bg-clinical transition-opacity duration-[240ms] delay-100 ease-cedar motion-reduce:transition-none ${
+      className={`m-0 flex w-full flex-col border border-hairline bg-clinical transition-opacity duration-[240ms] delay-100 ease-cedar motion-reduce:transition-none ${
         open ? 'opacity-100' : 'opacity-0'
       }`}
     >

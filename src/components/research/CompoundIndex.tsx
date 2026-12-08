@@ -132,29 +132,23 @@ function Drawer({
     >
       <div className="overflow-hidden">
         {plates ? (
-          <div className="grid grid-cols-1 gap-6 pb-8 pt-2 md:grid-cols-[minmax(0,1fr)_12.5rem] md:gap-6 lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:gap-12">
+          <div className="grid grid-cols-1 gap-6 pb-8 pt-2">
             {plates.length > 1 ? (
-              <div className="flex flex-col gap-4 md:col-start-2 md:row-start-1 md:self-start">
+              <div className="flex w-full flex-col gap-4">
                 {plates.map((structure) => (
                   <StructureFigure
                     key={structure.key}
                     structure={structure}
                     open={open}
                     showImage={showImage}
-                    placed={false}
                   />
                 ))}
               </div>
             ) : (
-              <StructureFigure
-                structure={plates[0]}
-                open={open}
-                showImage={showImage}
-                placed
-              />
+              <StructureFigure structure={plates[0]} open={open} showImage={showImage} />
             )}
             <dl
-              className={`flex flex-col gap-4 transition-opacity duration-[240ms] ease-cedar motion-reduce:transition-none md:col-start-1 md:row-start-1 ${
+              className={`flex flex-col gap-4 transition-opacity duration-[240ms] ease-cedar motion-reduce:transition-none ${
                 open ? 'opacity-100' : 'opacity-0'
               }`}
             >
