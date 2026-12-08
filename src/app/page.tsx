@@ -109,7 +109,7 @@ export default function HomePage() {
             The CedarGrowth solventless line.
           </Eyebrow>
           <div className="relative hidden md:block">
-            <ul className="grid grid-cols-5 border-t border-hairline-inverse">
+            <ul className="grid grid-cols-5 border-t border-b border-hairline-inverse">
               {ABSENCES.map((item, index) => (
                 <li
                   key={item.label}
