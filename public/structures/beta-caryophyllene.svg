@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 160" width="280" height="160" role="img" aria-labelledby="t d"><title id="t">Skeletal structure of beta-caryophyllene</title><desc id="d">Two-dimensional skeletal formula of Beta-caryophyllene, C15H24, PubChem CID 5281515.</desc>
+<g fill="none" stroke="#1C1B19" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M 88.3,52.4 L 107.9,54.9"/>
+<path d="M 107.9,54.9 L 115.4,70.2"/>
+<path d="M 105.9,57.8 L 111.7,69.9"/>
+<path d="M 115.4,70.2 L 105.5,83.9"/>
+<path d="M 105.5,83.9 L 114.6,98.4"/>
+<path d="M 114.6,98.4 L 134.6,98.7"/>
+<path d="M 132.9,98.6 L 140.7,117.9"/>
+<path d="M 135.8,97.5 L 143.6,116.7"/>
+<path d="M 134.6,98.7 L 150.6,82.8"/>
+<path d="M 150.6,82.8 L 170.5,84.0"/>
+<path d="M 170.5,84.0 L 171.8,64.0"/>
+<path d="M 171.8,64.0 L 151.8,62.8"/>
+<path d="M 151.8,62.8 L 137.9,45.5"/>
+<path d="M 137.9,45.5 L 118.6,42.1"/>
+<path d="M 171.8,64.0 L 191.7,65.3"/>
+<path d="M 171.8,64.0 L 173.0,44.1"/>
+<path d="M 118.6,42.1 L 107.9,54.9"/>
+<path d="M 151.8,62.8 L 150.6,82.8"/>
+<path d="M 115.0,69.4 L 115.4,70.2 L 114.9,70.9"/>
+<path d="M 106.0,83.3 L 105.5,83.9 L 106.0,84.7"/>
+<path d="M 114.1,97.6 L 114.6,98.4 L 115.6,98.4"/>
+<path d="M 133.6,98.6 L 134.6,98.7 L 135.4,97.9"/>
+<path d="M 169.5,83.9 L 170.5,84.0 L 170.6,83.0"/>
+<path d="M 138.6,46.4 L 137.9,45.5 L 136.9,45.4"/>
+<path d="M 119.5,42.3 L 118.6,42.1 L 118.0,42.8"/>
+<path d="M 148.9,64.1 L 148.6,63.4" stroke-width="0.8"/>
+<path d="M 145.9,65.5 L 145.4,64.0" stroke-width="0.8"/>
+<path d="M 143.0,66.8 L 142.2,64.6" stroke-width="0.8"/>
+<path d="M 140.0,68.2 L 139.0,65.2" stroke-width="0.8"/>
+</g>
+<g fill="#1C1B19">
+<path d="M 150.6,82.8 L 138.5,79.1 L 139.8,76.2 Z" stroke="#1C1B19" stroke-width="0.4" stroke-linejoin="round"/>
+<path d="M 134.3 75.3 L 130.4 75.3 L 130.4 80.5 L 128.5 80.5 L 128.5 68.6 L 130.4 68.6 L 130.4 73.7 L 134.3 73.7 L 134.3 68.6 L 136.2 68.6 L 136.2 80.5 L 134.3 80.5 L 134.3 75.3"/>
+<path d="M 134.7 69.6 L 130.8 69.6 L 130.8 74.8 L 128.9 74.8 L 128.9 62.9 L 130.8 62.9 L 130.8 68.0 L 134.7 68.0 L 134.7 62.9 L 136.6 62.9 L 136.6 74.8 L 134.7 74.8 L 134.7 69.6"/>
+</g>
+</svg>

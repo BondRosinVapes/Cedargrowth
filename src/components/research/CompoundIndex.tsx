@@ -3,7 +3,9 @@
 import { useEffect, useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { Compound } from '@/content/research';
+import type { Structure } from '@/content/research-structures';
 import { EvidenceChip } from '@/components/dna/EvidenceChip';
+import { StructureFigure } from '@/components/research/StructureFigure';
 
 // One index for both compound pillars (terpenes and cannabinoids). Each entry
 // is a real disclosure: a button with aria-expanded controlling a region with
@@ -50,22 +52,22 @@ function Pending({ text }: { text: string }) {
   );
 }
 
-function Drawer({ compound, open, regionId }: { compound: Compound; open: boolean; regionId: string }) {
-  return (
-    <div
-      id={regionId}
-      role="region"
-      hidden={!open}
-      className={`grid transition-[grid-template-rows] duration-[480ms] ease-cedar motion-reduce:transition-none ${
-        open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-      }`}
-    >
-      <div className="overflow-hidden">
-        <dl
-          className={`flex flex-col gap-4 pb-8 pt-2 transition-opacity duration-[240ms] ease-cedar motion-reduce:transition-none ${
-            open ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
+function Drawer({
+  compound,
+  open,
+  regionId,
+  structures,
+  showImage,
+}: {
+  compound: Compound;
+  open: boolean;
+  regionId: string;
+  structures: Structure[] | undefined;
+  showImage: boolean;
+}) {
+  const plates = structures && structures.length > 0 ? structures : null;
+  const fields = (
+    <>
           {compound.body?.map((paragraph, i) => (
             <p key={i} className="text-body-m-m md:text-body-m text-secondary">
               <CitedText text={paragraph.text} cite={paragraph.cite} />
@@ -117,7 +119,57 @@ function Drawer({ compound, open, regionId }: { compound: Compound; open: boolea
               </dd>
             </div>
           ) : null}
-        </dl>
+    </>
+  );
+  return (
+    <div
+      id={regionId}
+      role="region"
+      hidden={!open}
+      className={`grid transition-[grid-template-rows,visibility] duration-[480ms] ease-cedar motion-reduce:transition-none ${
+        open ? 'grid-rows-[1fr]' : 'invisible grid-rows-[0fr]'
+      }`}
+    >
+      <div className="overflow-hidden">
+        {plates ? (
+          <div className="grid grid-cols-1 gap-6 pb-8 pt-2 md:grid-cols-[minmax(0,1fr)_12.5rem] md:gap-6 lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:gap-12">
+            {plates.length > 1 ? (
+              <div className="flex flex-col gap-4 md:col-start-2 md:row-start-1 md:self-start">
+                {plates.map((structure) => (
+                  <StructureFigure
+                    key={structure.key}
+                    structure={structure}
+                    open={open}
+                    showImage={showImage}
+                    placed={false}
+                  />
+                ))}
+              </div>
+            ) : (
+              <StructureFigure
+                structure={plates[0]}
+                open={open}
+                showImage={showImage}
+                placed
+              />
+            )}
+            <dl
+              className={`flex flex-col gap-4 transition-opacity duration-[240ms] ease-cedar motion-reduce:transition-none md:col-start-1 md:row-start-1 ${
+                open ? 'opacity-100' : 'opacity-0'
+              }`}
+            >
+              {fields}
+            </dl>
+          </div>
+        ) : (
+          <dl
+            className={`flex flex-col gap-4 pb-8 pt-2 transition-opacity duration-[240ms] ease-cedar motion-reduce:transition-none ${
+              open ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            {fields}
+          </dl>
+        )}
       </div>
     </div>
   );
@@ -129,14 +181,20 @@ function Entry({
   onToggle,
   baseId,
   showPendingTier,
+  structures,
 }: {
   compound: Compound;
   open: boolean;
   onToggle: () => void;
   baseId: string;
   showPendingTier: boolean;
+  structures: Structure[] | undefined;
 }) {
   const regionId = `${baseId}-${compound.key}`;
+  const [everOpened, setEverOpened] = useState(open);
+  useEffect(() => {
+    if (open) setEverOpened(true);
+  }, [open]);
   return (
     <div id={compound.key} className="scroll-mt-28 border-b border-hairline">
       <h3 className="m-0">
@@ -177,7 +235,13 @@ function Entry({
           />
         </button>
       </h3>
-      <Drawer compound={compound} open={open} regionId={regionId} />
+      <Drawer
+        compound={compound}
+        open={open}
+        regionId={regionId}
+        structures={structures}
+        showImage={everOpened}
+      />
     </div>
   );
 }
@@ -187,6 +251,7 @@ export function CompoundIndex({
   filters,
   groups,
   showPendingTier = false,
+  structures,
 }: {
   compounds: Compound[];
   filters: Filter[];
@@ -194,6 +259,9 @@ export function CompoundIndex({
   // Cannabinoid rows have no tier yet. Terpenes always carry one, so the
   // default leaves that index unchanged.
   showPendingTier?: boolean;
+  // Optional specimen plates, keyed by compound. Rows without an entry
+  // keep the original drawer.
+  structures?: Record<string, Structure[]>;
 }) {
   const baseId = useId();
   const [active, setActive] = useState<string[]>([]);
@@ -225,6 +293,7 @@ export function CompoundIndex({
       onToggle={() => toggleOpen(c.key)}
       baseId={baseId}
       showPendingTier={showPendingTier}
+      structures={structures?.[c.key]}
     />
   );
 
