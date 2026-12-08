@@ -5,6 +5,7 @@ import { LineReveal } from '@/components/motion/LineReveal';
 import { BackToResearch } from '@/components/research/BackToResearch';
 import { CompoundIndex } from '@/components/research/CompoundIndex';
 import { TERPENES, terpeneIndex } from '@/content/research';
+import { STRUCTURES } from '@/content/research-structures';
 
 export const metadata: Metadata = {
   title: 'The terpene index . CedarGrowth Education',
@@ -30,7 +31,7 @@ export default function TerpeneIndexPage() {
         </div>
 
         <div className="mt-12">
-          <CompoundIndex compounds={TERPENES} filters={terpeneIndex.filters} />
+          <CompoundIndex compounds={TERPENES} filters={terpeneIndex.filters} structures={STRUCTURES} />
         </div>
 
         <p className="mt-10 max-w-editorial text-body-m-m md:text-body-m text-tertiary">

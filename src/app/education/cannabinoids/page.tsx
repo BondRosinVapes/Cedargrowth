@@ -6,6 +6,7 @@ import { LineReveal } from '@/components/motion/LineReveal';
 import { BackToResearch } from '@/components/research/BackToResearch';
 import { CompoundIndex } from '@/components/research/CompoundIndex';
 import { CANNABINOIDS, cannabinoidIndex } from '@/content/research';
+import { STRUCTURES } from '@/content/research-structures';
 
 export const metadata: Metadata = {
   title: 'The cannabinoid index . CedarGrowth Education',
@@ -40,6 +41,7 @@ export default function CannabinoidIndexPage() {
             filters={cannabinoidIndex.filters}
             groups={cannabinoidIndex.groups}
             showPendingTier
+            structures={STRUCTURES}
           />
         </div>
       </div>
