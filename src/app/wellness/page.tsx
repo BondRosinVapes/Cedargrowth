@@ -113,10 +113,10 @@ export default function WellnessPage() {
               different people. Both are documented.
             </p>
             <div className="flex flex-col gap-3">
-              <ButtonLink href="/research/terpenes" variant="ghost" tone="inverse">
+              <ButtonLink href="/education/terpenes" variant="ghost" tone="inverse">
                 The terpene index
               </ButtonLink>
-              <ButtonLink href="/research/ecs" variant="ghost" tone="inverse">
+              <ButtonLink href="/education/ecs" variant="ghost" tone="inverse">
                 The endocannabinoid system
               </ButtonLink>
             </div>

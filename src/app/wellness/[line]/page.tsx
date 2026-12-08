@@ -141,7 +141,7 @@ export default function LinePage({ params }: Params) {
       <section className="bg-parchment py-16 md:py-40">
         <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
           <div className="reveal flex flex-col gap-6">
-            <Eyebrow>Research</Eyebrow>
+            <Eyebrow>Education</Eyebrow>
             <h2 className="font-display text-heading-m-m md:text-heading-m text-primary">
               Related notes.
             </h2>
@@ -151,7 +151,7 @@ export default function LinePage({ params }: Params) {
                 opens with the terpene and endocannabinoid pillars.
               </p>
             </div>
-            <ButtonLink href="/research" variant="ghost">
+            <ButtonLink href="/education" variant="ghost">
               Read the research
             </ButtonLink>
           </div>

@@ -239,7 +239,7 @@ export const dna = {
     ageLine: 'For adults 21 and over.',
     onward: [
       { label: 'Read the method', href: '/method' },
-      { label: 'Read the research', href: '/research' },
+      { label: 'Read the research', href: '/education' },
     ],
   },
 

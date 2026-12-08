@@ -9,7 +9,7 @@ import { holdPageMetadata } from '@/components/shell/HoldPage';
 // content sits behind it in this build. An empty gate is the correct state.
 // noindex until it has real content.
 
-export const metadata: Metadata = holdPageMetadata('For practitioners . CedarGrowth Research');
+export const metadata: Metadata = holdPageMetadata('For practitioners . CedarGrowth Education');
 
 export default function PractitionerGatePage() {
   return (

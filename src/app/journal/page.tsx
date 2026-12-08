@@ -10,7 +10,7 @@ export default function JournalPage() {
       body="The journal, CedarGrowth's editorial notes on the method, the lines, and the facility, is being prepared for publication."
       onward={[
         { label: 'The method', href: '/method' },
-        { label: 'Research', href: '/research' },
+        { label: 'Education', href: '/education' },
       ]}
     />
   );

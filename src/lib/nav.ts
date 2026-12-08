@@ -25,7 +25,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { label: 'Wellness', href: '/wellness' },
   { label: 'Products', href: '/products' },
   { label: 'DNA Test', href: '/dna' },
-  { label: 'Research', href: '/research' },
+  { label: 'Education', href: '/education' },
   { label: 'Transparency', href: '/transparency' },
   { label: 'Find', href: '/find' },
 ];
@@ -68,7 +68,7 @@ export const FOOTER_COLUMNS: NavColumn[] = [
     heading: 'Learn',
     links: [
       { label: 'The DNA Test', href: '/dna' },
-      { label: 'Research', href: '/research' },
+      { label: 'Education', href: '/education' },
       { label: 'Transparency', href: '/transparency' },
       { label: 'Journal', href: '/journal' },
     ],
