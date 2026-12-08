@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { Rise } from '@/components/motion/Rise';
 import { LineReveal } from '@/components/motion/LineReveal';
+import { BackToResearch } from '@/components/research/BackToResearch';
 import { CompoundIndex } from '@/components/research/CompoundIndex';
 import { CANNABINOIDS, cannabinoidIndex } from '@/content/research';
 
@@ -17,6 +18,7 @@ export default function CannabinoidIndexPage() {
     <section className="bg-parchment py-16 md:py-24">
       <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
         <div className="flex max-w-editorial flex-col gap-6">
+          <BackToResearch />
           <Eyebrow>{cannabinoidIndex.eyebrow}</Eyebrow>
           <h1 className="font-display text-display-l-m md:text-display-xl text-primary">
             <LineReveal text={cannabinoidIndex.headline} />
@@ -37,6 +39,7 @@ export default function CannabinoidIndexPage() {
             compounds={CANNABINOIDS}
             filters={cannabinoidIndex.filters}
             groups={cannabinoidIndex.groups}
+            showPendingTier
           />
         </div>
       </div>

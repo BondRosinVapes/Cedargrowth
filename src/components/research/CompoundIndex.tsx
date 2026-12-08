@@ -12,7 +12,37 @@ import { EvidenceChip } from '@/components/dna/EvidenceChip';
 // every entry is addressable by URL fragment so a compound can be cited.
 
 type Filter = { key: string; label: string };
-type Group = { key: string; label: string; band: string; note?: string };
+type Cited = { text: string; cite?: string };
+type Group = {
+  key: string;
+  label: string;
+  band?: string;
+  note?: string;
+  notes?: Cited[];
+};
+
+function CitedText({ text, cite }: Cited) {
+  return (
+    <>
+      {text}
+      {cite ? (
+        <sup className="ml-0.5">
+          <a href={`#ref-${cite}`} className="cedar-underline font-mono text-specimen text-cedar">
+            {cite}
+          </a>
+        </sup>
+      ) : null}
+    </>
+  );
+}
+
+function UnknownTier() {
+  return (
+    <span className="inline-block shrink-0 rounded-pill border border-dashed border-hairline px-3 py-1 font-sans text-specimen-m font-medium uppercase text-tertiary group-hover:border-bone group-hover:text-bone group-focus-visible:border-bone group-focus-visible:text-bone md:text-specimen">
+      UNKNOWN
+    </span>
+  );
+}
 
 function Pending({ text }: { text: string }) {
   return (
@@ -36,6 +66,11 @@ function Drawer({ compound, open, regionId }: { compound: Compound; open: boolea
             open ? 'opacity-100' : 'opacity-0'
           }`}
         >
+          {compound.body?.map((paragraph, i) => (
+            <p key={i} className="text-body-m-m md:text-body-m text-secondary">
+              <CitedText text={paragraph.text} cite={paragraph.cite} />
+            </p>
+          ))}
           {compound.fields.map((f) => (
             <div key={f.label} className="grid grid-cols-1 gap-1 border-t border-hairline pt-3 md:grid-cols-[10rem_1fr] md:gap-6">
               <dt className="font-mono text-specimen uppercase tracking-specimen text-tertiary">
@@ -93,11 +128,13 @@ function Entry({
   open,
   onToggle,
   baseId,
+  showPendingTier,
 }: {
   compound: Compound;
   open: boolean;
   onToggle: () => void;
   baseId: string;
+  showPendingTier: boolean;
 }) {
   const regionId = `${baseId}-${compound.key}`;
   return (
@@ -108,29 +145,33 @@ function Entry({
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={regionId}
-          className="group flex w-full items-center gap-4 py-5 text-left transition-colors duration-hover ease-cedar hover:bg-ink focus-visible:outline-cedar"
+          className="group flex w-full items-center gap-4 py-5 text-left transition-colors duration-hover ease-cedar hover:bg-ink focus-visible:bg-ink focus-visible:outline-cedar"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-baseline md:gap-4">
             <span className="flex items-baseline gap-2">
-              <span className="font-display text-heading-s-m md:text-heading-s text-primary transition-colors duration-hover ease-cedar group-hover:text-bone">
+              <span className="font-display text-heading-s-m md:text-heading-s text-primary transition-colors duration-hover ease-cedar group-hover:text-bone group-focus-visible:text-bone">
                 {compound.name}
               </span>
               {compound.abbr ? (
-                <span className="font-mono text-specimen uppercase tracking-specimen text-tertiary transition-colors duration-hover ease-cedar group-hover:text-bone">
+                <span className="font-mono text-specimen uppercase tracking-specimen text-tertiary transition-colors duration-hover ease-cedar group-hover:text-bone group-focus-visible:text-bone">
                   {compound.abbr}
                 </span>
               ) : null}
             </span>
-            <span className="text-body-m-m md:text-body-m text-secondary md:flex-1 transition-colors duration-hover ease-cedar group-hover:text-bone">
+            <span className="text-body-m-m md:text-body-m text-secondary md:flex-1 transition-colors duration-hover ease-cedar group-hover:text-bone group-focus-visible:text-bone">
               {compound.summary}
             </span>
           </span>
-          {compound.tier ? <EvidenceChip tier={compound.tier} /> : null}
+          {compound.tier ? (
+            <EvidenceChip tier={compound.tier} />
+          ) : showPendingTier ? (
+            <UnknownTier />
+          ) : null}
           <ChevronDown
             size={18}
             strokeWidth={1.5}
             aria-hidden="true"
-            className={`shrink-0 text-primary transition-[transform,color] duration-[240ms] ease-cedar group-hover:text-bone motion-reduce:transition-none ${
+            className={`shrink-0 text-primary transition-[transform,color] duration-[240ms] ease-cedar group-hover:text-bone group-focus-visible:text-bone motion-reduce:transition-none ${
               open ? 'rotate-180' : ''
             }`}
           />
@@ -145,10 +186,14 @@ export function CompoundIndex({
   compounds,
   filters,
   groups,
+  showPendingTier = false,
 }: {
   compounds: Compound[];
   filters: Filter[];
   groups?: Group[];
+  // Cannabinoid rows have no tier yet. Terpenes always carry one, so the
+  // default leaves that index unchanged.
+  showPendingTier?: boolean;
 }) {
   const baseId = useId();
   const [active, setActive] = useState<string[]>([]);
@@ -179,6 +224,7 @@ export function CompoundIndex({
       open={openKeys.includes(c.key)}
       onToggle={() => toggleOpen(c.key)}
       baseId={baseId}
+      showPendingTier={showPendingTier}
     />
   );
 
@@ -219,14 +265,24 @@ export function CompoundIndex({
                   >
                     {g.label}
                   </h2>
-                  <p className="font-mono text-specimen uppercase tracking-specimen text-tertiary">
-                    {g.band}
-                  </p>
+                  {g.band ? (
+                    <p className="font-mono text-specimen uppercase tracking-specimen text-tertiary">
+                      {g.band}
+                    </p>
+                  ) : null}
                   {g.note ? (
                     <p className="mt-3 max-w-editorial text-body-m-m md:text-body-m text-secondary">
                       {g.note}
                     </p>
                   ) : null}
+                  {g.notes?.map((paragraph, i) => (
+                    <p
+                      key={i}
+                      className="mt-3 max-w-editorial text-body-m-m md:text-body-m text-secondary"
+                    >
+                      <CitedText text={paragraph.text} cite={paragraph.cite} />
+                    </p>
+                  ))}
                 </div>
                 <div>{rows.map(renderEntry)}</div>
               </section>
