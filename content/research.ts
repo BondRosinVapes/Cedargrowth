@@ -27,6 +27,8 @@ export type Compound = {
   summary: string; // collapsed one-liner, useful on its own
   tier: EvidenceTier | null; // null renders UNKNOWN
   fields: EntryField[]; // null values render UNKNOWN
+  // Extra paragraphs for an article row. Terpene and cannabinoid entries omit it.
+  body?: { text: string; cite?: string }[];
   sources: string[] | null; // null renders CITATION PENDING
   clinical: { references: number; indications: number } | null; // counts only; null omits the line
   tags: string[]; // filter tags
@@ -163,6 +165,111 @@ export const ECS = {
         { kind: 'p' as const, text: 'The system described here participates in a great many physiological processes, and that breadth is often presented as evidence that acting on it produces broad benefit. It is not evidence of that. A system involved in many things is a system where intervention has many consequences, some of them unintended, and the honest position is that the mechanism is reasonably well characterized while the clinical picture in most areas is not.' },
         { kind: 'p' as const, text: 'Where we can measure something, we publish it. Where the evidence is thin, we say so.' },
       ],
+    },
+  ],
+};
+
+// The index is sliced from ECS above. Summaries are the first sentence. The
+// drawer holds the rest of that paragraph, then the remaining paragraphs.
+// Framing paragraphs that introduce a group stay on the group, not on a row.
+
+type EcsPara = { text: string; cite?: string };
+
+function ecsSection(key: string) {
+  const section = ECS.sections.find((s) => s.key === key);
+  if (!section) throw new Error(key);
+  return section;
+}
+
+function ecsParas(key: string): EcsPara[] {
+  return ecsSection(key).blocks.flatMap((block) =>
+    block.kind === 'p' ? [{ text: block.text, cite: block.cite }] : [],
+  );
+}
+
+function ecsTerms(key: string) {
+  const block = ecsSection(key).blocks.find((b) => b.kind === 'terms');
+  if (!block || block.kind !== 'terms') throw new Error(key);
+  return block.items;
+}
+
+function splitSentence(text: string): { summary: string; rest: string } {
+  const match = /[.!?](?=\s|$)/.exec(text);
+  if (!match || match.index === undefined) return { summary: text, rest: '' };
+  const cut = match.index + 1;
+  return { summary: text.slice(0, cut), rest: text.slice(cut).replace(/^\s+/, '') };
+}
+
+function ecsRow(key: string, name: string, tag: string, paras: EcsPara[]): Compound {
+  const first = paras[0];
+  if (!first) throw new Error(key);
+  const split = splitSentence(first.text);
+  const body: EcsPara[] = [];
+  if (split.rest) body.push({ text: split.rest, cite: first.cite });
+  body.push(...paras.slice(1));
+  const citeIds = [...new Set(paras.map((p) => p.cite).filter((id): id is string => Boolean(id)))];
+  return {
+    key,
+    name,
+    summary: split.summary,
+    tier: null,
+    fields: [],
+    body,
+    sources: citeIds.length ? citeIds.map((id) => BATCH1_REFERENCES[id]) : null,
+    clinical: null,
+    tags: [tag],
+  };
+}
+
+const ligandParas = ecsParas('what-the-body-makes');
+const cb1Paras = ecsParas('cb1');
+const cb2Paras = ecsParas('cb2');
+const enzymeParas = ecsParas('enzymes');
+
+export const ECS_INDEX: Compound[] = [
+  ecsRow('anandamide', 'Anandamide and 2-AG', 'ligands', ligandParas),
+  ecsRow('cb1', 'CB1', 'receptors', cb1Paras),
+  ecsRow('cb2', 'CB2', 'receptors', cb2Paras),
+  ...ecsTerms('other-targets').map((item) =>
+    ecsRow(item.term.toLowerCase().replace(/\s+/g, '-'), item.term, 'other-targets', [
+      { text: item.text },
+    ]),
+  ),
+  ecsRow('faah-magl', 'FAAH and MAGL', 'enzymes', enzymeParas),
+  ...ecsTerms('why-different').map((item) =>
+    ecsRow(item.term.toLowerCase().replace(/\s+/g, '-'), item.term, 'variation', [
+      { text: item.text },
+    ]),
+  ),
+];
+
+export const ecsIndex = {
+  filters: [
+    { key: 'ligands', label: 'LIGANDS' },
+    { key: 'receptors', label: 'CANNABINOID RECEPTORS' },
+    { key: 'other-targets', label: 'OTHER TARGETS' },
+    { key: 'enzymes', label: 'ENZYMES' },
+    { key: 'variation', label: 'VARIATION' },
+  ],
+  groups: [
+    {
+      key: 'ligands',
+      label: 'LIGANDS',
+      band: ecsSection('what-the-body-makes').heading,
+    },
+    { key: 'receptors', label: 'CANNABINOID RECEPTORS' },
+    {
+      key: 'other-targets',
+      label: 'OTHER TARGETS',
+      band: ecsSection('other-targets').heading,
+      notes: ecsParas('other-targets'),
+    },
+    { key: 'enzymes', label: 'ENZYMES', band: ecsSection('enzymes').heading },
+    {
+      key: 'variation',
+      label: 'VARIATION',
+      band: ecsSection('why-different').heading,
+      notes: ecsParas('why-different'),
     },
   ],
 };
