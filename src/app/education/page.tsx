@@ -70,7 +70,7 @@ export default function ResearchPage() {
                       <h2 className="font-display text-[16px] leading-tight text-bone md:text-[28px] md:leading-[1.15]">
                         {p.title}
                       </h2>
-                      <p className="text-caption-m text-bone/80 md:text-body-m">
+                      <p className="text-caption-m text-bone md:text-body-m">
                         {p.count != null ? (
                           <span className="font-mono text-data text-bone">{p.count} </span>
                         ) : null}
