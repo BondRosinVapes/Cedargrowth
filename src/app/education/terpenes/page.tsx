@@ -7,7 +7,7 @@ import { CompoundIndex } from '@/components/research/CompoundIndex';
 import { TERPENES, terpeneIndex } from '@/content/research';
 
 export const metadata: Metadata = {
-  title: 'The terpene index . CedarGrowth Research',
+  title: 'The terpene index . CedarGrowth Education',
   description:
     'The aromatic compounds cannabis produces, their character and co-occurrence, and what the literature actually settles about them.',
 };

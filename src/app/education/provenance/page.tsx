@@ -11,7 +11,7 @@ import {
 } from '@/content/research-provenance';
 
 export const metadata: Metadata = {
-  title: 'How well we know each figure . CedarGrowth Research',
+  title: 'How well we know each figure . CedarGrowth Education',
   description:
     'The provenance of every figure in the cannabinoid index: read from a primary paper, held from our reference guide, chemically derived, or not yet established. We show where each value stands rather than present them all as equal.',
 };

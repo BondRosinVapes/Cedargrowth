@@ -16,6 +16,16 @@ const nextConfig = {
         destination: '/manufacturing',
         permanent: true,
       },
+      {
+        source: '/research',
+        destination: '/education',
+        permanent: true,
+      },
+      {
+        source: '/research/:path*',
+        destination: '/education/:path*',
+        permanent: true,
+      },
     ];
   },
 };

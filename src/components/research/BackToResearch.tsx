@@ -7,7 +7,7 @@ import { ArrowLeft } from 'lucide-react';
 export function BackToResearch() {
   return (
     <Link
-      href="/research"
+      href="/education"
       className="group inline-flex w-fit font-mono text-specimen uppercase tracking-specimen text-primary"
     >
       <span className="cedar-underline inline-flex min-h-11 items-center gap-2">
@@ -17,7 +17,7 @@ export function BackToResearch() {
           aria-hidden="true"
           className="text-primary group-hover:text-cedar motion-safe:transition-transform motion-safe:duration-hover motion-safe:ease-cedar group-hover:-translate-x-1 motion-reduce:transition-none"
         />
-        Back to research
+        Back to education
       </span>
     </Link>
   );

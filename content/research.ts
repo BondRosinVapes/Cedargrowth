@@ -862,7 +862,7 @@ export const NOTES: Note[] = [
     tier: 'Established',
     body: null,
     sources: null,
-    redirectTo: '/research/ecs',
+    redirectTo: '/education/ecs',
   },
 ];
 
@@ -879,7 +879,7 @@ export const NOTE_CATEGORIES: NoteCategory[] = [
 // ---------------------------------------------------------------------------
 
 export const research = {
-  eyebrow: 'RESEARCH',
+  eyebrow: 'EDUCATION',
   headline: 'What we know, and how well we know it.',
   body:
     'Everything here carries its sources. Where the evidence is strong we say ' +
@@ -889,21 +889,21 @@ export const research = {
     {
       key: 'terpenes',
       title: 'The terpene index',
-      href: '/research/terpenes',
+      href: '/education/terpenes',
       count: TERPENES.length,
       description: 'aromatic compounds, their chemistry, and what the evidence actually supports.',
     },
     {
       key: 'ecs',
       title: 'The endocannabinoid system',
-      href: '/research/ecs',
+      href: '/education/ecs',
       count: null, // a pillar, not a counted index
       description: 'Receptors, ligands, and why two people respond differently to the same dose.',
     },
     {
       key: 'cannabinoids',
       title: 'The cannabinoid index',
-      href: '/research/cannabinoids',
+      href: '/education/cannabinoids',
       count: CANNABINOIDS.length,
       description:
         'compounds, their chemistry, their receptor behavior, and how each survives extraction.',

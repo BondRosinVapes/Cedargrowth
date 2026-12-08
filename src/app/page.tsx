@@ -284,7 +284,7 @@ export default function HomePage() {
                 </p>
               </Rise>
             </div>
-            <ButtonLink href="/research" variant="ghost">
+            <ButtonLink href="/education" variant="ghost">
               {home.research.cta}
             </ButtonLink>
           </div>

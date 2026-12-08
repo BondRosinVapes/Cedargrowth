@@ -5,7 +5,7 @@ import { NotesList } from '@/components/research/NotesList';
 import { NOTES, NOTE_CATEGORIES } from '@/content/research';
 
 export const metadata: Metadata = {
-  title: 'Research notes . CedarGrowth Research',
+  title: 'Education notes . CedarGrowth Education',
   description: 'Notes from the CedarGrowth research library. Every note carries its evidence and its sources.',
 };
 
@@ -16,7 +16,7 @@ export default function NotesIndexPage() {
     <section className="bg-parchment py-16 md:py-24">
       <div className="mx-auto max-w-content px-page-margin-mobile md:px-page-margin">
         <div className="flex max-w-editorial flex-col gap-6">
-          <Eyebrow>Research notes</Eyebrow>
+          <Eyebrow>Education notes</Eyebrow>
           <h1 className="font-display text-display-l-m md:text-display-xl text-primary">
             <LineReveal text="The notes." />
           </h1>

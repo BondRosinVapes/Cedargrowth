@@ -19,7 +19,7 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   const note = NOTES.find((n) => n.slug === params.slug);
   if (!note) return {};
   return {
-    title: `${note.title} . CedarGrowth Research`,
+    title: `${note.title} . CedarGrowth Education`,
     description: note.abstract,
   };
 }

@@ -10,7 +10,7 @@ import { research, NOTES } from '@/content/research';
 import { SOFT_CHIP, SOFT_TILE_LINK } from '@/components/shell/soft';
 
 export const metadata: Metadata = {
-  title: 'Research',
+  title: 'Education',
   description:
     'What we know, and how well we know it. Every claim in the library carries its evidence tier and its sources.',
 };
@@ -78,7 +78,7 @@ export default function ResearchPage() {
             {recentNotes.map((note, i) => (
               <li key={note.slug}>
                 <Link
-                  href={note.redirectTo ?? `/research/notes/${note.slug}`}
+                  href={note.redirectTo ?? `/education/notes/${note.slug}`}
                   className={`group grid grid-cols-1 items-start gap-3 p-6 md:grid-cols-[auto_1fr] md:gap-8 md:p-8 ${SOFT_TILE_LINK}`}
                 >
                   <span className="flex flex-wrap items-center gap-2 md:w-56 md:flex-col md:items-start">
@@ -100,7 +100,7 @@ export default function ResearchPage() {
             ))}
           </ul>
           <div className="mt-8">
-            <ButtonLink href="/research/notes" variant="ghost">
+            <ButtonLink href="/education/notes" variant="ghost">
               All research notes
             </ButtonLink>
           </div>

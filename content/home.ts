@@ -126,7 +126,7 @@ export const home = {
     href: 'mailto:info@cedargrowthco.com?subject=Partnerships',
   },
   research: {
-    eyebrow: 'Research',
+    eyebrow: 'Education',
     headline: 'Written like a laboratory, read like a library.',
     emptyNote:
       'No research notes are published yet. The index opens with the terpene and endocannabinoid pillars.',

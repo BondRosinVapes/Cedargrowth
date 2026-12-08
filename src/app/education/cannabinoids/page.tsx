@@ -8,7 +8,7 @@ import { CompoundIndex } from '@/components/research/CompoundIndex';
 import { CANNABINOIDS, cannabinoidIndex } from '@/content/research';
 
 export const metadata: Metadata = {
-  title: 'The cannabinoid index . CedarGrowth Research',
+  title: 'The cannabinoid index . CedarGrowth Education',
   description:
     'The cannabinoids, their chemistry, receptor behavior, and how each survives extraction. Chemistry and mechanism, with sources.',
 };
@@ -27,7 +27,7 @@ export default function CannabinoidIndexPage() {
             {cannabinoidIndex.body}
           </Rise>
           <Link
-            href="/research/provenance"
+            href="/education/provenance"
             className="cedar-underline w-fit font-mono text-specimen uppercase tracking-specimen text-primary"
           >
             See how well we know each figure

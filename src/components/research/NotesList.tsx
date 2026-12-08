@@ -52,7 +52,7 @@ export function NotesList({
         {shown.map((note) => (
           <li key={note.slug}>
             <Link
-              href={note.redirectTo ?? `/research/notes/${note.slug}`}
+              href={note.redirectTo ?? `/education/notes/${note.slug}`}
               className="grid grid-cols-1 gap-2 border-b border-hairline py-6 md:grid-cols-[8rem_7rem_1fr] md:gap-6"
             >
               <span className="font-mono text-specimen text-tertiary">{note.date}</span>

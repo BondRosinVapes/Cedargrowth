@@ -8,7 +8,7 @@ import { CompoundIndex } from '@/components/research/CompoundIndex';
 import { ECS, ECS_INDEX, ecsIndex, BATCH1_REFERENCES } from '@/content/research';
 
 export const metadata: Metadata = {
-  title: 'The endocannabinoid system . CedarGrowth Research',
+  title: 'The endocannabinoid system . CedarGrowth Education',
   description:
     'The receptors a cannabinoid binds, the molecules the body makes to bind them, and the enzymes that clear them. Mechanism, at the level of the cell.',
 };
