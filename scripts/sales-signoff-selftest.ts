@@ -233,7 +233,8 @@ check(AUTO_APPROVAL_NOTE.includes('developer change') && AUTO_APPROVAL_NOTE.incl
 const admin = src('src/components/admin/AdminDashboard.tsx');
 const ws = src('src/components/sales/SalesWorkspace.tsx');
 check(admin.includes('<NotificationsPanel') && admin.includes('<ThresholdSignoff') && admin.includes('alertTabLabel(alertCount)'), 'Admin has the alerts tab with a badge and the sign-off tab');
-check(ws.includes("const manager = scope === 'all'") && ws.includes('manager || !MANAGER_TABS.includes(item)') && ws.includes('useAlertCount(manager)'), 'the sales-manager view has the alerts and sign-off tabs; reps do not');
+check(ws.includes("const manager = scope === 'all'") && ws.includes('manager || !MANAGER_TABS.includes(item)') && ws.includes('useAlertCount(manager)'), 'the old desk file still gates alerts and sign-off so it can be mounted again');
+check(!src('src/app/sales/page.tsx').includes('SalesWorkspace') && !src('src/app/sales/page.tsx').includes('ThresholdSignoff'), 'the sales page does not mount threshold sign-off');
 check(!/bond|nick'?s brand/i.test(tools.replace(/Nick \(sales manager\)/g, '')), 'no Bond or other branding on the new screens');
 
 // ---- P11: one set of cut points for the manager views, and alert wording
