@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
@@ -166,11 +166,224 @@ function breakToFit(line: string, maxUnits: number): string[] {
   return [...breakToFit(line.slice(0, cut), maxUnits), ...breakToFit(line.slice(cut), maxUnits)];
 }
 
+// Inter Tight advance widths in ems for the 500 cut. The loaded faces are 400
+// and 500, so a request for 650 paints the 500 cut. The server uses these
+// advances, then the browser measures the same face and only moves a label
+// when the real length would change its size or radius.
+const GLYPH_EM: Record<string, number> = {
+  A: 0.65723,
+  B: 0.61182,
+  C: 0.69336,
+  D: 0.6792,
+  E: 0.56055,
+  F: 0.54395,
+  G: 0.70703,
+  H: 0.69922,
+  I: 0.22705,
+  J: 0.50879,
+  K: 0.62256,
+  L: 0.52197,
+  M: 0.8584,
+  N: 0.70557,
+  O: 0.72607,
+  P: 0.59668,
+  Q: 0.72656,
+  R: 0.60303,
+  S: 0.60107,
+  T: 0.6084,
+  U: 0.69531,
+  V: 0.65723,
+  W: 0.94043,
+  X: 0.62354,
+  Y: 0.64258,
+  Z: 0.59668,
+  '0': 0.604,
+  '1': 0.37012,
+  '2': 0.57129,
+  '3': 0.60205,
+  '4': 0.61133,
+  '5': 0.5752,
+  '6': 0.58887,
+  '7': 0.52734,
+  '8': 0.58789,
+  '9': 0.58887,
+  '-': 0.41992,
+  ' ': 0.22266,
+};
+
+const SPOKE_TRACK = 0.05;
+const SPOKE_DROP = 0.048;
+const GLYPH_FALLBACK_EM = 0.62;
+
+function glyphLength(text: string, font: number): number {
+  let em = text.length * SPOKE_TRACK;
+  for (const ch of text) em += GLYPH_EM[ch] ?? GLYPH_FALLBACK_EM;
+  return em * font;
+}
+
+// Reading direction follows the spoke, then turns over on the left half so the
+// caps stay upright. A near vertical spoke is pinned to 270 so float noise at
+// the top and bottom cannot flip the word.
+function uprightSpokeRotation(angle: number): number {
+  const cosine = Math.cos((angle * Math.PI) / 180);
+  if (Math.abs(cosine) <= 0.02) return 270;
+  return cosine > 0 ? angle : angle + 180;
+}
+
+type SpokeFit = { font: number; rc: number };
+
+// Size comes from the resting band only. A selected slice grows outward, and
+// the caller shifts the center by half that growth so the word stays in the
+// middle of the taller band without changing size or rotation.
+function fitSpoke(
+  text: string,
+  halfAngle: number,
+  innerR: number,
+  outerR: number,
+  lengthAt: (font: number) => number,
+): SpokeFit {
+  const units = Math.max(nameUnits(text), 1);
+  const pad = Math.max(12, (outerR - innerR) * 0.07);
+  const room = Math.max(24, outerR - innerR - pad * 2);
+  const sine = Math.max(Math.sin(halfAngle), 0.001);
+  const sideLimit = (innerR + pad) * 2 * sine * 0.58;
+  const lengthLimit = room / (units * 0.72);
+  let font = Math.min(13, sideLimit, lengthLimit);
+  const rc0 = (innerR + outerR) / 2;
+  for (let i = 0; i < 12; i += 1) {
+    const span = lengthAt(font);
+    const halfInk = 0.364 * font + 0.8;
+    const rc = Math.max(rc0, (halfInk + 2.5) / sine + span / 2);
+    if (span <= room && rc + span / 2 <= outerR - 6) return { font, rc };
+    font *= 0.96;
+  }
+  const span = lengthAt(font);
+  const halfInk = 0.364 * font + 0.8;
+  return { font, rc: Math.max(rc0, (halfInk + 2.5) / sine + span / 2) };
+}
+
+function faceReady(node: SVGTextElement): boolean {
+  const style = getComputedStyle(node);
+  const primary = style.fontFamily.split(',')[0]?.trim().replace(/^["']|["']$/g, '');
+  if (!primary) return false;
+  const sample = node.textContent || 'M';
+  const quoted = `"${primary}"`;
+  for (const weight of [style.fontWeight, '500', '400']) {
+    try {
+      if (document.fonts.check(`${weight} ${style.fontSize} ${quoted}`, sample)) return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+// Cap center sits this far above the baseline. The rotate attribute spins each
+// glyph about its baseline origin, so the origin is shifted until that center
+// lands on the spoke. tokens.css clears the CSS transform property under
+// reduced motion, which is why this does not use a transform attribute.
+const CAP_CENTER = 0.36377;
+
+function spin(x: number, y: number, deg: number): [number, number] {
+  const t = (deg * Math.PI) / 180;
+  const c = Math.cos(t);
+  const s = Math.sin(t);
+  return [x * c - y * s, x * s + y * c];
+}
+
+function GlyphRun({
+  text,
+  cx,
+  cy,
+  reading,
+  font,
+  widthScale,
+  fill,
+  stroke,
+  strokeWidth,
+  opacity,
+  halo,
+  measureRef,
+}: {
+  text: string;
+  cx: number;
+  cy: number;
+  reading: number;
+  font: number;
+  widthScale: number;
+  fill: string;
+  stroke?: string;
+  strokeWidth?: number;
+  opacity?: number;
+  halo?: boolean;
+  measureRef?: { current: SVGTextElement | null };
+}) {
+  const chars = [...text];
+  const track = SPOKE_TRACK * font * widthScale;
+  const widths = chars.map((ch) => (GLYPH_EM[ch] ?? GLYPH_FALLBACK_EM) * font * widthScale);
+  const span = widths.reduce((sum, w) => sum + w, 0) + track * Math.max(0, chars.length - 1);
+  const [dirX, dirY] = spin(1, 0, reading);
+  const [dropX, dropY] = spin(0, SPOKE_DROP * font, reading);
+  const cap = CAP_CENTER * font;
+  let cursor = -span / 2;
+  const nodes: ReactNode[] = [];
+  chars.forEach((ch, i) => {
+    const width = widths[i] ?? font * GLYPH_FALLBACK_EM;
+    const along = cursor + width / 2;
+    cursor += width + track;
+    if (ch === ' ') return;
+    const [ox, oy] = spin(width / 2, -cap, reading);
+    const x = cx + along * dirX + dropX - ox;
+    const y = cy + along * dirY + dropY - oy;
+    const shared = {
+      x: x.toFixed(2),
+      y: y.toFixed(2),
+      rotate: Number(reading.toFixed(2)),
+      textAnchor: 'start' as const,
+      dominantBaseline: 'alphabetic' as const,
+      fontFamily: SANS,
+      fontSize: font,
+      fontWeight: 650,
+    };
+    if (halo) {
+      nodes.push(
+        <text
+          key={`halo-${ch}-${i}`}
+          {...shared}
+          fill="rgb(var(--surface-parchment))"
+          stroke="rgb(var(--surface-parchment))"
+          strokeWidth={strokeWidth}
+          strokeLinejoin="round"
+          opacity={opacity}
+        >
+          {ch}
+        </text>,
+      );
+    }
+    nodes.push(
+      <text
+        key={`${ch}-${i}`}
+        ref={i === 0 ? measureRef : undefined}
+        {...shared}
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={stroke ? strokeWidth : undefined}
+        strokeLinejoin="round"
+        paintOrder={stroke ? 'stroke' : undefined}
+      >
+        {ch}
+      </text>,
+    );
+  });
+  return <g pointerEvents="none">{nodes}</g>;
+}
+
 function SpokeLabel({
   text,
   angle,
   band,
   innerR,
+  restingOuter,
   outerR,
   halfAngle,
 }: {
@@ -178,56 +391,61 @@ function SpokeLabel({
   angle: number;
   band: Band;
   innerR: number;
+  restingOuter: number;
   outerR: number;
   halfAngle: number;
 }) {
-  const chars = text.toUpperCase().split('');
-  const norm = ((angle % 360) + 360) % 360;
-  // Right-side and top spokes stay as they are. The lower arc would paint
-  // upside down, so those letters turn over and still run hub to rim.
-  const flip = (norm >= 25 && norm <= 180) || (norm > 90 && norm < 270);
-  const rot = flip ? norm + 180 : norm;
-  const units = Math.max(nameUnits(text), 1);
-  const pad = Math.max(12, (outerR - innerR) * 0.07);
-  const room = Math.max(24, outerR - innerR - pad * 2);
-  const chordFactor = 2 * Math.sin(halfAngle);
-  const sideLimit = (innerR + pad) * chordFactor * 0.58;
-  const lengthLimit = room / (units * 0.72);
-  const font = Math.min(13, sideLimit, lengthLimit);
-  const step = font * 0.68;
-  const advances = chars.map((ch) => (ch === ' ' ? step * 0.62 : step));
-  const span = advances.reduce((sum, n) => sum + n, 0) - (advances[advances.length - 1] ?? 0);
-  const start = innerR + pad + Math.max(0, (room - span) / 2);
-  let cursor = 0;
+  const upper = text.toUpperCase();
+  const nodeRef = useRef<SVGTextElement>(null);
+  const [lengthScale, setLengthScale] = useState(1);
+  const fit = fitSpoke(upper, halfAngle, innerR, restingOuter, (font) => glyphLength(upper, font) * lengthScale);
+  const growth = Math.max(0, outerR - restingOuter);
+  const rc = fit.rc + growth / 2;
+  const [x, y] = polar(band.cx, band.cy, rc, angle);
+  const rot = uprightSpokeRotation(angle);
+  const font = Number(fit.font.toFixed(2));
+  const sample = upper.trim()[0] ?? 'M';
+
+  useLayoutEffect(() => {
+    const node = nodeRef.current;
+    if (!node) return;
+    let cancel = false;
+    const measure = () => {
+      if (cancel || !nodeRef.current) return;
+      const el = nodeRef.current;
+      if (!faceReady(el)) return;
+      const estimated = (GLYPH_EM[sample] ?? GLYPH_FALLBACK_EM) * font;
+      if (estimated <= 0) return;
+      const ratio = el.getComputedTextLength() / estimated;
+      if (!Number.isFinite(ratio) || Math.abs(ratio - lengthScale) < 0.008) return;
+      const next = fitSpoke(upper, halfAngle, innerR, restingOuter, (size) => glyphLength(upper, size) * ratio);
+      if (Math.abs(next.font - fit.font) < 0.02 && Math.abs(next.rc - fit.rc) < 0.2) return;
+      setLengthScale(ratio);
+    };
+    measure();
+    const fonts = document.fonts;
+    const onDone = () => measure();
+    fonts.addEventListener('loadingdone', onDone);
+    fonts.ready.then(onDone).catch(() => undefined);
+    return () => {
+      cancel = true;
+      fonts.removeEventListener('loadingdone', onDone);
+    };
+  }, [upper, font, halfAngle, innerR, restingOuter, lengthScale, fit.font, fit.rc, sample]);
+
   return (
-    <g pointerEvents="none">
-      {chars.map((ch, i) => {
-        const along = flip ? span - cursor : cursor;
-        cursor += advances[i] ?? step;
-        if (ch === ' ') return null;
-        const [x, y] = polar(band.cx, band.cy, start + along, angle);
-        return (
-          <text
-            key={`${ch}-${i}`}
-            x={x.toFixed(2)}
-            y={y.toFixed(2)}
-            rotate={rot}
-            textAnchor="middle"
-            dominantBaseline="central"
-            fontFamily={SANS}
-            fontSize={Number(font.toFixed(2))}
-            fontWeight={650}
-            fill={INK}
-            stroke="rgb(var(--surface-parchment))"
-            strokeWidth={Math.max(1.4, font * 0.14)}
-            strokeLinejoin="round"
-            paintOrder="stroke"
-          >
-            {ch}
-          </text>
-        );
-      })}
-    </g>
+    <GlyphRun
+      text={upper}
+      cx={x}
+      cy={y}
+      reading={rot}
+      font={font}
+      widthScale={lengthScale}
+      fill={INK}
+      stroke="rgb(var(--surface-parchment))"
+      strokeWidth={Math.max(1.4, font * 0.14)}
+      measureRef={nodeRef}
+    />
   );
 }
 
@@ -236,6 +454,7 @@ function RadialLabel({
   angle,
   band,
   innerR,
+  restingOuter,
   outerR,
   halfAngle,
 }: {
@@ -243,6 +462,7 @@ function RadialLabel({
   angle: number;
   band: Band;
   innerR: number;
+  restingOuter: number;
   outerR: number;
   halfAngle: number;
 }) {
@@ -253,18 +473,21 @@ function RadialLabel({
         angle={angle}
         band={band}
         innerR={innerR}
+        restingOuter={restingOuter}
         outerR={outerR}
         halfAngle={halfAngle}
       />
     );
   }
+  // Horizontal label. Radius and size stay on the resting wedge, including
+  // while the slice is selected, so the word does not shift or scale.
   const norm = ((angle % 360) + 360) % 360;
   const tangent = (norm + 90) % 360;
   const flip = tangent > 90 && tangent < 270;
   const rot = (flip ? tangent + 180 : tangent) % 360;
-  const o2 = outerR * outerR;
+  const o2 = restingOuter * restingOuter;
   const i2 = innerR * innerR;
-  const midR = (2 / 3) * ((outerR * o2 - innerR * i2) / Math.max(o2 - i2, 1));
+  const midR = (2 / 3) * ((restingOuter * o2 - innerR * i2) / Math.max(o2 - i2, 1));
   const chord = 2 * midR * Math.sin(halfAngle);
   const usable = chord * 0.74;
   // ANANDAMIDE is 10 units and is the approved fit. Longer words break further.
@@ -274,38 +497,27 @@ function RadialLabel({
   const font = Math.min(15, usable / Math.max(longer * 0.56, 1));
   const lineHeight = font * 1.2;
   const block = (lines.length - 1) * lineHeight;
+  const sized = Number(font.toFixed(2));
   return (
     <g pointerEvents="none">
       {lines.map((line, index) => {
         const signed = flip ? -1 : 1;
         const offset = lines.length === 1 ? 0 : signed * (block / 2 - index * lineHeight);
         const [x, y] = polar(band.cx, band.cy, midR + offset, angle);
-        const shared = {
-          x: 0,
-          y: 0,
-          textAnchor: 'middle' as const,
-          dominantBaseline: 'central' as const,
-          fontFamily: SANS,
-          fontSize: Number(font.toFixed(2)),
-          fontWeight: 650,
-        };
-        const spin = `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)})`;
         return (
-          <g key={`${line}-${index}`} transform={spin}>
-            <text
-              {...shared}
-              fill="rgb(var(--surface-parchment))"
-              stroke="rgb(var(--surface-parchment))"
-              strokeWidth={Math.max(2, font * 0.16)}
-              strokeLinejoin="round"
-              opacity={0.94}
-            >
-              {line}
-            </text>
-            <text {...shared} fill={INK}>
-              {line}
-            </text>
-          </g>
+          <GlyphRun
+            key={`${line}-${index}`}
+            text={line}
+            cx={x}
+            cy={y}
+            reading={rot}
+            font={sized}
+            widthScale={1}
+            fill={INK}
+            strokeWidth={Math.max(2, sized * 0.16)}
+            opacity={0.94}
+            halo
+          />
         );
       })}
     </g>
@@ -462,6 +674,7 @@ function WheelGraphic({
                 angle={mid}
                 band={band}
                 innerR={band.inner}
+                restingOuter={band.outer}
                 outerR={outer}
                 halfAngle={((a1 - a0) / 2) * (Math.PI / 180)}
               />
