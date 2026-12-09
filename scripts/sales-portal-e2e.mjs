@@ -63,6 +63,21 @@ try {
   await bare.close();
 
   await asRole('rep', async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${BASE}/sales`);
+    await page.getByTestId('cg-tab-today').waitFor();
+    const nav = page.getByRole('navigation', { name: 'Sales portal' });
+    const names = (await nav.getByRole('button').allTextContents()).map((item) => item.trim());
+    check(names.join('|') === 'Today|Pipeline|Accounts|Contacts|Priority|Route|Samples|Vape data', 'mobile shows only the 8 mockup tabs in order');
+    check(await page.getByRole('navigation', { name: 'Sales views' }).count() === 0, 'mobile does not mount the old desk nav');
+    for (const label of ['My accounts', 'Tasks', 'Notes', 'Batches', 'Prospects', 'Already in contact', 'Market ranking', 'Targets', 'Alerts', 'Threshold sign-off']) {
+      check(await page.getByRole('button', { name: label, exact: true }).count() === 0, `mobile has no ${label} tab`);
+    }
+    check(await page.getByRole('link', { name: 'Field app and Maps stops' }).count() === 0, 'mobile has no Field app link');
+    check(await page.getByRole('heading', { name: 'Priority threshold sign-off' }).count() === 0, 'mobile has no threshold sign-off panel');
+    check(await page.getByText('Dispensaries and wholesale').count() === 0, 'mobile has no old desk introduction');
+    check(await page.getByTestId('cg-update').count() === 1 && await page.getByTestId('cg-add-contact').count() === 1, 'mobile shows Update and + Contact');
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${BASE}/sales#today`);
     await page.getByTestId('cg-tab-today').waitFor();
     for (const tab of ['today', 'pipeline', 'accounts', 'contacts', 'priority', 'route', 'samples', 'data']) {

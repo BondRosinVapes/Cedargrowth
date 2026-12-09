@@ -1,5 +1,8 @@
 'use client';
 
+// Not mounted on /sales. The route renders SalesPortal. This file stays so the
+// old desk can be put back by pointing the page at SalesWorkspace again.
+
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { DeskTab, type DeskTabName } from './DeskTab';

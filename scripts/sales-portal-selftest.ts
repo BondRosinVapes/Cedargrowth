@@ -150,7 +150,12 @@ check(accounts.some((row) => row.displayName === 'New Field Store' && row.assign
 
 const ui = src('src/components/sales/SalesPortal.tsx') + src('src/components/sales/SalesWorkspace.tsx');
 check(!/bond/i.test(ui) && !/\$45|\$90/.test(ui), 'portal screens have no Bond naming and no invented prices');
-check(src('src/components/sales/SalesWorkspace.tsx').includes("'Pipeline'") && src('src/components/sales/SalesWorkspace.tsx').includes("'My target'"), 'existing desk and target labels stay in the workspace');
+check(src('src/components/sales/SalesWorkspace.tsx').includes("'Pipeline'") && src('src/components/sales/SalesWorkspace.tsx').includes("'My target'"), 'the old desk file still has its labels so the page can mount it again');
+const salesPage = src('src/app/sales/page.tsx');
+check(salesPage.includes('<SalesPortal />') && !salesPage.includes('SalesWorkspace') && !salesPage.includes('Dispensaries and wholesale'), 'the sales page mounts the 8-tab portal and not the old desk');
+const portalSrc = src('src/components/sales/SalesPortal.tsx');
+check(portalSrc.includes("{ id: 'today', label: 'Today' }, { id: 'pipeline', label: 'Pipeline' }, { id: 'accounts', label: 'Accounts' }, { id: 'contacts', label: 'Contacts' },") && portalSrc.includes("{ id: 'priority', label: 'Priority' }, { id: 'route', label: 'Route' }, { id: 'samples', label: 'Samples' }, { id: 'data', label: 'Vape data' }"), 'portal tabs stay in mockup order');
+check(portalSrc.includes('Contacts need migration 0157') && portalSrc.includes('Routes and office days need migration 0157') && portalSrc.includes('Sample drops need migration 0157'), 'contacts, route and samples say when 0157 is missing');
 
 if (failed > 0) {
   console.error(`${failed} sales portal self-test(s) failed.`);
