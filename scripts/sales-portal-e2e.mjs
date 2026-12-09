@@ -53,6 +53,15 @@ try {
     await context.close();
   }
 
+  const bare = await browser.newContext();
+  const unsignedPortal = await bare.request.get(`${BASE}/api/sales/portal`);
+  const unsignedBody = await unsignedPortal.text();
+  check(unsignedPortal.status() === 401 && !unsignedBody.includes('Field Store'), 'unsigned portal read is 401 with no rows');
+  const unsignedExport = await bare.request.get(`${BASE}/api/sales/portal/export`);
+  const unsignedCsv = await unsignedExport.text();
+  check(unsignedExport.status() === 401 && !unsignedCsv.includes('Field Store'), 'unsigned export is 401 with no rows');
+  await bare.close();
+
   await asRole('rep', async (page) => {
     await page.goto(`${BASE}/sales#today`);
     await page.getByTestId('cg-tab-today').waitFor();

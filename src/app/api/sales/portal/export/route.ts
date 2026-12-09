@@ -22,6 +22,7 @@ export async function GET(request: Request) {
     request,
     store: getSalesStore(),
     today: nyToday(),
+    signedIn: session.signedIn,
     portal: e2ePortalStore() ?? getPortalStore(),
   });
   if (result.csv) {

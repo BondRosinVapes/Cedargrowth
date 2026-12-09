@@ -29,6 +29,7 @@ export async function runSales(request: Request, handle: (ctx: SalesCtx) => Prom
     request,
     store: getSalesStore(),
     today: nyToday(),
+    signedIn: session.signedIn,
   });
   return NextResponse.json(result.body, { status: result.status, headers });
 }

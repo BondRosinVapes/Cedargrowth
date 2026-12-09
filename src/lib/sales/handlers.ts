@@ -31,6 +31,7 @@ export type SalesCtx = {
   store: SalesStore;
   today: string;
   env?: Record<string, string | undefined>;
+  signedIn?: boolean;
 };
 
 export const PORTAL_WRITE_HEADER = 'x-cedargrowth-portal';
@@ -50,6 +51,19 @@ export function salesGate(ctx: SalesCtx): SalesResult | null {
   }
   if (!normalizeEmail(ctx.access.email ?? ctx.identity.email)) return { status: 403, body: { ok: false, reason: 'Your sign-in has no confirmed address.' } };
   return null;
+}
+
+// Portal list and export only. No session is 401. Purchasing and marketing
+// still get 403 from salesGate. Other sales routes keep 404 for no session.
+export function portalAuthGate(ctx: SalesCtx): SalesResult | null {
+  if (!ctx.enabled) return NOT_FOUND;
+  const identified = ctx.signedIn === true
+    || !!normalizeEmail(ctx.access.email ?? ctx.identity.email)
+    || ctx.access.portals.length > 0
+    || ctx.access.roles.length > 0
+    || ctx.access.isAdmin;
+  if (!identified) return { status: 401, body: { ok: false, reason: 'Sign in required.' } };
+  return salesGate(ctx);
 }
 
 export function adminGate(ctx: SalesCtx): SalesResult | null {
