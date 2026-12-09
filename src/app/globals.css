@@ -470,22 +470,31 @@
   --cg-cat-other-targets: 125 158 140;
   --cg-cat-enzymes: 212 176 96;
   --cg-cat-variation: 232 225 215;
+  /* Terpene chemical classes. Blue and gold, distinct on the ink wheel. */
+  --cg-cat-monoterpene: 134 172 227;
+  --cg-cat-sesquiterpene: 212 176 96;
 }
 .cg-wheel-cat-ligands { fill: rgb(var(--cg-cat-ligands)); color: rgb(var(--cg-cat-ligands)); }
 .cg-wheel-cat-receptors { fill: rgb(var(--cg-cat-receptors)); color: rgb(var(--cg-cat-receptors)); }
 .cg-wheel-cat-other-targets { fill: rgb(var(--cg-cat-other-targets)); color: rgb(var(--cg-cat-other-targets)); }
 .cg-wheel-cat-enzymes { fill: rgb(var(--cg-cat-enzymes)); color: rgb(var(--cg-cat-enzymes)); }
 .cg-wheel-cat-variation { fill: rgb(var(--cg-cat-variation)); color: rgb(var(--cg-cat-variation)); }
+.cg-wheel-cat-monoterpene { fill: rgb(var(--cg-cat-monoterpene)); color: rgb(var(--cg-cat-monoterpene)); }
+.cg-wheel-cat-sesquiterpene { fill: rgb(var(--cg-cat-sesquiterpene)); color: rgb(var(--cg-cat-sesquiterpene)); }
 button.cg-wheel-cat-ligands { background-color: rgb(var(--cg-cat-ligands)); }
 button.cg-wheel-cat-receptors { background-color: rgb(var(--cg-cat-receptors)); }
 button.cg-wheel-cat-other-targets { background-color: rgb(var(--cg-cat-other-targets)); }
 button.cg-wheel-cat-enzymes { background-color: rgb(var(--cg-cat-enzymes)); }
 button.cg-wheel-cat-variation { background-color: rgb(var(--cg-cat-variation)); }
+button.cg-wheel-cat-monoterpene { background-color: rgb(var(--cg-cat-monoterpene)); }
+button.cg-wheel-cat-sesquiterpene { background-color: rgb(var(--cg-cat-sesquiterpene)); }
 button.cg-wheel-cat-ligands,
 button.cg-wheel-cat-receptors,
 button.cg-wheel-cat-other-targets,
 button.cg-wheel-cat-enzymes,
-button.cg-wheel-cat-variation {
+button.cg-wheel-cat-variation,
+button.cg-wheel-cat-monoterpene,
+button.cg-wheel-cat-sesquiterpene {
   color: rgb(var(--surface-ink));
   border-color: transparent;
 }

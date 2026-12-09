@@ -270,6 +270,7 @@ export function CompoundWheel({
   centerMark,
   kicker,
   categories,
+  lines,
 }: {
   compounds: Compound[];
   label: string;
@@ -278,6 +279,8 @@ export function CompoundWheel({
   kicker: string;
   // Optional category colors. Entries that share a tag share a slice color.
   categories?: { key: string; label: string }[];
+  // Extra labels shown under the heading. They do not color the slice.
+  lines?: { key: string; label: string }[];
 }) {
   const baseId = useId().replace(/:/g, '');
   const { ref, revealed } = useReveal<HTMLElement>();
@@ -293,6 +296,9 @@ export function CompoundWheel({
     categories?.find((category) => item.tags.includes(category.key)) ?? null;
   const sliceColors = compounds.map((item) => categoryFor(item)?.key ?? null);
   const category = compound ? categoryFor(compound) : null;
+  const lineLabels = compound
+    ? (lines ?? []).filter((line) => compound.tags.includes(line.key))
+    : [];
 
   useEffect(() => {
     const applyHash = () => {
@@ -441,8 +447,13 @@ export function CompoundWheel({
               {compound.name}
             </h2>
             {category ? (
-              <p className={`cg-wheel-cat-${category.key} mt-3 font-mono text-specimen uppercase tracking-specimen`}>
-                {category.label}
+              <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-specimen uppercase tracking-specimen">
+                <span className={`cg-wheel-cat-${category.key}`}>{category.label}</span>
+                {lineLabels.map((line) => (
+                  <span key={line.key} className="text-bone">
+                    {line.label}
+                  </span>
+                ))}
               </p>
             ) : null}
             <p className="mt-4 max-w-editorial text-body-m-m text-bone min-[900px]:text-body-l">{compound.summary}</p>

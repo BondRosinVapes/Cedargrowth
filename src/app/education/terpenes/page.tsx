@@ -38,6 +38,12 @@ export default function TerpeneIndexPage() {
             centerTitle="Index"
             centerMark="TERPENE"
             kicker="Terpene"
+            categories={terpeneIndex.filters.filter(
+              (filter) => filter.key === 'monoterpene' || filter.key === 'sesquiterpene',
+            )}
+            lines={terpeneIndex.filters.filter((filter) =>
+              ['rest', 'relief', 'focus', 'calm'].includes(filter.key),
+            )}
           />
         </div>
 
