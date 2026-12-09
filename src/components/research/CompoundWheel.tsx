@@ -183,7 +183,9 @@ function SpokeLabel({
 }) {
   const chars = text.toUpperCase().split('');
   const norm = ((angle % 360) + 360) % 360;
-  const flip = norm > 90 && norm < 270;
+  // Right-side and top spokes stay as they are. The lower arc would paint
+  // upside down, so those letters turn over and still run hub to rim.
+  const flip = (norm >= 25 && norm <= 180) || (norm > 90 && norm < 270);
   const rot = flip ? norm + 180 : norm;
   const units = Math.max(nameUnits(text), 1);
   const pad = Math.max(12, (outerR - innerR) * 0.07);
