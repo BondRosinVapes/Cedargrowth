@@ -138,7 +138,7 @@ export default function HomePage() {
           </div>
           <div className="md:hidden">
             <div
-              className="min-w-0 max-w-full overflow-hidden motion-reduce:hidden"
+              className="min-w-0 max-w-full overflow-hidden pb-6 motion-reduce:hidden"
               role="region"
               aria-label="The CedarGrowth solventless line"
             >
@@ -163,7 +163,7 @@ export default function HomePage() {
                 ))}
               </ul>
             </div>
-            <ul className="hidden border-t border-hairline-inverse motion-reduce:grid">
+            <ul className="hidden border-t border-hairline-inverse pb-6 motion-reduce:grid">
               {ABSENCES.map((item, index) => (
                 <li
                   key={item.label}
