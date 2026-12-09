@@ -96,20 +96,23 @@ function FieldRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function labelFill(selected: boolean): string {
-  // Bone type sits on the quiet slices. The blue slice needs ink type.
-  return selected ? INK : BONE_DIM;
+function labelFill(selected: boolean, onColor: boolean): string {
+  // Bone type sits on the quiet slices. A light colored slice, including the
+  // blue selection, needs ink type.
+  return onColor || selected ? INK : BONE_DIM;
 }
 
 function RadialLabel({
   text,
   angle,
   selected,
+  onColor,
   band,
 }: {
   text: string;
   angle: number;
   selected: boolean;
+  onColor: boolean;
   band: Band;
 }) {
   const chars = text.toUpperCase().split('');
@@ -120,7 +123,7 @@ function RadialLabel({
   const rot = flip ? norm + 180 : norm;
   const advances = chars.map((ch) => (ch === ' ' ? RADIAL_STEP * 0.65 : RADIAL_STEP));
   const span = advances.reduce((sum, step) => sum + step, 0) - (advances[advances.length - 1] ?? 0);
-  const fill = labelFill(selected);
+  const fill = labelFill(selected, onColor);
   let cursor = 0;
   return (
     <g pointerEvents="none">
@@ -157,6 +160,7 @@ function WheelGraphic({
   label,
   centerTitle,
   centerMark,
+  sliceColors,
   selected,
   sliceFocus,
   onSelect,
@@ -169,6 +173,7 @@ function WheelGraphic({
   label: string;
   centerTitle: string;
   centerMark: string;
+  sliceColors: (string | null)[];
   selected: number;
   sliceFocus: number;
   onSelect: (index: number) => void;
@@ -194,6 +199,7 @@ function WheelGraphic({
           const on = index === selected;
           const outer = on ? band.outerOn : band.outer;
           const name = labels[index] ?? compound.name;
+          const colorKey = sliceColors[index];
           return (
             <g
               key={compound.key}
@@ -210,8 +216,11 @@ function WheelGraphic({
               onClick={() => onSelect(index)}
               onKeyDown={(event) => onKeyDown(event, index)}
             >
-              <path d={donut(band, band.inner, outer, a0, a1)} className={on ? 'cg-wheel-fill' : 'cg-wheel-plate'} />
-              <RadialLabel text={name} angle={mid} selected={on} band={band} />
+              <path
+                d={donut(band, band.inner, outer, a0, a1)}
+                className={colorKey ? `cg-wheel-cat cg-wheel-cat-${colorKey}` : on ? 'cg-wheel-fill' : 'cg-wheel-plate'}
+              />
+              <RadialLabel text={name} angle={mid} selected={on} onColor={Boolean(colorKey)} band={band} />
             </g>
           );
         })}
@@ -260,12 +269,15 @@ export function CompoundWheel({
   centerTitle,
   centerMark,
   kicker,
+  categories,
 }: {
   compounds: Compound[];
   label: string;
   centerTitle: string;
   centerMark: string;
   kicker: string;
+  // Optional category colors. Entries that share a tag share a slice color.
+  categories?: { key: string; label: string }[];
 }) {
   const baseId = useId().replace(/:/g, '');
   const { ref, revealed } = useReveal<HTMLElement>();
@@ -277,6 +289,10 @@ export function CompoundWheel({
   const labels = compounds.map((item) => item.name);
   const band = bandFor(labels);
   const compound = compounds[selected] ?? compounds[0];
+  const categoryFor = (item: Compound) =>
+    categories?.find((category) => item.tags.includes(category.key)) ?? null;
+  const sliceColors = compounds.map((item) => categoryFor(item)?.key ?? null);
+  const category = compound ? categoryFor(compound) : null;
 
   useEffect(() => {
     const applyHash = () => {
@@ -353,6 +369,7 @@ export function CompoundWheel({
     label,
     centerTitle,
     centerMark,
+    sliceColors,
     selected,
     sliceFocus,
     onSelect: select,
@@ -400,7 +417,11 @@ export function CompoundWheel({
                       onKeyDown={(event) => onNameKey(event, index)}
                       aria-label={item.name}
                       className={`min-h-11 border px-3 py-2 text-left font-sans text-body-m-m ${
-                        on ? 'cg-wheel-on border-transparent' : 'border-hairline-inverse text-inverse'
+                        on
+                          ? categoryFor(item)
+                            ? `cg-wheel-cat-${categoryFor(item)?.key} border-transparent text-ink`
+                            : 'cg-wheel-on border-transparent'
+                          : 'border-hairline-inverse text-inverse'
                       }`}
                     >
                       {item.name}
@@ -419,7 +440,24 @@ export function CompoundWheel({
             <h2 id={`${baseId}-title`} className="mt-3 font-display text-display-l-m text-inverse min-[900px]:text-display-l">
               {compound.name}
             </h2>
+            {category ? (
+              <p className={`cg-wheel-cat-${category.key} mt-3 font-mono text-specimen uppercase tracking-specimen`}>
+                {category.label}
+              </p>
+            ) : null}
             <p className="mt-4 max-w-editorial text-body-m-m text-bone min-[900px]:text-body-l">{compound.summary}</p>
+            {compound.body?.map((paragraph, i) => (
+              <p key={i} className="mt-4 max-w-editorial text-body-m-m text-bone min-[900px]:text-body-m">
+                {paragraph.text}
+                {paragraph.cite ? (
+                  <sup className="ml-0.5">
+                    <a href={`#ref-${paragraph.cite}`} className="cedar-underline font-mono text-specimen text-bone">
+                      {paragraph.cite}
+                    </a>
+                  </sup>
+                ) : null}
+              </p>
+            ))}
             <dl className="mt-6 border-t border-hairline-inverse">
               {compound.fields.map((field) => (
                 <FieldRow key={field.label} label={field.label}>

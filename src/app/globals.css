@@ -463,6 +463,39 @@
 */
 .cg-compound-wheel {
   --cg-wheel-blue: 134 172 227;
+  /* ECS category fills. Light enough for ink type, drawn from the wheel blue,
+     cedar, verdant, attention, and bone. */
+  --cg-cat-ligands: 134 172 227;
+  --cg-cat-receptors: 196 149 122;
+  --cg-cat-other-targets: 125 158 140;
+  --cg-cat-enzymes: 212 176 96;
+  --cg-cat-variation: 232 225 215;
+}
+.cg-wheel-cat-ligands { fill: rgb(var(--cg-cat-ligands)); color: rgb(var(--cg-cat-ligands)); }
+.cg-wheel-cat-receptors { fill: rgb(var(--cg-cat-receptors)); color: rgb(var(--cg-cat-receptors)); }
+.cg-wheel-cat-other-targets { fill: rgb(var(--cg-cat-other-targets)); color: rgb(var(--cg-cat-other-targets)); }
+.cg-wheel-cat-enzymes { fill: rgb(var(--cg-cat-enzymes)); color: rgb(var(--cg-cat-enzymes)); }
+.cg-wheel-cat-variation { fill: rgb(var(--cg-cat-variation)); color: rgb(var(--cg-cat-variation)); }
+button.cg-wheel-cat-ligands { background-color: rgb(var(--cg-cat-ligands)); }
+button.cg-wheel-cat-receptors { background-color: rgb(var(--cg-cat-receptors)); }
+button.cg-wheel-cat-other-targets { background-color: rgb(var(--cg-cat-other-targets)); }
+button.cg-wheel-cat-enzymes { background-color: rgb(var(--cg-cat-enzymes)); }
+button.cg-wheel-cat-variation { background-color: rgb(var(--cg-cat-variation)); }
+button.cg-wheel-cat-ligands,
+button.cg-wheel-cat-receptors,
+button.cg-wheel-cat-other-targets,
+button.cg-wheel-cat-enzymes,
+button.cg-wheel-cat-variation {
+  color: rgb(var(--surface-ink));
+  border-color: transparent;
+}
+.cg-wheel-cat {
+  stroke: rgb(var(--surface-ink) / 0.28);
+  stroke-width: 1;
+}
+.cg-wheel-slice[aria-pressed='true'] .cg-wheel-cat {
+  stroke: rgb(var(--surface-ink));
+  stroke-width: 2.5;
 }
 .cg-wheel-kicker {
   color: rgb(var(--cg-wheel-blue));
@@ -495,7 +528,8 @@
 }
 .cg-wheel-slice:focus-visible .cg-wheel-line,
 .cg-wheel-slice:focus-visible .cg-wheel-plate,
-.cg-wheel-slice:focus-visible .cg-wheel-fill {
+.cg-wheel-slice:focus-visible .cg-wheel-fill,
+.cg-wheel-slice:focus-visible .cg-wheel-cat {
   stroke: rgb(var(--accent-cedar));
   stroke-width: 2;
 }
