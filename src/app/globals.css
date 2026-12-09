@@ -454,3 +454,166 @@
   }
 }
 
+/*
+  Education compound wheel. The selected slice uses the Bond No. 2 blue.
+  It stays on this plate only, so the rest of the palette is unchanged.
+  The rotor turns in and the slices fade. Reduced motion leaves the wheel
+  settled. Glyph rotation uses the SVG rotate attribute, which this block
+  does not clear.
+*/
+.cg-compound-wheel {
+  --cg-wheel-blue: 134 172 227;
+  /* ECS category fills. Light enough for ink type, drawn from the wheel blue,
+     cedar, verdant, attention, and bone. */
+  --cg-cat-ligands: 134 172 227;
+  --cg-cat-receptors: 196 149 122;
+  --cg-cat-other-targets: 125 158 140;
+  --cg-cat-enzymes: 212 176 96;
+  --cg-cat-variation: 232 225 215;
+  /* Terpene chemical classes. Blue and gold, distinct on the ink wheel. */
+  --cg-cat-monoterpene: 134 172 227;
+  --cg-cat-sesquiterpene: 212 176 96;
+}
+.cg-wheel-cat-ligands { fill: rgb(var(--cg-cat-ligands)); color: rgb(var(--cg-cat-ligands)); }
+.cg-wheel-cat-receptors { fill: rgb(var(--cg-cat-receptors)); color: rgb(var(--cg-cat-receptors)); }
+.cg-wheel-cat-other-targets { fill: rgb(var(--cg-cat-other-targets)); color: rgb(var(--cg-cat-other-targets)); }
+.cg-wheel-cat-enzymes { fill: rgb(var(--cg-cat-enzymes)); color: rgb(var(--cg-cat-enzymes)); }
+.cg-wheel-cat-variation { fill: rgb(var(--cg-cat-variation)); color: rgb(var(--cg-cat-variation)); }
+.cg-wheel-cat-monoterpene { fill: rgb(var(--cg-cat-monoterpene)); color: rgb(var(--cg-cat-monoterpene)); }
+.cg-wheel-cat-sesquiterpene { fill: rgb(var(--cg-cat-sesquiterpene)); color: rgb(var(--cg-cat-sesquiterpene)); }
+button.cg-wheel-cat-ligands { background-color: rgb(var(--cg-cat-ligands)); }
+button.cg-wheel-cat-receptors { background-color: rgb(var(--cg-cat-receptors)); }
+button.cg-wheel-cat-other-targets { background-color: rgb(var(--cg-cat-other-targets)); }
+button.cg-wheel-cat-enzymes { background-color: rgb(var(--cg-cat-enzymes)); }
+button.cg-wheel-cat-variation { background-color: rgb(var(--cg-cat-variation)); }
+button.cg-wheel-cat-monoterpene { background-color: rgb(var(--cg-cat-monoterpene)); }
+button.cg-wheel-cat-sesquiterpene { background-color: rgb(var(--cg-cat-sesquiterpene)); }
+button.cg-wheel-cat-ligands,
+button.cg-wheel-cat-receptors,
+button.cg-wheel-cat-other-targets,
+button.cg-wheel-cat-enzymes,
+button.cg-wheel-cat-variation,
+button.cg-wheel-cat-monoterpene,
+button.cg-wheel-cat-sesquiterpene {
+  color: rgb(var(--surface-ink));
+  border-color: transparent;
+}
+.cg-wheel-cat {
+  stroke: rgb(var(--surface-ink) / 0.28);
+  stroke-width: 1;
+}
+.cg-wheel-slice[aria-pressed='true'] .cg-wheel-cat:not(.cg-wheel-highlight) {
+  stroke: rgb(var(--surface-ink));
+  stroke-width: 2.5;
+}
+.cg-wheel-highlight {
+  fill-opacity: 0.42;
+  stroke-width: 5;
+}
+.cg-wheel-highlight.cg-wheel-cat-ligands { stroke: rgb(var(--cg-cat-ligands)); }
+.cg-wheel-highlight.cg-wheel-cat-receptors { stroke: rgb(var(--cg-cat-receptors)); }
+.cg-wheel-highlight.cg-wheel-cat-other-targets { stroke: rgb(var(--cg-cat-other-targets)); }
+.cg-wheel-highlight.cg-wheel-cat-enzymes { stroke: rgb(var(--cg-cat-enzymes)); }
+.cg-wheel-highlight.cg-wheel-cat-variation {
+  fill: rgb(168 132 96);
+  stroke: rgb(122 86 58);
+}
+.cg-wheel-highlight.cg-wheel-cat-monoterpene { stroke: rgb(var(--cg-cat-monoterpene)); }
+.cg-wheel-highlight.cg-wheel-cat-sesquiterpene { stroke: rgb(var(--cg-cat-sesquiterpene)); }
+.cg-wheel-slice[aria-pressed='true'] .cg-wheel-highlight {
+  fill-opacity: 0.5;
+  stroke-width: 6;
+}
+.cg-wheel-kicker {
+  color: rgb(var(--cg-wheel-blue));
+}
+.cg-wheel-on {
+  background: rgb(var(--cg-wheel-blue));
+  color: rgb(var(--surface-ink));
+}
+.cg-wheel-fill {
+  fill: rgb(var(--cg-wheel-blue));
+  stroke: rgb(var(--cg-wheel-blue));
+  stroke-width: 1;
+}
+.cg-wheel-rest,
+.cg-wheel-photo-edge {
+  fill: rgb(var(--surface-parchment));
+  stroke: rgb(var(--text-primary) / 0.38);
+  stroke-width: 1.25;
+}
+.cg-wheel-photo-edge {
+  fill: none;
+}
+.cg-wheel-plate {
+  fill: rgb(var(--surface-bone));
+  stroke: rgb(var(--text-primary) / 0.28);
+  stroke-width: 1.25;
+}
+.cg-wheel-line {
+  fill: none;
+  stroke: rgb(var(--surface-bone) / 0.72);
+  stroke-width: 1.25;
+}
+/*
+  The slice is the focus target. An outline on the group would box the label
+  as well as the wedge, so the cedar ring is drawn on the slice stroke.
+*/
+.cg-wheel-slice:focus {
+  outline: none;
+}
+.cg-wheel-slice:focus-visible .cg-wheel-line,
+.cg-wheel-slice:focus-visible .cg-wheel-plate,
+.cg-wheel-slice:focus-visible .cg-wheel-fill,
+.cg-wheel-slice:focus-visible .cg-wheel-cat,
+.cg-wheel-slice:focus-visible .cg-wheel-photo-edge {
+  stroke: rgb(var(--accent-cedar));
+  stroke-width: 2;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cg-wheel-slice:hover .cg-wheel-line,
+  .cg-wheel-slice:hover .cg-wheel-plate {
+    stroke: rgb(var(--text-primary) / 0.55);
+  }
+  .cg-wheel-slice:hover .cg-wheel-fill {
+    stroke: rgb(var(--accent-cedar));
+  }
+}
+@keyframes cg-wheel-rotor {
+  from { opacity: 0; transform: rotate(-26deg); }
+  to { opacity: 1; transform: rotate(0deg); }
+}
+@keyframes cg-wheel-slice {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes cg-wheel-panel {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.cg-wheel-rotor {
+  transform-box: view-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cg-compound-wheel.cg-in .cg-wheel-rotor {
+    animation: cg-wheel-rotor 680ms var(--ease-cedar) both;
+  }
+  .cg-compound-wheel.cg-in .cg-wheel-slice {
+    animation: cg-wheel-slice 220ms var(--ease-cedar) both;
+    animation-delay: calc(var(--slice-i) * 28ms + 150ms);
+  }
+  .cg-wheel-panel {
+    animation: cg-wheel-panel 240ms var(--ease-cedar) both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cg-compound-wheel.cg-in .cg-wheel-rotor,
+  .cg-compound-wheel.cg-in .cg-wheel-slice,
+  .cg-wheel-panel {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
