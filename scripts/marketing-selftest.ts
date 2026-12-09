@@ -307,9 +307,22 @@ check(!/process\.env/.test(all.replace(/process\.env\.\w+/g, '')) && !/fetch\(\s
 check(CHECKLISTS.length === 4 && CHECKLISTS.every((c) => c.items.length >= 4), 'four planning checklists, read only');
 
 const migrations = readdirSync(join(import.meta.dirname, '..', 'supabase/migrations'));
-// P21 adds 0156_crm_google_connections.sql (held, not Marketing). Marketing
-// itself still adds no migration and 0155 stays out of the repo.
-check(!migrations.some((f) => /^0155|marketing|_mkt_/i.test(f)) && migrations.filter((f) => /^01[5-9]\d/.test(f) && f !== '0156_crm_google_connections.sql').sort().pop()?.startsWith('0154'), 'no Marketing migration was added: apart from the held Google 0156, the newest is still 0154 and 0155 is not in the repo');
+// Marketing still adds no migration, and 0155 stays out of the repo. Later
+// numbers (0156 Google, 0157 and 0158 Sales) are allowed. The check is that
+// prefixes are unique and sort in numeric order, not that 0154 is the newest.
+const migrationNumbers = migrations.flatMap((file) => {
+  const match = file.match(/^(\d{4})_/);
+  return match ? [match[1]] : [];
+});
+const sortedNumbers = [...migrationNumbers].sort();
+check(
+  !migrations.some((f) => /^0155|marketing|_mkt_/i.test(f))
+  && migrations.includes('0154_crm_sales_targets.sql')
+  && migrationNumbers.length === new Set(migrationNumbers).size
+  && migrationNumbers.length === sortedNumbers.length
+  && sortedNumbers.every((num, index) => index === 0 || sortedNumbers[index - 1] < num),
+  'no Marketing migration was added: 0155 is not in the repo, numbers are unique and ordered, and 0154 is still present',
+);
 check(!existsSync(join(import.meta.dirname, 'crm-apply-0155.sql')), 'no apply script for a marketing migration');
 check(!/crm_mkt_/.test(src('src/lib/marketing/store.ts') + src('src/lib/marketing/handlers.ts')), 'Marketing code does not reference the draft 0155 tables or functions');
 

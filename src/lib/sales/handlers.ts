@@ -53,8 +53,9 @@ export function salesGate(ctx: SalesCtx): SalesResult | null {
   return null;
 }
 
-// Portal list and export only. No session is 401. Purchasing and marketing
-// still get 403 from salesGate. Other sales routes keep 404 for no session.
+// Portal list and export only. No session is 401. A signed-in caller who
+// cannot open Sales still gets 403 from salesGate. Other sales routes stay
+// 404 when there is no session.
 export function portalAuthGate(ctx: SalesCtx): SalesResult | null {
   if (!ctx.enabled) return NOT_FOUND;
   const identified = ctx.signedIn === true
