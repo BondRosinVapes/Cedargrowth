@@ -454,3 +454,85 @@
   }
 }
 
+/*
+  Education compound wheel. The selected slice uses the Bond No. 2 blue.
+  It stays on this plate only, so the rest of the palette is unchanged.
+  The rotor turns in and the slices fade. Reduced motion leaves the wheel
+  settled. Glyph rotation uses the SVG rotate attribute, which this block
+  does not clear.
+*/
+.cg-compound-wheel {
+  --cg-wheel-blue: 134 172 227;
+}
+.cg-wheel-kicker {
+  color: rgb(var(--cg-wheel-blue));
+}
+.cg-wheel-on {
+  background: rgb(var(--cg-wheel-blue));
+  color: rgb(var(--surface-ink));
+}
+.cg-wheel-fill {
+  fill: rgb(var(--cg-wheel-blue));
+  stroke: rgb(var(--cg-wheel-blue));
+  stroke-width: 1;
+}
+.cg-wheel-line {
+  fill: none;
+  stroke: rgb(var(--surface-bone) / 0.72);
+  stroke-width: 1.25;
+}
+/*
+  The slice is the focus target. An outline on the group would box the label
+  as well as the wedge, so the cedar ring is drawn on the slice stroke.
+*/
+.cg-wheel-slice:focus {
+  outline: none;
+}
+.cg-wheel-slice:focus-visible .cg-wheel-line,
+.cg-wheel-slice:focus-visible .cg-wheel-fill {
+  stroke: rgb(var(--accent-cedar));
+  stroke-width: 2;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cg-wheel-slice:hover .cg-wheel-line {
+    stroke: rgb(var(--surface-bone));
+  }
+}
+@keyframes cg-wheel-rotor {
+  from { opacity: 0; transform: rotate(-26deg); }
+  to { opacity: 1; transform: rotate(0deg); }
+}
+@keyframes cg-wheel-slice {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes cg-wheel-panel {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.cg-wheel-rotor {
+  transform-box: view-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cg-compound-wheel.cg-in .cg-wheel-rotor {
+    animation: cg-wheel-rotor 680ms var(--ease-cedar) both;
+  }
+  .cg-compound-wheel.cg-in .cg-wheel-slice {
+    animation: cg-wheel-slice 220ms var(--ease-cedar) both;
+    animation-delay: calc(var(--slice-i) * 28ms + 150ms);
+  }
+  .cg-wheel-panel {
+    animation: cg-wheel-panel 240ms var(--ease-cedar) both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cg-compound-wheel.cg-in .cg-wheel-rotor,
+  .cg-compound-wheel.cg-in .cg-wheel-slice,
+  .cg-wheel-panel {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+

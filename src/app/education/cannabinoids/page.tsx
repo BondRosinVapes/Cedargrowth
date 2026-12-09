@@ -5,6 +5,7 @@ import { Rise } from '@/components/motion/Rise';
 import { LineReveal } from '@/components/motion/LineReveal';
 import { BackToResearch } from '@/components/research/BackToResearch';
 import { CompoundIndex } from '@/components/research/CompoundIndex';
+import { CompoundWheel } from '@/components/research/CompoundWheel';
 import { CANNABINOIDS, cannabinoidIndex } from '@/content/research';
 import { STRUCTURES } from '@/content/research-structures';
 
@@ -33,6 +34,16 @@ export default function CannabinoidIndexPage() {
           >
             See how well we know each figure
           </Link>
+        </div>
+
+        <div className="mt-12">
+          <CompoundWheel
+            compounds={CANNABINOIDS}
+            label="Cannabinoid wheel"
+            centerTitle="Index"
+            centerMark="CANNABINOID"
+            kicker="Cannabinoid"
+          />
         </div>
 
         <div className="mt-12">

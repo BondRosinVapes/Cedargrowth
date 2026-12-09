@@ -4,6 +4,7 @@ import { Rise } from '@/components/motion/Rise';
 import { LineReveal } from '@/components/motion/LineReveal';
 import { BackToResearch } from '@/components/research/BackToResearch';
 import { CompoundIndex } from '@/components/research/CompoundIndex';
+import { CompoundWheel } from '@/components/research/CompoundWheel';
 import { TERPENES, terpeneIndex } from '@/content/research';
 import { STRUCTURES } from '@/content/research-structures';
 
@@ -28,6 +29,16 @@ export default function TerpeneIndexPage() {
               {p}
             </Rise>
           ))}
+        </div>
+
+        <div className="mt-12">
+          <CompoundWheel
+            compounds={TERPENES}
+            label="Terpene wheel"
+            centerTitle="Index"
+            centerMark="TERPENE"
+            kicker="Terpene"
+          />
         </div>
 
         <div className="mt-12">
