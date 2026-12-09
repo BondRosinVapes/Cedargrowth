@@ -1,0 +1,38 @@
+import { NextResponse } from 'next/server';
+import { isPortalsEnabled } from '@/lib/flags';
+import { resolvePortalSession } from '@/lib/portals/session';
+import { handlePortalExport } from '@/lib/sales/portalHandlers';
+import { nyToday } from '@/lib/sales/route';
+import { getSalesStore } from '@/lib/sales/store';
+import { getPortalStore } from '@/lib/sales/portalStore';
+import { e2ePortalStore } from '@/lib/sales/e2eWorld';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+const headers = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
+
+export async function GET(request: Request) {
+  const session = await resolvePortalSession();
+  const result = await handlePortalExport({
+    enabled: isPortalsEnabled(),
+    access: session.access,
+    identity: session.identity,
+    request,
+    store: getSalesStore(),
+    today: nyToday(),
+    portal: e2ePortalStore() ?? getPortalStore(),
+  });
+  if (result.csv) {
+    return new NextResponse(result.csv, {
+      status: 200,
+      headers: {
+        ...headers,
+        'content-type': 'text/csv; charset=utf-8',
+        'content-disposition': 'attachment; filename="cedargrowth-accounts.csv"',
+      },
+    });
+  }
+  return NextResponse.json(result.body ?? { ok: false, reason: 'Not allowed' }, { status: result.status, headers });
+}

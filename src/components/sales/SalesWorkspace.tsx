@@ -10,6 +10,8 @@ import { MODERN_LOOK, TYPE, BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, LINK_BTN_QUIET,
 import { BENTO_GRID, BENTO_TILE, BENTO_TILE_HOVER, Chip, CollapsibleTile, EmptyState, FilterChip, MixBar, NOTICE, SectionHeader, SkeletonBlock, Spinner, StatTile, TAB_BAR, bentoSpan, priorityTone, stageTone, tabClass, tabSpanClass, trendTone } from './ui';
 import { EmailPanel, MeetingPanel } from '@/components/google/SalesGoogleActions';
 import { ACCOUNT_STAGES, ACCOUNT_STAGE_LABEL, UPDATE_CHANNELS, CHANNEL_LABEL, UPDATE_OUTCOMES } from '@/lib/sales/stages';
+import { SalesPortal } from './SalesPortal';
+import type { PortalTab } from '@/lib/sales/portalModel';
 
 type TodayItem = { accountId: string; displayName: string; city: string | null; reason: string; detail: string; nextAction: string; priority: string | null };
 type AccountRow = {
@@ -65,6 +67,8 @@ export type SalesGoogle = { from: string; gmail: boolean; calendar: boolean; tod
 
 export function SalesWorkspace({ scope, google = null }: { scope: 'all' | 'own'; google?: SalesGoogle | null }) {
   const [tab, setTab] = useState<Tab>('today');
+  const [portalTab, setPortalTab] = useState<PortalTab>('today');
+  const [showRecords, setShowRecords] = useState(false);
   const manager = scope === 'all';
   const [alertCount, reloadCount] = useAlertCount(manager);
   const [data, setData] = useState<TodayBody | null>(null);
@@ -83,6 +87,23 @@ export function SalesWorkspace({ scope, google = null }: { scope: 'all' | 'own';
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const records = (DESK_TABS as readonly string[]).includes(tab) || (MANAGER_TABS as readonly string[]).includes(tab) || tab === 'targets' || tab === 'in-contact' || tab === 'market';
+    setShowRecords(records);
+  }, [tab]);
+  useEffect(() => {
+    const apply = () => {
+      const hash = window.location.hash.replace('#', '') as PortalTab;
+      if (['today', 'pipeline', 'accounts', 'contacts', 'priority', 'route', 'samples', 'data'].includes(hash)) {
+        setPortalTab(hash);
+        setShowRecords(false);
+        setTab('today');
+      }
+    };
+    apply();
+    window.addEventListener('hashchange', apply);
+    return () => window.removeEventListener('hashchange', apply);
+  }, []);
   useEffect(() => {
     if (tab !== 'market' || market) return;
     void fetch('/api/sales/market', { cache: 'no-store' }).then((r) => r.json()).then((body) => setMarket(Array.isArray(body.ranked) ? (scope === 'own' ? body.ranked : body.ranked.filter((row: { account: unknown }) => row.account).map((row: { account: { id: string; displayName: string; priority: string | null }; tier: number; why: string; momentum: string }) => ({ accountId: row.account.id, displayName: row.account.displayName, city: null, priority: row.account.priority, tier: row.tier, why: row.why, trend: row.momentum }))) : []));
@@ -140,7 +161,8 @@ export function SalesWorkspace({ scope, google = null }: { scope: 'all' | 'own';
       <div key={tab} className="flex flex-col gap-6 motion-safe:animate-fade">
         {message ? <p role="status" className={NOTICE}>{message}</p> : null}
         {salesError}
-        {DESK_TABS.includes(tab) ? <DeskTab tab={tab as DeskTabName} scope={scope} /> : null}
+        {!showRecords ? <SalesPortal tab={portalTab} onTab={(next) => { setPortalTab(next); setShowRecords(false); setTab('today'); window.location.hash = next; }} /> : null}
+        {showRecords && DESK_TABS.includes(tab) ? <DeskTab tab={tab as DeskTabName} scope={scope} /> : null}
         {tab === 'targets' ? <TargetsPanel modern /> : null}
         {manager && tab === 'alerts' ? <NotificationsPanel modern onChange={reloadCount} /> : null}
         {manager && tab === 'thresholds' ? <ThresholdSignoff modern /> : null}
@@ -156,7 +178,7 @@ export function SalesWorkspace({ scope, google = null }: { scope: 'all' | 'own';
           <UpdateForm account={current} onDone={async (text) => { setEditing(null); setMessage(text); await load(); }} onCancel={() => setEditing(null)} />
         ) : null}
 
-        {data.ok && tab === 'today' ? (
+        {showRecords && data.ok && tab === 'today' ? (
           <section className="flex flex-col gap-5">
             <div className={BENTO_GRID}>
               <StatTile
@@ -191,7 +213,7 @@ export function SalesWorkspace({ scope, google = null }: { scope: 'all' | 'own';
           </section>
         ) : null}
 
-        {data.ok && tab === 'accounts' ? (
+        {showRecords && data.ok && tab === 'accounts' ? (
           <section className="flex flex-col gap-5">
             {accounts.length === 0 ? <EmptyState icon={Store}>{scope === 'own' ? 'No accounts are assigned to you yet. The sales manager assigns them.' : 'No CedarGrowth accounts yet.'}</EmptyState> : null}
             {accounts.length > 0 ? (
@@ -237,9 +259,9 @@ export function SalesWorkspace({ scope, google = null }: { scope: 'all' | 'own';
           </section>
         ) : null}
 
-        {data.ok && tab === 'in-contact' ? <InContactTab rows={data.inContact ?? []} scope={scope} onMessage={setMessage} /> : null}
+        {showRecords && data.ok && tab === 'in-contact' ? <InContactTab rows={data.inContact ?? []} scope={scope} onMessage={setMessage} /> : null}
 
-        {data.ok && tab === 'market' ? (
+        {showRecords && data.ok && tab === 'market' ? (
           <section className="flex flex-col gap-4">
             {!data.marketReviewed ? <p className={`rounded-tile bg-parchment/70 px-4 py-3 ${TYPE.body}`}>No reviewed market data yet. Store-level sales stay hidden until Hoodie provenance is confirmed and the file is published by a named approver.</p> : null}
             {market === null ? <SkeletonBlock label="Loading." /> : null}

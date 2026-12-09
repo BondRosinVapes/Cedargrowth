@@ -14,6 +14,7 @@ import type { PortalAccount } from '@/lib/sales/today';
 import type { CrossoverAlert } from '@/lib/sales/crossover';
 import type { ReviewItem, SeedRun } from '@/lib/sales/store';
 import { STAGE_LABEL } from '@/lib/sales/desk';
+import { denyUnlessAdmin } from '@/lib/portals/adminOnly';
 import type { SalesCtx, SalesResult } from '@/lib/sales/handlers';
 
 const BRAND = 'cedargrowth';
@@ -200,7 +201,8 @@ export function buildOverview(input: OverviewInput): Overview {
 export type OverviewCtx = SalesCtx & { crm: CrmStore; marketState?: MarketStateReader };
 
 export async function handleAdminOverview(ctx: OverviewCtx): Promise<SalesResult> {
-  if (!ctx.enabled || !ctx.access.isAdmin) return { status: 404, body: { ok: false, reason: 'Not found' } };
+  const denied = denyUnlessAdmin(ctx.enabled, ctx.access);
+  if (denied) return denied;
   if (!normalizeEmail(ctx.access.email ?? ctx.identity.email)) return { status: 403, body: { ok: false, reason: 'Your sign-in has no confirmed address.' } };
   const [exported, portal, alerts, runs, review, market] = await Promise.all([
     ctx.crm.exportBrand(BRAND),

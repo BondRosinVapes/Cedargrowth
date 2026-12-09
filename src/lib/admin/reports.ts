@@ -7,13 +7,15 @@
 import { STAGE_LABELS } from '@/lib/crm/dashboard';
 import { OPPORTUNITY_STAGES, buildAging, buildFunnel, buildWorkload } from '@/lib/crm/engine';
 import type { CrmStore } from '@/lib/crm/store';
+import { denyUnlessAdmin } from '@/lib/portals/adminOnly';
 import type { SalesCtx, SalesResult } from '@/lib/sales/handlers';
 import { normalizeEmail } from '@/lib/portals/model';
 
 export type ReportsCtx = SalesCtx & { crm: CrmStore };
 
 export async function handleAdminReports(ctx: ReportsCtx): Promise<SalesResult> {
-  if (!ctx.enabled || !ctx.access.isAdmin) return { status: 404, body: { ok: false, reason: 'Not found' } };
+  const denied = denyUnlessAdmin(ctx.enabled, ctx.access);
+  if (denied) return denied;
   if (!normalizeEmail(ctx.access.email ?? ctx.identity.email)) return { status: 403, body: { ok: false, reason: 'Your sign-in has no confirmed address.' } };
   const exported = await ctx.crm.exportBrand('cedargrowth').catch(() => ({ state: 'unavailable' as const }));
   if (exported.state !== 'ok') {

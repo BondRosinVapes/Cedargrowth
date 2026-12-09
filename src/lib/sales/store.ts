@@ -9,6 +9,7 @@ import type { StoreResult } from '@/lib/crm/store';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import { PAGE_SIZE, pageAll } from '@/lib/crm/paging';
 import { isAccountStage } from './stages';
+import { e2eEnabled, e2eSalesStore } from './e2eWorld';
 
 const ACCOUNT_LIST_BOUND = 20_000;
 import type { PortalAccount } from './today';
@@ -96,7 +97,7 @@ export function refusalMessage(error: DbError): string | null {
   return error && error.code === 'P0001' && typeof error.message === 'string' ? error.message.slice(0, 200) : null;
 }
 
-const ACCOUNT_COLS = 'id,brand,display_name,city,license_ref,assigned_rep,account_stage,wave,priority,priority_source,next_step,follow_up_on,stage_changed_at,last_touch_at,last_touch_by';
+const ACCOUNT_COLS = 'id,brand,display_name,city,county,street,postal_code,latitude,longitude,notes,license_ref,assigned_rep,account_stage,wave,priority,priority_source,next_step,follow_up_on,stage_changed_at,last_touch_at,last_touch_by';
 
 function str(v: unknown): string | null {
   return typeof v === 'string' && v.length > 0 ? v : null;
@@ -126,6 +127,12 @@ export function mapAccount(row: Record<string, unknown>): PortalAccount | null {
     stageChangedAt: str(row.stage_changed_at),
     lastTouchAt: str(row.last_touch_at),
     lastTouchBy: str(row.last_touch_by),
+    street: str(row.street),
+    county: str(row.county),
+    postalCode: str(row.postal_code),
+    latitude: numOrNull(row.latitude),
+    longitude: numOrNull(row.longitude),
+    notes: typeof row.notes === 'string' ? row.notes : '',
   };
 }
 
@@ -355,6 +362,7 @@ const ABSENT: SalesStore = new Proxy({} as SalesStore, {
 });
 
 export function getSalesStore(): SalesStore {
+  if (e2eEnabled()) return e2eSalesStore();
   const client = getSupabaseServerClient();
   if (!client) return ABSENT;
   return new SupabaseSalesStore(client);

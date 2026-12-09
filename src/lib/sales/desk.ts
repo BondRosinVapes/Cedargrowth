@@ -38,7 +38,10 @@ function fail(state: StoreResult<unknown>['state']): SalesResult {
 
 function gate(ctx: DeskCtx): SalesResult | null {
   if (!ctx.enabled) return NOT_FOUND;
-  if (!ctx.access.portals.includes('sales')) return NOT_FOUND;
+  if (!ctx.access.portals.includes('sales')) {
+    if (ctx.access.portals.length > 0 || ctx.access.roles.length > 0) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
+    return NOT_FOUND;
+  }
   if (accountScopeFor(ctx.access) === 'none') return NOT_FOUND;
   if (!normalizeEmail(ctx.access.email ?? ctx.identity.email)) return { status: 403, body: { ok: false, reason: 'Your sign-in has no confirmed address.' } };
   return null;
