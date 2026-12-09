@@ -218,6 +218,7 @@ check(shell.includes('xl:max-w-none') && shell.includes('xl:px-portal-margin') &
 check(frame.includes('xl:max-w-none') && frame.includes('xl:px-portal-margin'), 'the live frame uses the shared full-width shell');
 const frameSrc = src('src/components/portals/PortalFrame.tsx');
 check(frameSrc.includes('PORTAL_HEADER_SHELL') && frameSrc.includes('PORTAL_MAIN_SHELL') && !/className=.*max-w-editorial/.test(frameSrc), 'PortalFrame no longer hard-caps the page at the editorial width');
+check(!frame.includes('<main') && src('src/components/shell/Shell.tsx').includes('<main id="content"'), 'the portal frame is not a second main; the skip link still targets the shell main');
 
 
 // ---- source guards (cheap structural checks that the gates cannot be dropped)

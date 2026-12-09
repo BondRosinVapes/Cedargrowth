@@ -3,8 +3,12 @@
 //
 //   SALES_E2E_TOKEN=cedargrowth-local-e2e-token-32 SALES_E2E_MEMORY=1 PORTALS_ENABLED=true node scripts/sales-portal-e2e.mjs
 
+import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright-core';
+
+const require = createRequire(import.meta.url);
+const axePath = require.resolve('axe-core');
 
 const TOKEN = process.env.SALES_E2E_TOKEN || 'cedargrowth-local-e2e-token-32';
 const PORT = process.env.PORT || '3456';
@@ -26,6 +30,77 @@ async function waitForServer() {
     await new Promise((r) => setTimeout(r, 1000));
   }
   throw new Error('dev server did not start');
+}
+
+async function axeLandmarks(page) {
+  await page.addScriptTag({ path: axePath });
+  return page.evaluate(async () => {
+    const result = await window.axe.run(document, { runOnly: { type: 'rule', values: ['landmark-unique', 'landmark-no-duplicate-main'] } });
+    return result.violations.map((item) => `${item.id}:${item.nodes.length}`);
+  });
+}
+
+async function skipToContent(page, label) {
+  await page.evaluate(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
+  });
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  const focusInfo = await page.evaluate(() => {
+    const el = document.activeElement;
+    const link = document.querySelector('a[href="#content"]');
+    return {
+      tag: el?.tagName || '',
+      id: el?.id || '',
+      text: (el?.textContent || '').trim().slice(0, 60),
+      linkTab: link?.tabIndex ?? null,
+      linkInert: link?.hasAttribute('inert') || !!link?.closest('[inert]'),
+    };
+  });
+  const onSkip = await skip.evaluate((el) => el === document.activeElement).catch(() => false);
+  check(onSkip, `${label}: Tab lands on the skip link (focused ${focusInfo.tag}#${focusInfo.id} "${focusInfo.text}" tab=${focusInfo.linkTab} inert=${focusInfo.linkInert})`);
+  const reachable = await page.evaluate(() => [...document.querySelectorAll('a[href="#content"]')].filter((el) => !el.hasAttribute('inert') && !el.closest('[inert]')).length);
+  check(reachable === 1, `${label}: only one skip link is reachable`);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.id === 'content' || location.hash === '#content').catch(() => {});
+  const landed = await page.evaluate(() => ({
+    id: document.activeElement?.id || '',
+    hash: location.hash,
+  }));
+  check(landed.id === 'content' || landed.hash === '#content', `${label}: Enter moves to the main content (${landed.id || landed.hash || 'nowhere'})`);
+}
+
+async function desktopNav(page, width) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`${BASE}/sales`);
+  await page.getByRole('heading', { name: 'Sales', level: 1 }).waitFor();
+  check(await page.getByRole('button', { name: 'Open menu' }).count() === 0, `no hamburger at ${width}px`);
+  const link = page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Method' });
+  await link.waitFor();
+  const box = await link.boundingBox();
+  check(!!box && box.width > 0 && box.height > 0, `Method is visible at ${width}px`);
+  const hit = await page.evaluate(({ x, y }) => {
+    const el = document.elementFromPoint(x, y);
+    return el?.closest('a')?.textContent?.trim() || el?.tagName || '';
+  }, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  check(hit === 'Method', `pointer hits Method at ${width}px (${hit})`);
+  await page.evaluate(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
+  });
+  const stops = [];
+  let reached = false;
+  for (let i = 0; i < 20; i += 1) {
+    await page.keyboard.press('Tab');
+    const text = await page.evaluate(() => (document.activeElement?.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40));
+    stops.push(text);
+    if (text === 'Method') { reached = true; break; }
+  }
+  check(reached, `Tab reaches Method at ${width}px (${stops.join(' > ')})`);
+  await link.click();
+  await page.waitForURL('**/method');
+  check(page.url().includes('/method'), `real click opens Method at ${width}px`);
 }
 
 async function signIn(context, role) {
@@ -77,6 +152,24 @@ try {
     check(await page.getByRole('heading', { name: 'Priority threshold sign-off' }).count() === 0, 'mobile has no threshold sign-off panel');
     check(await page.getByText('Dispensaries and wholesale').count() === 0, 'mobile has no old desk introduction');
     check(await page.getByTestId('cg-update').count() === 1 && await page.getByTestId('cg-add-contact').count() === 1, 'mobile shows Update and + Contact');
+    const menu = page.getByRole('button', { name: 'Open menu' });
+    const box = await menu.boundingBox();
+    check(!!box && box.width >= 44 && box.height >= 44, 'open menu hit target is at least 44x44 at 390px');
+    await menu.click();
+    check(await menu.getAttribute('aria-expanded') === 'true', 'open menu is clickable on sales at 390px');
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${BASE}/sales`);
+    await page.getByTestId('cg-tab-today').waitFor();
+    check(await page.getByRole('button', { name: 'Open menu' }).count() === 0, 'desktop width uses the section row, not the phone menu');
+    await page.setViewportSize({ width: 800, height: 800 });
+    await page.goto(`${BASE}/sales`);
+    const wideMenu = page.getByRole('button', { name: 'Open menu' });
+    const wideBox = await wideMenu.boundingBox();
+    check(!!wideBox && wideBox.width >= 44 && wideBox.height >= 44, 'open menu hit target is at least 44x44 at 800px');
+    await wideMenu.click();
+    check(await wideMenu.getAttribute('aria-expanded') === 'true', 'open menu is clickable on sales at a wide width');
+    await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${BASE}/sales#today`);
     await page.getByTestId('cg-tab-today').waitFor();
@@ -201,6 +294,31 @@ try {
     const json = await portal.json();
     check(portal.ok() && json.rows.length > 26, 'Nick sees accounts beyond one rep');
   });
+
+  await asRole('rep', async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${BASE}/sales`);
+    await page.getByRole('heading', { name: 'Sales', level: 1 }).waitFor();
+    await skipToContent(page, '390px');
+    for (const width of [1024, 1440]) {
+      await desktopNav(page, width);
+      await page.goto(`${BASE}/sales`);
+      await page.getByRole('heading', { name: 'Sales', level: 1 }).waitFor();
+      await skipToContent(page, `${width}px`);
+    }
+  });
+
+  for (const [role, path, heading] of [['rep', '/sales', 'Sales'], ['purchasing', '/purchasing', 'Purchasing'], ['admin', '/admin', 'Admin'], ['marketing', '/marketing', 'Marketing']]) {
+    await asRole(role, async (page) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      const res = await page.goto(`${BASE}${path}`);
+      check(res?.ok(), `${path} opens for the axe check`);
+      await page.getByRole('heading', { name: heading, level: 1 }).waitFor();
+      const violations = await axeLandmarks(page);
+      check(violations.length === 0, `${path} has 0 landmark-unique and landmark-no-duplicate-main violations`);
+      check(await page.locator('main').count() === 1, `${path} has exactly one main`);
+    });
+  }
 
   await browser.close();
 } catch (error) {

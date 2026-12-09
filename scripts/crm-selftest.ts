@@ -30,7 +30,7 @@ import { coverageLabel } from '../src/lib/crm/territory.ts';
 import { CITY_MENU_LABEL, COUNTY_MENU_LABEL, boundaryPins, boxesIntersect, cityChoices, CLOSEST_DISTINCT_PIN_UNITS, clusterFrame, clusterPins, countyAt, countyChoices, countyFrame, declutterPins, dispensaryCard, framePoints, groupHitBox, hitAt, MAP_HEIGHT, MAP_WIDTH, markerPixels, markerUnits, mergeGap, minZoomWidth, nextZoomView, pinCard, placePins, projectNy, storefrontSeparation, unmappedAccountCount, wholeStateFrame, zoomPresses, zoomStops, type MapPin, type PlacedPin } from '../src/lib/crm/nyMap.ts';
 import { cardAccountFields, cardContactFields, contactMailHref, contactTelHref, mailtoHref, telHref } from '../src/lib/crm/pinCard.ts';
 import { nextBestActions } from '../src/lib/crm/nextAction.ts';
-import { emailStatusLabel, clearEmailRefreshRates } from '../src/lib/crm/emailStatus.ts';
+import { EMAIL_STATUS_DAYS, emailStatusLabel, clearEmailRefreshRates } from '../src/lib/crm/emailStatus.ts';
 import { clearIntakeRates, duplicateNote, emailDomain, excludeTestLeads, intakeExpired, intakeMessageText, normalizeBusinessName, parseIntake, signIntake, takeIntakeRate, INTAKE_MAX_BYTES, INTAKE_TEST_MARKER } from '../src/lib/crm/intake.ts';
 import { applyAgentOps, parseAgentRow } from '../src/lib/crm/agentIntake.ts';
 import { codexBatches, codexReport, codexWaitMs, planCodexCsv, runCodexLoad } from './codex-load-records.ts';
@@ -1358,8 +1358,16 @@ const quietRefresh = await handleEmailStatusRefresh({ actorId: 'gary@cedargrowth
 assert(salesRefresh.status === 403 && quietRefresh.status === 200 && quietRefresh.body.configured === false && quietRefresh.body.updated === 0 && cedarLog?.lastEvent === null && bondLog.state === 'ok' && bondLog.value.lastEvent === null, 'a salesperson cannot refresh and missing configuration changes nothing');
 process.env.RESEND_API_KEY = 'test-digest-key';
 clearEmailRefreshRates();
+// The handler refreshes the last EMAIL_STATUS_DAYS. The fixture stamps
+// 2026-11-09, which is now outside that window, so the old 2026-10-01
+// count no longer matches. Move these rows into the window and compare
+// against the same cutoff. Bond stays out of the CedarGrowth refresh.
+const refreshSince = new Date(Date.now() - EMAIL_STATUS_DAYS * 86400000).toISOString();
+const refreshStamp = new Date().toISOString();
+for (const row of memory.emailLogs) row.sentAt = refreshStamp;
 const cedarRefresh = await handleEmailStatusRefresh({ actorId: 'gary@cedargrowthco.com', grants: owner, request: crmReq('POST', '/api/admin/crm/email-status/refresh?brand=cedargrowth'), store: memory });
-assert(cedarRefresh.status === 200 && cedarRefresh.body.updated === memory.emailLogs.filter((row) => row.brand === 'cedargrowth' && row.sentAt >= '2026-10-01').length && looked.every((id) => !id.startsWith('re_bond')) && bondLog.value.lastEvent === null && cedarLog?.lastEvent === 'opened' && emailStatusLabel(cedarLog?.lastEvent) === 'Opened (approximate)', 'refresh stays in the brand');
+const cedarInWindow = memory.emailLogs.filter((row) => row.brand === 'cedargrowth' && row.sentAt >= refreshSince);
+assert(cedarRefresh.status === 200 && cedarInWindow.length > 0 && cedarRefresh.body.updated === cedarInWindow.length && looked.every((id) => !id.startsWith('re_bond')) && !looked.includes('re_bond_only') && bondLog.value.lastEvent === null && cedarLog?.lastEvent === 'opened' && emailStatusLabel(cedarLog?.lastEvent) === 'Opened (approximate)', 'refresh stays in the brand');
 useEmailLookup(null);
 if (savedKey === undefined) delete process.env.RESEND_API_KEY; else process.env.RESEND_API_KEY = savedKey;
 useDigestDelivery(null);

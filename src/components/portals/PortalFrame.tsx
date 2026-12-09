@@ -65,10 +65,10 @@ export function PortalFrame({
           </nav>
         </div>
       </header>
-      <main className={PORTAL_MAIN_SHELL}>
+      <div className={PORTAL_MAIN_SHELL}>
         <h1 className="font-display text-heading-m-m font-medium leading-tight text-primary md:text-heading-m">{title}</h1>
         {children}
-      </main>
+      </div>
     </CrmDeskFrame>
   );
 }
