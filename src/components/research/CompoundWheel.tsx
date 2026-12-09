@@ -6,35 +6,41 @@ import type { Compound } from '@/content/research';
 import { EvidenceChip } from '@/components/dna/EvidenceChip';
 import { useReveal } from '@/lib/reveal';
 
-// Education compound wheel. Geometry follows the Bond No. 2 aroma donut:
-// equal slices, bone outlines, the selected slice filled and a little longer,
-// a dashed inner circle, labels outside the ring. Selection stays put and
-// fills the panel from the compound already on the page. No lab lookup.
+// Education compound wheel. Equal slices, a thick colored band, names set
+// inside the band in the same uppercase sans the first wheel used. The
+// selected slice is the Bond blue and runs a little past the others.
+// Selection stays put and fills the panel from the entry on the page.
 
-const CX = 160;
-const CY = 160;
-const INNER = 67.2;
-const OUTER = 105.6;
-const OUTER_ON = 128;
-const DASH_R = 57.6;
-const LABEL_R = 148;
+const RADIAL_FONT = 12;
+const RADIAL_STEP = RADIAL_FONT * 0.72;
+const RADIAL_START = 74;
+const INNER = 54;
 
 const SANS = 'var(--font-inter-tight), system-ui, sans-serif';
 const SERIF = 'var(--font-newsreader), Georgia, serif';
+const BONE = 'rgb(var(--surface-bone))';
+const BONE_DIM = 'rgb(var(--surface-bone) / 0.78)';
+const INK = 'rgb(var(--surface-ink))';
 
-type Mode = 'horizontal' | 'radial';
-type Variant = 'wide' | 'tight';
+type Band = {
+  cx: number;
+  cy: number;
+  inner: number;
+  outer: number;
+  outerOn: number;
+  dash: number;
+};
 
 function polar(cx: number, cy: number, r: number, deg: number): [number, number] {
   const rad = (deg * Math.PI) / 180;
   return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
 }
 
-function donut(inner: number, outer: number, start: number, end: number): string {
-  const a = polar(CX, CY, outer, start);
-  const b = polar(CX, CY, outer, end);
-  const c = polar(CX, CY, inner, end);
-  const d = polar(CX, CY, inner, start);
+function donut(band: Band, inner: number, outer: number, start: number, end: number): string {
+  const a = polar(band.cx, band.cy, outer, start);
+  const b = polar(band.cx, band.cy, outer, end);
+  const c = polar(band.cx, band.cy, inner, end);
+  const d = polar(band.cx, band.cy, inner, start);
   const large = end - start > 180 ? 1 : 0;
   return [
     `M ${a[0].toFixed(2)} ${a[1].toFixed(2)}`,
@@ -45,66 +51,25 @@ function donut(inner: number, outer: number, start: number, end: number): string
   ].join(' ');
 }
 
-// Short ring text. Cannabinoids already carry THC, CBD, and the rest.
-// Terpene names drop a leading isomer prefix so the ring can stay readable.
-// The panel and the button name keep the full entry title.
-function ringText(compound: Compound): string {
-  if (compound.abbr) return compound.abbr;
-  const stripped = compound.name.replace(/^(Alpha-|Beta-|Delta-3-)/, '');
-  if (stripped === compound.name) return compound.name;
-  return stripped.charAt(0).toUpperCase() + stripped.slice(1);
+// Full page name, including a space as a short gap so "acid" stays part of the word.
+function nameUnits(label: string): number {
+  let units = 0;
+  for (const ch of label.toUpperCase()) units += ch === ' ' ? 0.65 : 1;
+  return Math.max(units, 1);
 }
 
-function chooseMode(labels: string[], count: number): { mode: Mode; font: number } {
-  if (count < 1) return { mode: 'horizontal', font: 12 };
-  const widest = labels.reduce((max, label) => Math.max(max, label.length), 1);
-  const arc = (2 * Math.PI * LABEL_R) / count;
-  // Uppercase sans plus a little tracking. Horizontal labels win when they
-  // fit the arc at a size that still reads. Otherwise the word runs outward.
-  const font = (arc * 0.82) / (widest * 0.7);
-  if (font >= 10) return { mode: 'horizontal', font: Math.min(font, 12) };
-  return { mode: 'radial', font: 12 };
+function bandFor(labels: string[]): Band {
+  const longest = labels.reduce((max, label) => Math.max(max, nameUnits(label)), 1);
+  const end = RADIAL_START + Math.max(0, longest - 1) * RADIAL_STEP + RADIAL_FONT * 0.45;
+  const outer = Math.ceil(end + 14);
+  const outerOn = outer + 18;
+  const cx = outerOn + 8;
+  return { cx, cy: cx, inner: INNER, outer, outerOn, dash: 42 };
 }
 
-function radialFont(length: number): number {
-  if (length <= 8) return 12;
-  if (length <= 11) return 10.5;
-  return 9;
-}
-
-function radialSpan(label: string): number {
-  const font = radialFont(label.length);
-  return Math.max(0, label.length - 1) * font * 0.78 + font * 0.5;
-}
-
-function viewBoxFor(labels: string[], mode: Mode, font: number, tight: boolean): string {
-  if (tight) {
-    const reach = OUTER_ON + 14;
-    return `${CX - reach} ${CY - reach} ${reach * 2} ${reach * 2}`;
-  }
-  let reach = OUTER_ON + 16;
-  if (mode === 'horizontal') {
-    const widest = labels.reduce((max, label) => Math.max(max, label.length), 1);
-    const halfW = (widest * font * 0.62) / 2 + font * 0.4;
-    const halfH = font * 0.7;
-    for (let i = 0; i < labels.length; i += 1) {
-      const step = 360 / labels.length;
-      const mid = -90 + i * step;
-      const [x, y] = polar(0, 0, LABEL_R, mid);
-      const corners = [
-        [x - halfW, y - halfH],
-        [x + halfW, y - halfH],
-        [x - halfW, y + halfH],
-        [x + halfW, y + halfH],
-      ];
-      for (const [px, py] of corners) {
-        reach = Math.max(reach, Math.hypot(px, py) + 10);
-      }
-    }
-  } else {
-    for (const label of labels) reach = Math.max(reach, LABEL_R + radialSpan(label) + 12);
-  }
-  return `${CX - reach} ${CY - reach} ${reach * 2} ${reach * 2}`;
+function viewBoxFor(band: Band): string {
+  const reach = band.outerOn + 6;
+  return `${band.cx - reach} ${band.cy - reach} ${reach * 2} ${reach * 2}`;
 }
 
 function neighbor(key: string, index: number, count: number): number | null {
@@ -131,51 +96,39 @@ function FieldRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function HorizontalLabel({
+function labelFill(selected: boolean): string {
+  // Bone type sits on the quiet slices. The blue slice needs ink type.
+  return selected ? INK : BONE_DIM;
+}
+
+function RadialLabel({
   text,
   angle,
-  font,
   selected,
+  band,
 }: {
   text: string;
   angle: number;
-  font: number;
   selected: boolean;
+  band: Band;
 }) {
-  const [x, y] = polar(CX, CY, LABEL_R, angle);
-  return (
-    <text
-      x={x.toFixed(2)}
-      y={y.toFixed(2)}
-      textAnchor="middle"
-      dominantBaseline="central"
-      fontFamily={SANS}
-      fontSize={font}
-      fill={selected ? 'rgb(var(--surface-bone))' : 'rgb(var(--surface-bone) / 0.72)'}
-      style={{ letterSpacing: '0.06em' }}
-      pointerEvents="none"
-    >
-      {text.toUpperCase()}
-    </text>
-  );
-}
-
-function RadialLabel({ text, angle, selected }: { text: string; angle: number; selected: boolean }) {
   const chars = text.toUpperCase().split('');
-  const font = radialFont(chars.length);
-  const step = font * 0.78;
   const norm = ((angle % 360) + 360) % 360;
   // Left-half spokes would paint upside down. Flip those so the tops of the
-  // letters stay upward, and run the word back toward the ring.
+  // letters stay upward, and keep the word inside the band.
   const flip = norm > 90 && norm < 270;
   const rot = flip ? norm + 180 : norm;
-  const span = Math.max(0, chars.length - 1) * step;
-  const fill = selected ? 'rgb(var(--surface-bone))' : 'rgb(var(--surface-bone) / 0.72)';
+  const advances = chars.map((ch) => (ch === ' ' ? RADIAL_STEP * 0.65 : RADIAL_STEP));
+  const span = advances.reduce((sum, step) => sum + step, 0) - (advances[advances.length - 1] ?? 0);
+  const fill = labelFill(selected);
+  let cursor = 0;
   return (
     <g pointerEvents="none">
       {chars.map((ch, i) => {
-        const along = flip ? span - i * step : i * step;
-        const [x, y] = polar(CX, CY, LABEL_R + along, angle);
+        const along = flip ? span - cursor : cursor;
+        cursor += advances[i] ?? RADIAL_STEP;
+        if (ch === ' ') return null;
+        const [x, y] = polar(band.cx, band.cy, RADIAL_START + along, angle);
         return (
           <text
             key={`${ch}-${i}`}
@@ -185,7 +138,7 @@ function RadialLabel({ text, angle, selected }: { text: string; angle: number; s
             textAnchor="middle"
             dominantBaseline="central"
             fontFamily={SANS}
-            fontSize={font}
+            fontSize={RADIAL_FONT}
             fill={fill}
           >
             {ch}
@@ -199,9 +152,7 @@ function RadialLabel({ text, angle, selected }: { text: string; angle: number; s
 function WheelGraphic({
   compounds,
   labels,
-  mode,
-  font,
-  variant,
+  band,
   baseId,
   label,
   centerTitle,
@@ -213,9 +164,7 @@ function WheelGraphic({
 }: {
   compounds: Compound[];
   labels: string[];
-  mode: Mode;
-  font: number;
-  variant: Variant;
+  band: Band;
   baseId: string;
   label: string;
   centerTitle: string;
@@ -223,18 +172,17 @@ function WheelGraphic({
   selected: number;
   sliceFocus: number;
   onSelect: (index: number) => void;
-  onKeyDown: (event: KeyboardEvent<SVGGElement>, index: number, variant: Variant) => void;
+  onKeyDown: (event: KeyboardEvent<SVGGElement>, index: number) => void;
 }) {
   const count = compounds.length;
-  const tight = variant === 'tight';
   const step = 360 / Math.max(count, 1);
   const start0 = -90 - step / 2;
-  const gap = Math.min(2.4, step * 0.1);
+  const gap = Math.min(1.6, step * 0.07);
   const markSize = centerMark.length > 8 ? 8.5 : 11;
   return (
     <svg
       className="cg-wheel block h-auto w-full"
-      viewBox={viewBoxFor(labels, mode, font, tight)}
+      viewBox={viewBoxFor(band)}
       role="group"
       aria-label={label}
     >
@@ -244,16 +192,12 @@ function WheelGraphic({
           const a1 = start0 + (index + 1) * step - gap / 2;
           const mid = -90 + index * step;
           const on = index === selected;
-          const outer = on ? OUTER_ON : OUTER;
-          const hitOuter = tight
-            ? OUTER_ON + 8
-            : mode === 'radial'
-              ? LABEL_R + radialSpan(labels[index] ?? '')
-              : LABEL_R + font;
+          const outer = on ? band.outerOn : band.outer;
+          const name = labels[index] ?? compound.name;
           return (
             <g
               key={compound.key}
-              id={`${baseId}-${variant}-${compound.key}`}
+              id={`${baseId}-slice-${compound.key}`}
               className="cg-wheel-slice cursor-pointer"
               style={{ '--slice-i': index } as CSSProperties}
               role="button"
@@ -264,48 +208,43 @@ function WheelGraphic({
               data-compound={compound.key}
               data-wheel-control="slice"
               onClick={() => onSelect(index)}
-              onKeyDown={(event) => onKeyDown(event, index, variant)}
+              onKeyDown={(event) => onKeyDown(event, index)}
             >
-              <path d={donut(INNER, outer, a0, a1)} className={on ? 'cg-wheel-fill' : 'cg-wheel-line'} />
-              <path d={donut(INNER, hitOuter, start0 + index * step, start0 + (index + 1) * step)} fill="transparent" />
-              {tight ? null : mode === 'horizontal' ? (
-                <HorizontalLabel text={labels[index] ?? compound.name} angle={mid} font={font} selected={on} />
-              ) : (
-                <RadialLabel text={labels[index] ?? compound.name} angle={mid} selected={on} />
-              )}
+              <path d={donut(band, band.inner, outer, a0, a1)} className={on ? 'cg-wheel-fill' : 'cg-wheel-plate'} />
+              <RadialLabel text={name} angle={mid} selected={on} band={band} />
             </g>
           );
         })}
         <g aria-hidden="true">
           <circle
-            cx={CX}
-            cy={CY}
-            r={DASH_R}
+            cx={band.cx}
+            cy={band.cy}
+            r={band.dash}
             fill="none"
             stroke="rgb(var(--surface-bone) / 0.38)"
             strokeWidth={1}
             strokeDasharray="3 5"
           />
           <text
-            x={CX}
-            y={CY - 5}
+            x={band.cx}
+            y={band.cy - 4}
             textAnchor="middle"
             dominantBaseline="central"
             fontFamily={SERIF}
             fontSize={18}
-            fill="rgb(var(--surface-bone))"
+            fill={BONE}
           >
             {centerTitle}
           </text>
           <text
-            x={CX}
-            y={CY + 14}
+            x={band.cx}
+            y={band.cy + 13}
             textAnchor="middle"
             dominantBaseline="central"
             fontFamily={SANS}
             fontSize={markSize}
             fill="rgb(var(--surface-bone) / 0.62)"
-            style={{ letterSpacing: centerMark.length > 8 ? '0.12em' : '0.16em' }}
+            style={{ letterSpacing: centerMark.length > 8 ? '0.1em' : '0.14em' }}
           >
             {centerMark}
           </text>
@@ -335,8 +274,8 @@ export function CompoundWheel({
   const [nameFocus, setNameFocus] = useState(0);
   const [live, setLive] = useState('');
 
-  const labels = compounds.map(ringText);
-  const { mode, font } = chooseMode(labels, compounds.length);
+  const labels = compounds.map((item) => item.name);
+  const band = bandFor(labels);
   const compound = compounds[selected] ?? compounds[0];
 
   useEffect(() => {
@@ -363,7 +302,7 @@ export function CompoundWheel({
       if (!host || host !== ref.current) return;
       const key = active.getAttribute('data-compound');
       if (!key) return;
-      const id = query.matches ? `${baseId}-wide-${key}` : `${baseId}-name-${key}`;
+      const id = query.matches ? `${baseId}-slice-${key}` : `${baseId}-name-${key}`;
       document.getElementById(id)?.focus();
     };
     query.addEventListener('change', onChange);
@@ -381,7 +320,7 @@ export function CompoundWheel({
     setLive(`${next.name} selected. ${next.summary}`);
   };
 
-  const onSliceKey = (event: KeyboardEvent<SVGGElement>, index: number, variant: Variant) => {
+  const onSliceKey = (event: KeyboardEvent<SVGGElement>, index: number) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       select(index);
@@ -393,7 +332,7 @@ export function CompoundWheel({
     const item = compounds[next];
     if (!item) return;
     setSliceFocus(next);
-    document.getElementById(`${baseId}-${variant}-${item.key}`)?.focus();
+    document.getElementById(`${baseId}-slice-${item.key}`)?.focus();
   };
 
   const onNameKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -406,15 +345,10 @@ export function CompoundWheel({
     document.getElementById(`${baseId}-name-${item.key}`)?.focus();
   };
 
-  // Long radial names do not stay readable on a phone, so that layout drops
-  // them and uses the list. Short horizontal names stay on the ring, and the
-  // list is still there so every compound has a 44px target.
-  const hideRingLabels = mode === 'radial';
   const wheelProps = {
     compounds,
     labels,
-    mode,
-    font,
+    band,
     baseId,
     label,
     centerTitle,
@@ -423,6 +357,14 @@ export function CompoundWheel({
     sliceFocus,
     onSelect: select,
     onKeyDown: onSliceKey,
+  };
+
+  const openEntry = (event: { preventDefault: () => void }) => {
+    const hash = `#${compound.key}`;
+    if (window.location.hash === hash) {
+      event.preventDefault();
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    }
   };
   const kickerText = compound.abbr ?? kicker;
 
@@ -435,17 +377,12 @@ export function CompoundWheel({
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {live}
       </p>
-      <div className="grid grid-cols-1 items-start gap-8 min-[900px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] min-[900px]:gap-12">
-        <div className="min-w-0 min-[900px]:sticky min-[900px]:top-6">
-          {hideRingLabels ? (
-            <div className="mx-auto w-full max-w-[420px] min-[900px]:hidden">
-              <WheelGraphic {...wheelProps} variant="tight" />
-            </div>
-          ) : null}
-          <div className={hideRingLabels ? 'mx-auto hidden w-full min-[900px]:block' : 'mx-auto w-full max-w-[440px] min-[900px]:max-w-none'}>
-            <WheelGraphic {...wheelProps} variant="wide" />
+      <div className="grid grid-cols-1 items-start gap-8 min-[1200px]:grid-cols-[minmax(0,1.65fr)_minmax(16rem,1fr)] min-[1200px]:gap-12">
+        <div className="min-w-0 min-[1200px]:sticky min-[1200px]:top-6">
+          <div className="mx-auto w-full">
+            <WheelGraphic {...wheelProps} />
           </div>
-          <div className="mt-6 min-[900px]:hidden" role="group" aria-label={`${label} names`}>
+          <div className="mt-6 min-[1200px]:hidden" role="group" aria-label={`${label} names`}>
               <div className="flex flex-wrap gap-2">
                 {compounds.map((item, index) => {
                   const on = index === selected;
@@ -466,7 +403,7 @@ export function CompoundWheel({
                         on ? 'cg-wheel-on border-transparent' : 'border-hairline-inverse text-inverse'
                       }`}
                     >
-                      {item.abbr ?? item.name}
+                      {item.name}
                     </button>
                   );
                 })}
@@ -507,6 +444,13 @@ export function CompoundWheel({
                 )}
               </FieldRow>
             </dl>
+            <a
+              href={`#${compound.key}`}
+              onClick={openEntry}
+              className="mt-8 inline-flex min-h-11 items-center border border-bone px-5 font-sans text-body-m text-inverse transition-colors duration-hover ease-cedar hover:bg-bone hover:text-ink focus-visible:outline-cedar"
+            >
+              Dig Deeper
+            </a>
           </div>
         </div>
       </div>

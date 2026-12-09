@@ -261,14 +261,23 @@ export function CompoundIndex({
   const [active, setActive] = useState<string[]>([]);
   const [openKeys, setOpenKeys] = useState<string[]>([]);
 
-  // Landing on a fragment opens that drawer and scrolls to it.
+  // Landing on a fragment, or following Dig Deeper, opens that drawer and
+  // scrolls to it. Filters clear so a hidden row can still be reached.
   useEffect(() => {
-    const hash = window.location.hash.replace('#', '');
-    if (hash && compounds.some((c) => c.key === hash)) {
+    const openFromHash = () => {
+      const hash = window.location.hash.replace('#', '');
+      if (!hash || !compounds.some((c) => c.key === hash)) return;
+      setActive([]);
       setOpenKeys((k) => (k.includes(hash) ? k : [...k, hash]));
-      const el = document.getElementById(hash);
-      if (el) el.scrollIntoView({ block: 'start' });
-    }
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          document.getElementById(hash)?.scrollIntoView({ block: 'start' });
+        });
+      });
+    };
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+    return () => window.removeEventListener('hashchange', openFromHash);
   }, [compounds]);
 
   const toggleFilter = (key: string) =>

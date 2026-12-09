@@ -476,6 +476,11 @@
   stroke: rgb(var(--cg-wheel-blue));
   stroke-width: 1;
 }
+.cg-wheel-plate {
+  fill: rgb(var(--surface-bone) / 0.18);
+  stroke: rgb(var(--surface-bone) / 0.72);
+  stroke-width: 1.25;
+}
 .cg-wheel-line {
   fill: none;
   stroke: rgb(var(--surface-bone) / 0.72);
@@ -489,13 +494,19 @@
   outline: none;
 }
 .cg-wheel-slice:focus-visible .cg-wheel-line,
+.cg-wheel-slice:focus-visible .cg-wheel-plate,
 .cg-wheel-slice:focus-visible .cg-wheel-fill {
   stroke: rgb(var(--accent-cedar));
   stroke-width: 2;
 }
 @media (hover: hover) and (pointer: fine) {
-  .cg-wheel-slice:hover .cg-wheel-line {
+  .cg-wheel-slice:hover .cg-wheel-line,
+  .cg-wheel-slice:hover .cg-wheel-plate {
     stroke: rgb(var(--surface-bone));
+    fill: rgb(var(--surface-bone) / 0.3);
+  }
+  .cg-wheel-slice:hover .cg-wheel-fill {
+    stroke: rgb(var(--accent-cedar));
   }
 }
 @keyframes cg-wheel-rotor {
