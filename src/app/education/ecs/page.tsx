@@ -4,10 +4,8 @@ import { Rise } from '@/components/motion/Rise';
 import { LineReveal } from '@/components/motion/LineReveal';
 import { EvidenceChip } from '@/components/dna/EvidenceChip';
 import { BackToResearch } from '@/components/research/BackToResearch';
-import { CompoundIndex } from '@/components/research/CompoundIndex';
 import { CompoundWheel } from '@/components/research/CompoundWheel';
 import { ECS, ECS_INDEX, ecsIndex, BATCH1_REFERENCES } from '@/content/research';
-import { STRUCTURES } from '@/content/research-structures';
 
 export const metadata: Metadata = {
   title: 'The endocannabinoid system . CedarGrowth Education',
@@ -70,15 +68,6 @@ export default function EcsPage() {
             centerMark="ECS"
             kicker="Pharmacology"
             categories={ecsIndex.filters}
-          />
-        </div>
-
-        <div className="mt-12">
-          <CompoundIndex
-            compounds={ECS_INDEX}
-            filters={ecsIndex.filters}
-            groups={ecsIndex.groups}
-            structures={{ anandamide: STRUCTURES.anandamide }}
           />
         </div>
 

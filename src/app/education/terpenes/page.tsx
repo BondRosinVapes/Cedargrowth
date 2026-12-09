@@ -3,10 +3,8 @@ import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { Rise } from '@/components/motion/Rise';
 import { LineReveal } from '@/components/motion/LineReveal';
 import { BackToResearch } from '@/components/research/BackToResearch';
-import { CompoundIndex } from '@/components/research/CompoundIndex';
 import { CompoundWheel } from '@/components/research/CompoundWheel';
 import { TERPENES, terpeneIndex } from '@/content/research';
-import { STRUCTURES } from '@/content/research-structures';
 
 export const metadata: Metadata = {
   title: 'The terpene index . CedarGrowth Education',
@@ -45,10 +43,6 @@ export default function TerpeneIndexPage() {
               ['rest', 'relief', 'focus', 'calm'].includes(filter.key),
             )}
           />
-        </div>
-
-        <div className="mt-12">
-          <CompoundIndex compounds={TERPENES} filters={terpeneIndex.filters} structures={STRUCTURES} />
         </div>
 
         <p className="mt-10 max-w-editorial text-body-m-m md:text-body-m text-tertiary">

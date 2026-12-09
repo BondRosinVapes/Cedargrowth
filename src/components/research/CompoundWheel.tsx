@@ -382,13 +382,6 @@ export function CompoundWheel({
     onKeyDown: onSliceKey,
   };
 
-  const openEntry = (event: { preventDefault: () => void }) => {
-    const hash = `#${compound.key}`;
-    if (window.location.hash === hash) {
-      event.preventDefault();
-      window.dispatchEvent(new HashChangeEvent('hashchange'));
-    }
-  };
   const kickerText = compound.abbr ?? kicker;
 
   return (
@@ -443,7 +436,7 @@ export function CompoundWheel({
             <p className="cg-wheel-kicker font-sans text-eyebrow-m font-medium uppercase min-[900px]:text-eyebrow">
               {kickerText}
             </p>
-            <h2 id={`${baseId}-title`} className="mt-3 font-display text-display-l-m text-inverse min-[900px]:text-display-l">
+            <h2 id={`${baseId}-title`} className="mt-3 max-w-full break-words font-display text-display-l-m text-inverse min-[900px]:text-display-l">
               {compound.name}
             </h2>
             {category ? (
@@ -493,13 +486,6 @@ export function CompoundWheel({
                 )}
               </FieldRow>
             </dl>
-            <a
-              href={`#${compound.key}`}
-              onClick={openEntry}
-              className="mt-8 inline-flex min-h-11 items-center border border-bone px-5 font-sans text-body-m text-inverse transition-colors duration-hover ease-cedar hover:bg-bone hover:text-ink focus-visible:outline-cedar"
-            >
-              Dig Deeper
-            </a>
           </div>
         </div>
       </div>
