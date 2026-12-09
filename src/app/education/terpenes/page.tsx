@@ -23,7 +23,7 @@ export default function TerpeneIndexPage() {
           <h1 className="font-display text-display-l-m md:text-display-xl text-primary">
             <LineReveal text={terpeneIndex.headline} />
           </h1>
-          {terpeneIndex.body.map((p, i) => (
+          {terpeneIndex.body.filter((p) => p !== 'Every entry below carries an evidence tier and its sources.').map((p, i) => (
             <Rise key={i} delay={0.08 + i * 0.04} className="text-body-m-m md:text-body-l text-secondary">
               {p}
             </Rise>

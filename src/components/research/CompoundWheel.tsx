@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import type { Compound } from '@/content/research';
 import { WEDGE_FOCUS } from '@/content/wedge-photos';
@@ -9,8 +10,9 @@ import { EvidenceChip } from '@/components/dna/EvidenceChip';
 import { useReveal } from '@/lib/reveal';
 
 // Education compound wheel. Separated wedges on the parchment page.
-// A wedge rests as its photograph. Hover, press, and selection cover the
-// photograph with the wedge color. Drag or scroll turns the wheel.
+// A wedge rests as its photograph. Hover, press, and selection lay a
+// translucent color highlight on the photograph. The picture stays visible.
+// Drag or scroll turns the wheel.
 // Details open as rows.
 
 const INNER = 54;
@@ -28,7 +30,7 @@ type Band = {
   dash: number;
   font: number;
   advance: number;
-  labelStart: number;
+  labelPad: number;
 };
 
 function polar(cx: number, cy: number, r: number, deg: number): [number, number] {
@@ -58,21 +60,10 @@ function nameUnits(label: string): number {
   return Math.max(units, 1);
 }
 
-function bandFor(labels: string[], count: number): Band {
-  const longest = labels.reduce((max, label) => Math.max(max, nameUnits(label)), 1);
-  const stepDeg = 360 / Math.max(count, 1);
-  const gap = Math.min(5.5, Math.max(2.6, stepDeg * 0.18));
-  const half = ((stepDeg - gap) / 2) * (Math.PI / 180);
-  const chord = 2 * Math.sin(half);
-  // One line, inset from the hub and the rim, and narrow enough that the
-  // letters stay off the cut edges of the wedge.
-  const font = 13.5;
-  const start = Math.max(INNER + 30, (font * 1.9) / Math.max(chord, 0.2));
-  const advance = font * 0.78;
-  const end = start + Math.max(0, longest - 1) * advance + font * 0.7;
-  const outer = Math.ceil(end + 20);
-  const outerOn = outer + 14;
-  const cx = outerOn + 8;
+function bandFor(_labels: string[], _count: number): Band {
+  const outer = 188;
+  const outerOn = outer + 10;
+  const cx = outerOn + 6;
   return {
     cx,
     cy: cx,
@@ -80,9 +71,9 @@ function bandFor(labels: string[], count: number): Band {
     outer,
     outerOn,
     dash: 42,
-    font,
-    advance,
-    labelStart: start,
+    font: 14,
+    advance: 11,
+    labelPad: 24,
   };
 }
 
@@ -137,55 +128,180 @@ function Pending({ text }: { text: string }) {
   );
 }
 
-function RadialLabel({
+function labelTokens(text: string): string[] {
+  const out: string[] = [];
+  for (const word of text.toUpperCase().split(/\s+/)) {
+    const cut = word.lastIndexOf('-');
+    const left = word.slice(0, cut);
+    const right = word.slice(cut + 1);
+    if (cut > 0 && left.replace(/-/g, '').length >= 4 && right.length >= 4) {
+      out.push(`${left}-`, right);
+    } else if (word) out.push(word);
+  }
+  return out;
+}
+
+function labelLines(text: string): string[] {
+  const words = labelTokens(text);
+  if (words.length <= 1) return [words[0] ?? text.toUpperCase()];
+  let best = 1;
+  let bestScore = Infinity;
+  for (let i = 1; i < words.length; i += 1) {
+    const score = Math.abs(nameUnits(words.slice(0, i).join(' ')) - nameUnits(words.slice(i).join(' ')));
+    if (score < bestScore) {
+      bestScore = score;
+      best = i;
+    }
+  }
+  const first = words.slice(0, best).join(' ');
+  const second = words.slice(best).join(' ');
+  if (nameUnits(first) < 4) return [words.join(' ')];
+  return [first, second];
+}
+
+function breakToFit(line: string, maxUnits: number): string[] {
+  if (nameUnits(line) <= maxUnits || line.length <= 1) return [line];
+  const hy = line.indexOf('-');
+  const cut = hy >= 2 && hy <= line.length - 3 ? hy + 1 : Math.ceil(line.length / 2);
+  return [...breakToFit(line.slice(0, cut), maxUnits), ...breakToFit(line.slice(cut), maxUnits)];
+}
+
+function SpokeLabel({
   text,
   angle,
   band,
+  innerR,
+  outerR,
+  halfAngle,
 }: {
   text: string;
   angle: number;
   band: Band;
+  innerR: number;
+  outerR: number;
+  halfAngle: number;
 }) {
   const chars = text.toUpperCase().split('');
   const norm = ((angle % 360) + 360) % 360;
-  // Left-half spokes would paint upside down. Flip those so the tops of the
-  // letters stay upward, and keep the word inside the band.
   const flip = norm > 90 && norm < 270;
   const rot = flip ? norm + 180 : norm;
-  const advances = chars.map((ch) => (ch === ' ' ? band.advance * 0.65 : band.advance));
-  const span = advances.reduce((sum, step) => sum + step, 0) - (advances[advances.length - 1] ?? 0);
+  const units = Math.max(nameUnits(text), 1);
+  const pad = Math.max(12, (outerR - innerR) * 0.07);
+  const room = Math.max(24, outerR - innerR - pad * 2);
+  const chordFactor = 2 * Math.sin(halfAngle);
+  const sideLimit = (innerR + pad) * chordFactor * 0.58;
+  const lengthLimit = room / (units * 0.72);
+  const font = Math.min(13, sideLimit, lengthLimit);
+  const step = font * 0.68;
+  const advances = chars.map((ch) => (ch === ' ' ? step * 0.62 : step));
+  const span = advances.reduce((sum, n) => sum + n, 0) - (advances[advances.length - 1] ?? 0);
+  const start = innerR + pad + Math.max(0, (room - span) / 2);
   let cursor = 0;
   return (
     <g pointerEvents="none">
       {chars.map((ch, i) => {
         const along = flip ? span - cursor : cursor;
-        cursor += advances[i] ?? band.advance;
+        cursor += advances[i] ?? step;
         if (ch === ' ') return null;
-        const [x, y] = polar(band.cx, band.cy, band.labelStart + along, angle);
+        const [x, y] = polar(band.cx, band.cy, start + along, angle);
+        return (
+          <text
+            key={`${ch}-${i}`}
+            x={x.toFixed(2)}
+            y={y.toFixed(2)}
+            rotate={rot}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontFamily={SANS}
+            fontSize={Number(font.toFixed(2))}
+            fontWeight={650}
+            fill={INK}
+            stroke="rgb(var(--surface-parchment))"
+            strokeWidth={Math.max(1.4, font * 0.14)}
+            strokeLinejoin="round"
+            paintOrder="stroke"
+          >
+            {ch}
+          </text>
+        );
+      })}
+    </g>
+  );
+}
+
+function RadialLabel({
+  text,
+  angle,
+  band,
+  innerR,
+  outerR,
+  halfAngle,
+}: {
+  text: string;
+  angle: number;
+  band: Band;
+  innerR: number;
+  outerR: number;
+  halfAngle: number;
+}) {
+  if (text.trim().toLowerCase() !== 'anandamide and 2-ag') {
+    return (
+      <SpokeLabel
+        text={text}
+        angle={angle}
+        band={band}
+        innerR={innerR}
+        outerR={outerR}
+        halfAngle={halfAngle}
+      />
+    );
+  }
+  const norm = ((angle % 360) + 360) % 360;
+  const tangent = (norm + 90) % 360;
+  const flip = tangent > 90 && tangent < 270;
+  const rot = (flip ? tangent + 180 : tangent) % 360;
+  const o2 = outerR * outerR;
+  const i2 = innerR * innerR;
+  const midR = (2 / 3) * ((outerR * o2 - innerR * i2) / Math.max(o2 - i2, 1));
+  const chord = 2 * midR * Math.sin(halfAngle);
+  const usable = chord * 0.74;
+  // ANANDAMIDE is 10 units and is the approved fit. Longer words break further.
+  const maxUnits = Math.max(10, usable / (9 * 0.56));
+  const lines = labelLines(text).flatMap((line) => breakToFit(line, maxUnits));
+  const longer = lines.reduce((max, line) => Math.max(max, nameUnits(line)), 1);
+  const font = Math.min(15, usable / Math.max(longer * 0.56, 1));
+  const lineHeight = font * 1.2;
+  const block = (lines.length - 1) * lineHeight;
+  return (
+    <g pointerEvents="none">
+      {lines.map((line, index) => {
+        const signed = flip ? -1 : 1;
+        const offset = lines.length === 1 ? 0 : signed * (block / 2 - index * lineHeight);
+        const [x, y] = polar(band.cx, band.cy, midR + offset, angle);
         const shared = {
-          x: x.toFixed(2),
-          y: y.toFixed(2),
-          rotate: rot,
+          x: 0,
+          y: 0,
           textAnchor: 'middle' as const,
           dominantBaseline: 'central' as const,
           fontFamily: SANS,
-          fontSize: band.font,
+          fontSize: Number(font.toFixed(2)),
           fontWeight: 650,
         };
+        const spin = `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)})`;
         return (
-          <g key={`${ch}-${i}`}>
+          <g key={`${line}-${index}`} transform={spin}>
             <text
               {...shared}
               fill="rgb(var(--surface-parchment))"
               stroke="rgb(var(--surface-parchment))"
-              strokeWidth={2.4}
+              strokeWidth={Math.max(2, font * 0.16)}
               strokeLinejoin="round"
               opacity={0.94}
             >
-              {ch}
+              {line}
             </text>
             <text {...shared} fill={INK}>
-              {ch}
+              {line}
             </text>
           </g>
         );
@@ -296,7 +412,7 @@ function WheelGraphic({
               onMouseEnter={() => onHover(index)}
               onKeyDown={(event) => onKeyDown(event, index)}
             >
-              {photo && !lit ? (
+              {photo ? (
                 <>
                   <clipPath id={clipId}>
                     <path d={wedge} />
@@ -314,6 +430,17 @@ function WheelGraphic({
                     />
                   </g>
                   <path d={wedge} className="cg-wheel-photo-edge" pointerEvents="none" />
+                  {lit ? (
+                    <path
+                      d={wedge}
+                      className={
+                        colorKey
+                          ? `cg-wheel-highlight cg-wheel-cat cg-wheel-cat-${colorKey}`
+                          : 'cg-wheel-highlight cg-wheel-fill'
+                      }
+                      pointerEvents="none"
+                    />
+                  ) : null}
                   <path d={wedge} fill="#000" fillOpacity={0} stroke="none" pointerEvents="all" />
                 </>
               ) : (
@@ -328,7 +455,14 @@ function WheelGraphic({
                   }
                 />
               )}
-              <RadialLabel text={name} angle={mid} band={band} />
+              <RadialLabel
+                text={name}
+                angle={mid}
+                band={band}
+                innerR={band.inner}
+                outerR={outer}
+                halfAngle={((a1 - a0) / 2) * (Math.PI / 180)}
+              />
             </g>
           );
         })}
@@ -413,6 +547,117 @@ function DetailToggle({
       </div>
     </div>
   );
+}
+
+function SummaryLine({ text }: { text: string }) {
+  const words = text.trim().split(/\s+/);
+  if (words.length < 3) return <>{text}</>;
+  const last = words[words.length - 1];
+  const lead = words.slice(0, -1).join(' ');
+  return (
+    <>
+      {lead} <span className="inline-block">{last}</span>
+    </>
+  );
+}
+
+function InFull({ compound }: { compound: Compound }) {
+  const paragraphs = compound.body ?? [];
+  const fields = compound.fields;
+  if (paragraphs.length === 0 && fields.length === 0) {
+    return <p>{compound.summary}</p>;
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      {paragraphs.map((paragraph, i) => (
+        <p key={i}>
+          {paragraph.text}
+          {paragraph.cite ? (
+            <sup className="ml-0.5">
+              <a href={`#ref-${paragraph.cite}`} className="cedar-underline font-mono text-specimen text-primary">
+                {paragraph.cite}
+              </a>
+            </sup>
+          ) : null}
+        </p>
+      ))}
+      {fields.map((field) => (
+        <div key={field.label} className="grid grid-cols-1 gap-1 border-t border-t-[rgb(var(--line-hairline))] pt-3">
+          <p className="font-mono text-specimen uppercase tracking-specimen text-tertiary">{field.label}</p>
+          <p>{field.value ?? <Pending text="UNKNOWN" />}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const CANNABINOID_INDEX = '/education/cannabinoids';
+
+// Longer names first so THCA is not also counted as THC.
+const CANNABINOID_TOKENS: { key: string; pattern: RegExp }[] = [
+  { key: 'thcp', pattern: /\b(?:thcp|tetrahydrocannabiphorol)\b/gi },
+  { key: 'thcv', pattern: /\b(?:thcv|tetrahydrocannabivarin)\b/gi },
+  { key: 'thcb', pattern: /\bthcb\b/gi },
+  { key: 'thca', pattern: /\b(?:thca|tetrahydrocannabinolic acid)\b/gi },
+  { key: 'thc', pattern: /\b(?:thc|tetrahydrocannabinol)\b/gi },
+  { key: 'cbdp', pattern: /\bcbdp\b/gi },
+  { key: 'cbdva', pattern: /\bcbdva\b/gi },
+  { key: 'cbdv', pattern: /\b(?:cbdv|cannabidivarin)\b/gi },
+  { key: 'cbdb', pattern: /\bcbdb\b/gi },
+  { key: 'cbda', pattern: /\b(?:cbda|cannabidiolic acid)\b/gi },
+  { key: 'cbd', pattern: /\b(?:cbd|cannabidiol)\b/gi },
+  { key: 'cbcv', pattern: /\b(?:cbcv|cannabichromevarin)\b/gi },
+  { key: 'cbca', pattern: /\b(?:cbca|cannabichromenic acid)\b/gi },
+  { key: 'cbc', pattern: /\b(?:cbc|cannabichromene)\b/gi },
+  { key: 'cbgv', pattern: /\b(?:cbgv|cannabigerovarin)\b/gi },
+  { key: 'cbga', pattern: /\b(?:cbga|cannabigerolic acid)\b/gi },
+  { key: 'cbg', pattern: /\b(?:cbg|cannabigerol)\b/gi },
+  { key: 'cbn', pattern: /\b(?:cbn|cannabinol)\b/gi },
+  { key: 'cbe', pattern: /\bcbe\b/gi },
+  { key: 'cbl', pattern: /\bcbl\b/gi },
+  { key: 'cbt', pattern: /\bcbt\b/gi },
+];
+
+function namedCannabinoids(text: string): string[] {
+  const hits: { index: number; end: number; key: string }[] = [];
+  for (const token of CANNABINOID_TOKENS) {
+    for (const match of text.matchAll(token.pattern)) {
+      if (match.index === undefined) continue;
+      hits.push({ index: match.index, end: match.index + match[0].length, key: token.key });
+    }
+  }
+  hits.sort((a, b) => a.index - b.index || b.end - b.index - (a.end - a.index));
+  const found = new Set<string>();
+  let cursor = -1;
+  for (const hit of hits) {
+    if (hit.index < cursor) continue;
+    found.add(hit.key);
+    cursor = hit.end;
+  }
+  return [...found];
+}
+
+function entryCopy(compound: Compound): string {
+  return [
+    compound.name,
+    compound.abbr ?? '',
+    compound.summary,
+    ...(compound.body ?? []).map((paragraph) => paragraph.text),
+    ...compound.fields.map((field) => `${field.label} ${field.value ?? ''}`),
+  ].join('\n');
+}
+
+function digDeeperHref(compound: Compound): string {
+  if (CANNABINOID_TOKENS.some((token) => token.key === compound.key)) {
+    return `${CANNABINOID_INDEX}#${compound.key}`;
+  }
+  const named = namedCannabinoids(entryCopy(compound));
+  // 5-HT1A also contrasts THC. The entry names CBD as the compound that acts at the receptor.
+  if (compound.key === '5-ht1a' && named.includes('cbd')) {
+    return `${CANNABINOID_INDEX}#cbd`;
+  }
+  if (named.length === 1) return `${CANNABINOID_INDEX}#${named[0]}`;
+  return CANNABINOID_INDEX;
 }
 
 function FitHeading({ id, text }: { id: string; text: string }) {
@@ -747,13 +992,19 @@ export function CompoundWheel({
         {live}
       </p>
       <div className="grid min-w-0 grid-cols-1 items-start gap-8 min-[1200px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[1200px]:gap-16">
-        <div className="min-w-0 overflow-hidden min-[1200px]:sticky min-[1200px]:top-6">
+        <div className="min-w-0 min-[1200px]:sticky min-[1200px]:top-6">
           <div className="mx-auto w-full min-w-0 max-w-full">
             <WheelGraphic {...wheelProps} />
           </div>
         </div>
 
-        <div id={`${baseId}-panel`} role="region" aria-labelledby={`${baseId}-title`} className="min-w-0 max-w-full" data-wheel-panel={compound.key}>
+        <div
+          id={`${baseId}-panel`}
+          role="region"
+          aria-labelledby={`${baseId}-title`}
+          className="min-w-0 max-w-full pr-page-margin-mobile md:pr-page-margin"
+          data-wheel-panel={compound.key}
+        >
           <div key={compound.key} className="cg-wheel-panel max-w-full">
             <p className="font-sans text-eyebrow-m font-medium uppercase text-tertiary min-[900px]:text-eyebrow">
               {kickerText}
@@ -769,40 +1020,17 @@ export function CompoundWheel({
                 ))}
               </p>
             ) : null}
-            <p className="mt-4 max-w-full text-body-m-m text-secondary min-[900px]:text-body-l">{compound.summary}</p>
+            <p className="mt-4 max-w-full text-body-m-m text-secondary min-[900px]:text-body-l">
+              <SummaryLine text={compound.summary} />
+            </p>
             <div className="mt-6 border-t border-t-[rgb(var(--line-hairline))]">
-              {compound.body && compound.body.length > 0 ? (
-                <DetailToggle
-                  label="In full"
-                  open={openRows.includes('In full')}
-                  onToggle={() => toggleRow('In full')}
-                >
-                  <div className="flex flex-col gap-4">
-                    {compound.body.map((paragraph, i) => (
-                      <p key={i}>
-                        {paragraph.text}
-                        {paragraph.cite ? (
-                          <sup className="ml-0.5">
-                            <a href={`#ref-${paragraph.cite}`} className="cedar-underline font-mono text-specimen text-primary">
-                              {paragraph.cite}
-                            </a>
-                          </sup>
-                        ) : null}
-                      </p>
-                    ))}
-                  </div>
-                </DetailToggle>
-              ) : null}
-              {compound.fields.map((field) => (
-                <DetailToggle
-                  key={field.label}
-                  label={field.label}
-                  open={openRows.includes(field.label)}
-                  onToggle={() => toggleRow(field.label)}
-                >
-                  {field.value ?? <Pending text="UNKNOWN" />}
-                </DetailToggle>
-              ))}
+              <DetailToggle
+                label="In full"
+                open={openRows.includes('In full')}
+                onToggle={() => toggleRow('In full')}
+              >
+                <InFull compound={compound} />
+              </DetailToggle>
               <DetailToggle
                 label="Evidence"
                 open={openRows.includes('Evidence')}
@@ -829,6 +1057,12 @@ export function CompoundWheel({
                 )}
               </DetailToggle>
             </div>
+            <Link
+              href={digDeeperHref(compound)}
+              className="cedar-underline mt-8 inline-flex min-h-11 w-fit items-center font-mono text-specimen uppercase tracking-specimen text-primary"
+            >
+              Dig Deeper
+            </Link>
           </div>
         </div>
       </div>

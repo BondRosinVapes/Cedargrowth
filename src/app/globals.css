@@ -502,9 +502,27 @@ button.cg-wheel-cat-sesquiterpene {
   stroke: rgb(var(--surface-ink) / 0.28);
   stroke-width: 1;
 }
-.cg-wheel-slice[aria-pressed='true'] .cg-wheel-cat {
+.cg-wheel-slice[aria-pressed='true'] .cg-wheel-cat:not(.cg-wheel-highlight) {
   stroke: rgb(var(--surface-ink));
   stroke-width: 2.5;
+}
+.cg-wheel-highlight {
+  fill-opacity: 0.42;
+  stroke-width: 5;
+}
+.cg-wheel-highlight.cg-wheel-cat-ligands { stroke: rgb(var(--cg-cat-ligands)); }
+.cg-wheel-highlight.cg-wheel-cat-receptors { stroke: rgb(var(--cg-cat-receptors)); }
+.cg-wheel-highlight.cg-wheel-cat-other-targets { stroke: rgb(var(--cg-cat-other-targets)); }
+.cg-wheel-highlight.cg-wheel-cat-enzymes { stroke: rgb(var(--cg-cat-enzymes)); }
+.cg-wheel-highlight.cg-wheel-cat-variation {
+  fill: rgb(168 132 96);
+  stroke: rgb(122 86 58);
+}
+.cg-wheel-highlight.cg-wheel-cat-monoterpene { stroke: rgb(var(--cg-cat-monoterpene)); }
+.cg-wheel-highlight.cg-wheel-cat-sesquiterpene { stroke: rgb(var(--cg-cat-sesquiterpene)); }
+.cg-wheel-slice[aria-pressed='true'] .cg-wheel-highlight {
+  fill-opacity: 0.5;
+  stroke-width: 6;
 }
 .cg-wheel-kicker {
   color: rgb(var(--cg-wheel-blue));
