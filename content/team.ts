@@ -41,11 +41,11 @@ export const team: readonly TeamMember[] = [
   },
   {
     name: 'Thomas Rosengren',
-    role: 'CTO',
+    role: 'Chief Technical Advisor',
     bio: [
       'With a dual background in chemistry and materials science, Thomas Rosengren brings over two decades of experience in advanced manufacturing, biopharma, and regulated industries.',
       'He has led multimillion-dollar projects with NASA, the Department of Defense, and private-sector innovators, translating complex science into scalable, compliant operations. He founded Masterkemist GMP Consulting, served as CTO of Alchemy 29, and was CTO of Flower One in Las Vegas, where he pioneered precision extraction and digital quality systems.',
-      'As CTO of CedarGrowth, he leads extraction, solventless processing, and quality systems.',
+      'As Chief Technical Advisor of CedarGrowth, he leads extraction, solventless processing, and quality systems.',
     ],
     portrait: {
       avif: '/media/team/thomas-rosengren.avif',
