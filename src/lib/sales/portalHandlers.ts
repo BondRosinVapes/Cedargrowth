@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { canSetTargets } from '@/lib/portals/access';
 import { parseCounty, regionForCounty } from '@/lib/crm/nyRegions';
 import type { StoreResult } from '@/lib/crm/store';
-import { metricsByLicense, me, readJson, salesGate, storeFail, visibleAccounts, writeCheck, isResult, type SalesCtx, type SalesResult } from './handlers';
+import { metricsByLicense, me, portalAuthGate, readJson, storeFail, visibleAccounts, writeCheck, isResult, type SalesCtx, type SalesResult } from './handlers';
 import { normalizeLicense } from './seedParsers';
 import { planUpdate } from './stages';
 import { waveForRegion } from './thresholds';
@@ -65,7 +65,7 @@ type Loaded = {
 };
 
 async function load(ctx: PortalCtx): Promise<Loaded | SalesResult> {
-  const gate = salesGate(ctx);
+  const gate = portalAuthGate(ctx);
   if (gate) return gate;
   const [accountsRes, metricsRes, profilesRes, contactsRes, dropsRes, routesRes, officeRes, activityRes] = await Promise.all([
     ctx.store.listAccounts(),
@@ -151,7 +151,7 @@ export async function handlePortalRead(ctx: PortalCtx): Promise<SalesResult> {
 }
 
 async function ownedRow(ctx: PortalCtx, accountId: string): Promise<PortalAccount | SalesResult> {
-  const gate = salesGate(ctx);
+  const gate = portalAuthGate(ctx);
   if (gate) return gate;
   if (!UUID.test(accountId)) return { status: 400, body: { ok: false, reason: 'Pick an account.' } };
   const accounts = await ctx.store.listAccounts();
@@ -162,7 +162,7 @@ async function ownedRow(ctx: PortalCtx, accountId: string): Promise<PortalAccoun
 }
 
 export async function handlePortalWrite(ctx: PortalCtx): Promise<SalesResult> {
-  const gate = salesGate(ctx);
+  const gate = portalAuthGate(ctx);
   if (gate) return gate;
   const bad = writeCheck(ctx.request);
   if (bad) return bad;

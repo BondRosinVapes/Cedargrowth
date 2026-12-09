@@ -95,6 +95,12 @@ function ctx(access: ReturnType<typeof resolvePortalAccess>, request: Request): 
 const headers = { 'content-type': 'application/json', 'x-cedargrowth-portal': '1', origin: 'https://cedargrowth.vercel.app', 'sec-fetch-site': 'same-origin' };
 const post = (access: ReturnType<typeof resolvePortalAccess>, body: unknown) => handlePortalWrite(ctx(access, new Request('https://cedargrowth.vercel.app/api/sales/portal', { method: 'POST', headers, body: JSON.stringify(body) })));
 
+const nobody = resolvePortalAccess({ email: null, emailConfirmed: false, userId: null, memberships: [] });
+const unsigned = await handlePortalRead({ ...ctx(nobody, new Request('https://cedargrowth.vercel.app/api/sales/portal')), signedIn: false });
+const unsignedExport = await handlePortalExport({ ...ctx(nobody, new Request('https://cedargrowth.vercel.app/api/sales/portal/export')), signedIn: false });
+const unsignedWrite = await post(nobody, { action: 'add_contact', name: 'Nope' });
+check(unsigned.status === 401 && unsignedExport.status === 401 && unsignedWrite.status === 401 && !JSON.stringify(unsigned.body).includes('Own Store') && !unsignedExport.csv, 'an unsigned portal read, export or write is 401 with no data');
+check((await handlePortalRead({ ...ctx(nobody, new Request('https://cedargrowth.vercel.app/api/sales/portal')), enabled: false, signedIn: false })).status === 404, 'portals flag off stays 404 on the portal route');
 const buyerRead = await handlePortalRead(ctx(buyer, new Request('https://cedargrowth.vercel.app/api/sales/portal')));
 const marketingRead = await handlePortalRead(ctx(marketing, new Request('https://cedargrowth.vercel.app/api/sales/portal')));
 check(buyerRead.status === 403 && marketingRead.status === 403 && !JSON.stringify(buyerRead.body).includes('Own Store') && !JSON.stringify(marketingRead.body).includes('Own Store'), 'purchasing and marketing get 403 and no store names');
