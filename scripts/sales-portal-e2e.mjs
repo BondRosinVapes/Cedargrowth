@@ -40,6 +40,69 @@ async function axeLandmarks(page) {
   });
 }
 
+async function skipToContent(page, label) {
+  await page.evaluate(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
+  });
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  const focusInfo = await page.evaluate(() => {
+    const el = document.activeElement;
+    const link = document.querySelector('a[href="#content"]');
+    return {
+      tag: el?.tagName || '',
+      id: el?.id || '',
+      text: (el?.textContent || '').trim().slice(0, 60),
+      linkTab: link?.tabIndex ?? null,
+      linkInert: link?.hasAttribute('inert') || !!link?.closest('[inert]'),
+    };
+  });
+  const onSkip = await skip.evaluate((el) => el === document.activeElement).catch(() => false);
+  check(onSkip, `${label}: Tab lands on the skip link (focused ${focusInfo.tag}#${focusInfo.id} "${focusInfo.text}" tab=${focusInfo.linkTab} inert=${focusInfo.linkInert})`);
+  const reachable = await page.evaluate(() => [...document.querySelectorAll('a[href="#content"]')].filter((el) => !el.hasAttribute('inert') && !el.closest('[inert]')).length);
+  check(reachable === 1, `${label}: only one skip link is reachable`);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.id === 'content' || location.hash === '#content').catch(() => {});
+  const landed = await page.evaluate(() => ({
+    id: document.activeElement?.id || '',
+    hash: location.hash,
+  }));
+  check(landed.id === 'content' || landed.hash === '#content', `${label}: Enter moves to the main content (${landed.id || landed.hash || 'nowhere'})`);
+}
+
+async function desktopNav(page, width) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`${BASE}/sales`);
+  await page.getByRole('heading', { name: 'Sales', level: 1 }).waitFor();
+  check(await page.getByRole('button', { name: 'Open menu' }).count() === 0, `no hamburger at ${width}px`);
+  const link = page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Method' });
+  await link.waitFor();
+  const box = await link.boundingBox();
+  check(!!box && box.width > 0 && box.height > 0, `Method is visible at ${width}px`);
+  const hit = await page.evaluate(({ x, y }) => {
+    const el = document.elementFromPoint(x, y);
+    return el?.closest('a')?.textContent?.trim() || el?.tagName || '';
+  }, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  check(hit === 'Method', `pointer hits Method at ${width}px (${hit})`);
+  await page.evaluate(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
+  });
+  const stops = [];
+  let reached = false;
+  for (let i = 0; i < 20; i += 1) {
+    await page.keyboard.press('Tab');
+    const text = await page.evaluate(() => (document.activeElement?.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40));
+    stops.push(text);
+    if (text === 'Method') { reached = true; break; }
+  }
+  check(reached, `Tab reaches Method at ${width}px (${stops.join(' > ')})`);
+  await link.click();
+  await page.waitForURL('**/method');
+  check(page.url().includes('/method'), `real click opens Method at ${width}px`);
+}
+
 async function signIn(context, role) {
   const res = await context.request.post(`${BASE}/api/sales/e2e-session`, { data: { token: TOKEN, role } });
   check(res.ok(), `${role} session cookie`);
@@ -230,6 +293,19 @@ try {
     const portal = await context.request.get(`${BASE}/api/sales/portal`);
     const json = await portal.json();
     check(portal.ok() && json.rows.length > 26, 'Nick sees accounts beyond one rep');
+  });
+
+  await asRole('rep', async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${BASE}/sales`);
+    await page.getByRole('heading', { name: 'Sales', level: 1 }).waitFor();
+    await skipToContent(page, '390px');
+    for (const width of [1024, 1440]) {
+      await desktopNav(page, width);
+      await page.goto(`${BASE}/sales`);
+      await page.getByRole('heading', { name: 'Sales', level: 1 }).waitFor();
+      await skipToContent(page, `${width}px`);
+    }
   });
 
   for (const [role, path, heading] of [['rep', '/sales', 'Sales'], ['purchasing', '/purchasing', 'Purchasing'], ['admin', '/admin', 'Admin'], ['marketing', '/marketing', 'Marketing']]) {

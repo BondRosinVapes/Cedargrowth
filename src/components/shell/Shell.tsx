@@ -11,12 +11,12 @@ export function Shell({ children }: { children: ReactNode }) {
     <>
       <a
         href="#content"
-        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-[60] focus-visible:bg-ink focus-visible:px-4 focus-visible:py-2 focus-visible:text-inverse focus-visible:text-caption"
+        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-[100] focus-visible:bg-ink focus-visible:px-4 focus-visible:py-2 focus-visible:text-inverse focus-visible:text-caption"
       >
         Skip to content
       </a>
       <Header />
-      <main id="content" className="min-h-[50vh]">
+      <main id="content" tabIndex={-1} className="min-h-[50vh] outline-none">
         {children}
       </main>
       <Footer />
