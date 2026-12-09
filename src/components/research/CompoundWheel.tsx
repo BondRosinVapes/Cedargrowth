@@ -462,7 +462,7 @@ function WheelGraphic({
                 angle={mid}
                 band={band}
                 innerR={band.inner}
-                outerR={outer}
+                outerR={name.trim().toLowerCase() === 'myrcene' ? band.outer : outer}
                 halfAngle={((a1 - a0) / 2) * (Math.PI / 180)}
               />
             </g>
