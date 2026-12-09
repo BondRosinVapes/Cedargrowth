@@ -4,8 +4,9 @@ import { Eyebrow } from '@/components/atoms/Eyebrow';
 import { Rise } from '@/components/motion/Rise';
 import { LineReveal } from '@/components/motion/LineReveal';
 import { BackToResearch } from '@/components/research/BackToResearch';
-import { CompoundWheel } from '@/components/research/CompoundWheel';
+import { CompoundIndex } from '@/components/research/CompoundIndex';
 import { CANNABINOIDS, cannabinoidIndex } from '@/content/research';
+import { STRUCTURES } from '@/content/research-structures';
 
 export const metadata: Metadata = {
   title: 'The cannabinoid index . CedarGrowth Education',
@@ -35,15 +36,14 @@ export default function CannabinoidIndexPage() {
         </div>
 
         <div className="mt-12">
-          <CompoundWheel
+          <CompoundIndex
             compounds={CANNABINOIDS}
-            label="Cannabinoid wheel"
-            centerTitle="Index"
-            centerMark="CANNABINOID"
-            kicker="Cannabinoid"
+            filters={cannabinoidIndex.filters}
+            groups={cannabinoidIndex.groups}
+            showPendingTier
+            structures={STRUCTURES}
           />
         </div>
-
       </div>
     </section>
   );

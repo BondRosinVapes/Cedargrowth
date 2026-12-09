@@ -6,6 +6,7 @@ import { EvidenceChip } from '@/components/dna/EvidenceChip';
 import { BackToResearch } from '@/components/research/BackToResearch';
 import { CompoundWheel } from '@/components/research/CompoundWheel';
 import { ECS, ECS_INDEX, ecsIndex, BATCH1_REFERENCES } from '@/content/research';
+import { ECS_WEDGE_PHOTOS } from '@/content/wedge-photos';
 
 export const metadata: Metadata = {
   title: 'The endocannabinoid system . CedarGrowth Education',
@@ -68,6 +69,7 @@ export default function EcsPage() {
             centerMark="ECS"
             kicker="Pharmacology"
             categories={ecsIndex.filters}
+            images={ECS_WEDGE_PHOTOS}
           />
         </div>
 

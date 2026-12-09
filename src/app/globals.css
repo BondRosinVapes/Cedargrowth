@@ -518,9 +518,18 @@ button.cg-wheel-cat-sesquiterpene {
   stroke: rgb(var(--cg-wheel-blue));
   stroke-width: 1;
 }
+.cg-wheel-rest,
+.cg-wheel-photo-edge {
+  fill: rgb(var(--surface-parchment));
+  stroke: rgb(var(--text-primary) / 0.38);
+  stroke-width: 1.25;
+}
+.cg-wheel-photo-edge {
+  fill: none;
+}
 .cg-wheel-plate {
-  fill: rgb(var(--surface-bone) / 0.18);
-  stroke: rgb(var(--surface-bone) / 0.72);
+  fill: rgb(var(--surface-bone));
+  stroke: rgb(var(--text-primary) / 0.28);
   stroke-width: 1.25;
 }
 .cg-wheel-line {
@@ -538,15 +547,15 @@ button.cg-wheel-cat-sesquiterpene {
 .cg-wheel-slice:focus-visible .cg-wheel-line,
 .cg-wheel-slice:focus-visible .cg-wheel-plate,
 .cg-wheel-slice:focus-visible .cg-wheel-fill,
-.cg-wheel-slice:focus-visible .cg-wheel-cat {
+.cg-wheel-slice:focus-visible .cg-wheel-cat,
+.cg-wheel-slice:focus-visible .cg-wheel-photo-edge {
   stroke: rgb(var(--accent-cedar));
   stroke-width: 2;
 }
 @media (hover: hover) and (pointer: fine) {
   .cg-wheel-slice:hover .cg-wheel-line,
   .cg-wheel-slice:hover .cg-wheel-plate {
-    stroke: rgb(var(--surface-bone));
-    fill: rgb(var(--surface-bone) / 0.3);
+    stroke: rgb(var(--text-primary) / 0.55);
   }
   .cg-wheel-slice:hover .cg-wheel-fill {
     stroke: rgb(var(--accent-cedar));

@@ -5,6 +5,7 @@ import { LineReveal } from '@/components/motion/LineReveal';
 import { BackToResearch } from '@/components/research/BackToResearch';
 import { CompoundWheel } from '@/components/research/CompoundWheel';
 import { TERPENES, terpeneIndex } from '@/content/research';
+import { TERPENE_WEDGE_PHOTOS } from '@/content/wedge-photos';
 
 export const metadata: Metadata = {
   title: 'The terpene index . CedarGrowth Education',
@@ -42,6 +43,7 @@ export default function TerpeneIndexPage() {
             lines={terpeneIndex.filters.filter((filter) =>
               ['rest', 'relief', 'focus', 'calm'].includes(filter.key),
             )}
+            images={TERPENE_WEDGE_PHOTOS}
           />
         </div>
 
