@@ -206,7 +206,7 @@ function ctx(access: PortalAccess, request: Request, store: SalesStore, enabled 
 
 const off = await handleToday(ctx(rep, req('GET', '/api/sales/today'), fakeStore(ACCTS), false));
 check(off.status === 404, 'flag off: 404');
-check((await handleToday(ctx(buyer, req('GET', '/api/sales/today'), fakeStore(ACCTS)))).status === 404, 'purchasing-only user: 404 on Sales');
+check((await handleToday(ctx(buyer, req('GET', '/api/sales/today'), fakeStore(ACCTS)))).status === 403, 'purchasing-only user: 403 on Sales, no data');
 const repToday = await handleToday(ctx(rep, req('GET', '/api/sales/today'), fakeStore(ACCTS, METRICS)));
 const repAccounts = repToday.body.accounts as { id: string; why: string; assignedRep?: string }[];
 check(repToday.status === 200 && repAccounts.length === 1 && repAccounts[0].id === U1, 'a rep sees only their own account');
@@ -250,7 +250,7 @@ for (const [name, run] of [
   ['import action', () => handleImportAction(ctx(rep, req('POST', '/api/sales/imports/action', { runId: U1, action: 'publish' }), st1))],
   ['review', () => handleReview(ctx(rep, req('POST', '/api/sales/review', { id: U1, accountId: null }), st1))],
 ] as const) {
-  check((await run()).status === 404, `a salesperson gets 404 on admin ${name}`);
+  check((await run()).status === 403, `a salesperson gets 403 on admin ${name}`);
 }
 const stageRes = await handleImports(ctx(admin, req('POST', '/api/sales/imports', { kind: 'target_list', sourceTag: 'test-source', fileName: 't.json', content: JSON.stringify([{ id: 'OCM-T-1', wave: 1, priority: 'A', stage: 'Not contacted', flag: '', why: '$1K' }]) }), st1), 'POST');
 check(stageRes.status === 201 && st1.calls.staged === 1 && (stageRes.body.stripped as string[]).includes('why'), 'an admin stages a file; stripped fields are reported');

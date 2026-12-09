@@ -101,7 +101,7 @@ function ctx(access: PortalAccess, request: Request, targets: TargetsStore, enab
 }
 
 const ts = new FakeTargets();
-check((await handleTargets(ctx(buyer, req('GET', '/api/sales/targets'), ts), 'GET')).status === 404 && (await handleTargets(ctx(gary, req('GET', '/api/sales/targets'), ts, false), 'GET')).status === 404, 'purchasing-only users and flag-off get 404');
+check((await handleTargets(ctx(buyer, req('GET', '/api/sales/targets'), ts), 'GET')).status === 403 && (await handleTargets(ctx(gary, req('GET', '/api/sales/targets'), ts, false), 'GET')).status === 404, 'purchasing-only users get 403 and flag-off gets 404');
 const g0 = await handleTargets(ctx(gary, req('GET', '/api/sales/targets'), ts), 'GET');
 check(g0.status === 200 && g0.body.active === null && g0.body.start === '2026-12-01' && (g0.body.reps as { rep: string }[]).map((r) => r.rep).join() === 'rep1@cedargrowthco.com,rep2@cedargrowthco.com', 'admin view: no metric active yet, current month, every rep with CedarGrowth accounts');
 check((await handleTargets(ctx(nick, req('POST', '/api/sales/targets', { action: 'choose_metric', metric: 'deals_won' }), ts), 'POST')).status === 403, 'the sales manager cannot choose the metric (admins only)');

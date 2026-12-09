@@ -115,7 +115,7 @@ const rows = (r: { body: Record<string, unknown> }) => (r.body.rows ?? []) as Ro
   const { store } = memoryCrm();
   check(DESK_TABS.join() === 'pipeline,tasks,contacts,notes,batches,prospects', 'the six desk tabs exist');
   check((await read(rep1, 'pipeline', store, false)).status === 404, 'flag off: desk tabs are not found');
-  check((await read(buyer, 'pipeline', store)).status === 404, 'a Purchasing-only user cannot open the Sales desk tabs');
+  check((await read(buyer, 'pipeline', store)).status === 403, 'a Purchasing-only user cannot open the Sales desk tabs');
   check((await read(rep1, 'nonsense', store)).status === 400, 'an unknown tab is refused');
 
   const pipe = await read(rep1, 'pipeline', store);
@@ -168,7 +168,7 @@ const rows = (r: { body: Record<string, unknown> }) => (r.body.rows ?? []) as Ro
   await write(admin, { action: 'add_prospect', displayName: 'Admin Shop', assignedRep: 'Rep2@CedarGrowthCo.com' });
   check(state.writes.at(-1)?.assignedRep === 'rep2@cedargrowthco.com', 'an admin can assign a new prospect to a named rep');
   check((await write(rep1, { action: 'drop_table' })).status === 400, 'an unknown action is refused');
-  check((await write(buyer, { action: 'add_prospect', displayName: 'X' })).status === 404, 'a Purchasing-only user cannot write to the Sales desk');
+  check((await write(buyer, { action: 'add_prospect', displayName: 'X' })).status === 403, 'a Purchasing-only user cannot write to the Sales desk');
 }
 
 // ---------------------------------------------------------------- Hoodie label

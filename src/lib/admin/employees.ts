@@ -7,7 +7,8 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { resolvePortalAccess } from '@/lib/portals/access';
-import { ADMIN_EMAILS, BUILT_PORTALS, MARKETING_COORDINATOR_EMAILS, PORTAL_BRAND, PORTAL_LABEL, PURCHASING_EMAILS, SALES_MANAGER_EMAILS, normalizeEmail, type Portal } from '@/lib/portals/model';
+import { denyUnlessAdmin } from '@/lib/portals/adminOnly';
+import { ADMIN_EMAILS, BUILT_PORTALS, MARKETING_COORDINATOR_EMAILS, PORTAL_BRAND, PORTAL_LABEL, PORTALS, PURCHASING_EMAILS, SALES_MANAGER_EMAILS, isPortal, normalizeEmail, type Portal } from '@/lib/portals/model';
 import type { SalesCtx, SalesResult } from '@/lib/sales/handlers';
 
 export type RosterMembership = { authUserId: string; brand: string; deskRole: string; revokedAt: string | null };
@@ -107,9 +108,16 @@ export function supabaseRosterSource(client: SupabaseClient | null): RosterSourc
   };
 }
 
+export function employeesForPortal(employees: readonly Employee[], portal: Portal): Employee[] {
+  return employees.filter((row) => row.status === 'active' && row.portals.some((item) => item.portal === portal));
+}
+
 export async function handleEmployees(ctx: SalesCtx & { roster: RosterSource }): Promise<SalesResult> {
-  if (!ctx.enabled || !ctx.access.isAdmin) return { status: 404, body: { ok: false, reason: 'Not found' } };
+  const denied = denyUnlessAdmin(ctx.enabled, ctx.access);
+  if (denied) return denied;
   if (!normalizeEmail(ctx.access.email ?? ctx.identity.email)) return { status: 403, body: { ok: false, reason: 'Your sign-in has no confirmed address.' } };
+  const requested = new URL(ctx.request.url).searchParams.get('portal');
+  if (requested && !isPortal(requested)) return { status: 400, body: { ok: false, reason: 'That portal is not one of the four.' } };
   let counts: Map<string, number> | null = null;
   const accounts = await Promise.resolve().then(() => ctx.store.listAccounts()).catch(() => ({ state: 'unavailable' as const }));
   if (accounts.state === 'ok') {
@@ -119,15 +127,19 @@ export async function handleEmployees(ctx: SalesCtx & { roster: RosterSource }):
       if (rep) counts.set(rep, (counts.get(rep) ?? 0) + 1);
     }
   }
-  const { employees, membershipsRead } = await buildRoster(ctx.roster, counts);
+  const built = await buildRoster(ctx.roster, counts);
+  const employees = requested && isPortal(requested) ? employeesForPortal(built.employees, requested) : built.employees;
+  const byPortal = Object.fromEntries(PORTALS.map((portal) => [portal, employeesForPortal(built.employees, portal).length]));
   return {
     status: 200,
     body: {
       ok: true,
       employees,
-      membershipsRead,
+      portal: requested && isPortal(requested) ? requested : 'all',
+      byPortal,
+      membershipsRead: built.membershipsRead,
       accountsRead: counts !== null,
-      note: `${membershipsRead ? 'Allowlisted staff and CedarGrowth desk memberships, including revoked ones.' : 'CRM memberships could not be read; showing allowlisted staff only.'}${counts === null ? ' Account counts could not be read.' : ''} No sign-in credentials, genomics or training detail.`,
+      note: `${built.membershipsRead ? 'Allowlisted staff and CedarGrowth desk memberships, including revoked ones.' : 'CRM memberships could not be read; showing allowlisted staff only.'}${MARKETING_COORDINATOR_EMAILS.length === 0 ? ' Marketing has no named coordinator yet, so only admins open that portal.' : ''}${counts === null ? ' Account counts could not be read.' : ''} No sign-in credentials, genomics or training detail.`,
     },
   };
 }

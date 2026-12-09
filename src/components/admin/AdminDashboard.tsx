@@ -308,13 +308,15 @@ function GenomicsTile() {
 }
 
 function Employees() {
-  const [data, setData] = useState<{ ok: boolean; reason?: string; employees?: Employee[]; note?: string } | null>(null);
+  const [portal, setPortal] = useState<'' | 'sales' | 'purchasing' | 'admin' | 'marketing'>('');
+  const [data, setData] = useState<{ ok: boolean; reason?: string; employees?: Employee[]; note?: string; byPortal?: Record<string, number> } | null>(null);
   useEffect(() => {
-    void fetch('/api/sales/employees', { cache: 'no-store' })
+    const query = portal ? `?portal=${portal}` : '';
+    void fetch(`/api/sales/employees${query}`, { cache: 'no-store' })
       .then((r) => r.json())
       .then(setData)
       .catch(() => setData({ ok: false, reason: 'The roster could not be read.' }));
-  }, []);
+  }, [portal]);
   if (!data) return <SkeletonBlock label="Loading." />;
   if (!data.ok) return <p className={`rounded-card border border-hairline/60 bg-clinical p-5 shadow-card ${TYPE.bodyStrong}`}>{data.reason ?? 'The roster could not be read.'}</p>;
   const list = data.employees ?? [];
@@ -322,6 +324,13 @@ function Employees() {
     <section className="flex flex-col gap-4">
       <TileTitle icon={Users}>Employees</TileTitle>
       <p className={TYPE.intro}>{data.note}</p>
+      <div className="flex flex-wrap gap-2">
+        {(['', 'sales', 'purchasing', 'admin', 'marketing'] as const).map((item) => (
+          <button key={item || 'all'} type="button" aria-pressed={portal === item} onClick={() => setPortal(item)} className={`min-h-[44px] border px-3 py-2 text-body-s ${portal === item ? 'border-ink bg-ink text-inverse' : 'border-hairline bg-clinical text-primary'}`}>
+            {item === '' ? 'All portals' : item}{data.byPortal && item ? ` (${data.byPortal[item] ?? 0})` : ''}
+          </button>
+        ))}
+      </div>
       {list.length === 0 ? <EmptyState icon={Users}>No staff found.</EmptyState> : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {list.map((e) => (

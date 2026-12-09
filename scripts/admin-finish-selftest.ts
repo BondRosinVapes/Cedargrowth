@@ -31,7 +31,7 @@ const buyer = access('thomas@cedargrowthco.com');
 for (const a of [gary, kevin, ops]) check(a.isAdmin && builtPortals(a).join() === 'sales,purchasing,admin,marketing', `${a.email}: Admin opens Sales, Purchasing, Admin and Marketing`);
 check(builtPortals(nick).join() === 'sales' && builtPortals(buyer).join() === 'purchasing' && !builtPortals(rep).includes('admin'), 'non-admins do not get the Admin portal');
 const frame = src('src/components/portals/PortalFrame.tsx');
-check(frame.includes('builtPortals(access).map') && frame.includes('PORTAL_PATH[item]'), 'the portal frame links every portal the person holds');
+check(frame.includes('builtPortals(access)') && frame.includes('portals.map') && frame.includes('PORTAL_PATH[item]'), 'the portal frame links every portal the person holds');
 
 // ---- reports handler
 const acct = (id: string, extra: Partial<Account> = {}): Account => ({ id, brand: 'cedargrowth', recordMarker: null, ...extra } as Account);
@@ -51,7 +51,7 @@ const exportOk = {
 let brandAsked = '';
 const crm = (result: unknown) => ({ exportBrand: async (b: string) => { brandAsked = b; return result; } } as unknown as CrmStore);
 const ctx = (a: PortalAccess, store: CrmStore, enabled = true): ReportsCtx => ({ enabled, access: a, identity: { email: a.email, userId: a.userId }, request: new Request('https://cedargrowth.vercel.app/api/sales/reports'), store: {} as SalesStore, today: '2026-12-15', env: {}, crm: store });
-check((await handleAdminReports(ctx(nick, crm(exportOk)))).status === 404 && (await handleAdminReports(ctx(rep, crm(exportOk)))).status === 404 && (await handleAdminReports(ctx(buyer, crm(exportOk)))).status === 404, 'reports: not found for the sales manager, reps and purchasing');
+check((await handleAdminReports(ctx(nick, crm(exportOk)))).status === 403 && (await handleAdminReports(ctx(rep, crm(exportOk)))).status === 403 && (await handleAdminReports(ctx(buyer, crm(exportOk)))).status === 403, 'reports: forbidden for the sales manager, reps and purchasing');
 check((await handleAdminReports(ctx(gary, crm(exportOk), false))).status === 404, 'reports: not found with the portals flag off');
 const rep1 = await handleAdminReports(ctx(kevin, crm(exportOk)));
 const funnel = rep1.body.funnel as { stage: string; count: number; forecastCents: number }[];

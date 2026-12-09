@@ -7,6 +7,7 @@
 
 import { createHash } from 'node:crypto';
 import { accountScopeFor, canOpenPortal, canSetTargets, type PortalAccess } from '@/lib/portals/access';
+import { denyUnlessAdmin } from '@/lib/portals/adminOnly';
 import { normalizeEmail } from '@/lib/portals/model';
 import { filterAccountsForViewer, type RepIdentity } from '@/lib/portals/ownership';
 import type { StoreResult } from '@/lib/crm/store';
@@ -43,14 +44,17 @@ export function storeFail(state: StoreResult<unknown>['state']): SalesResult {
 
 export function salesGate(ctx: SalesCtx): SalesResult | null {
   if (!ctx.enabled) return NOT_FOUND;
-  if (!canOpenPortal(ctx.access, 'sales') && !ctx.access.isAdmin) return NOT_FOUND;
+  if (!canOpenPortal(ctx.access, 'sales') && !ctx.access.isAdmin) {
+    if (ctx.access.portals.length > 0 || ctx.access.roles.length > 0) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
+    return NOT_FOUND;
+  }
   if (!normalizeEmail(ctx.access.email ?? ctx.identity.email)) return { status: 403, body: { ok: false, reason: 'Your sign-in has no confirmed address.' } };
   return null;
 }
 
 export function adminGate(ctx: SalesCtx): SalesResult | null {
-  if (!ctx.enabled) return NOT_FOUND;
-  if (!ctx.access.isAdmin) return NOT_FOUND;
+  const denied = denyUnlessAdmin(ctx.enabled, ctx.access);
+  if (denied) return denied;
   if (!normalizeEmail(ctx.access.email ?? ctx.identity.email)) return { status: 403, body: { ok: false, reason: 'Your sign-in has no confirmed address.' } };
   return null;
 }

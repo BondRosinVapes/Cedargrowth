@@ -8,7 +8,9 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { buildOverview, handleAdminOverview, type OverviewInput } from '../src/lib/admin/overview.ts';
 import { buildRoster, handleEmployees, type RosterSource } from '../src/lib/admin/employees.ts';
-import { resolvePortalAccess, type PortalAccess } from '../src/lib/portals/access.ts';
+import { resolvePortalAccess, accountScopeFor, type PortalAccess } from '../src/lib/portals/access.ts';
+import { ADMIN_EMAILS, DEFAULT_PORTAL_CONFIG, SALES_MANAGER_EMAILS } from '../src/lib/portals/model.ts';
+import { adminPageStatus, ADMIN_PAGES } from '../src/lib/portals/adminOnly.ts';
 import { MARKET_STATE_UNKNOWN } from '../src/lib/crm/marketState.ts';
 import type { CrmStore } from '../src/lib/crm/store.ts';
 import type { SalesStore } from '../src/lib/sales/store.ts';
@@ -99,7 +101,7 @@ const input = { today: TODAY, crm, portal, alerts: [{ delivery: 'queued_email_no
   const crmStore = { exportBrand: ok(crm) } as unknown as CrmStore;
   const salesStore = { listAccounts: ok(portal), listAlerts: ok([]), listSeedRuns: fail, reviewOpen: fail } as unknown as SalesStore;
   const ctx = (access: PortalAccess, enabled = true) => ({ enabled, access, identity: { email: access.email, userId: access.userId }, request: new Request('https://cedargrowth.vercel.app/api/sales/overview'), store: salesStore, today: TODAY, crm: crmStore });
-  check((await handleAdminOverview(ctx(rep))).status === 404 && (await handleAdminOverview(ctx(nick))).status === 404, 'the dashboard is not found for a rep or the sales manager');
+  check((await handleAdminOverview(ctx(rep))).status === 403 && (await handleAdminOverview(ctx(nick))).status === 403, 'the dashboard is forbidden for a rep or the sales manager');
   check((await handleAdminOverview(ctx(admin, false))).status === 404, 'flag off: not found');
   const res = await handleAdminOverview(ctx(admin));
   const ov = res.body.overview as ReturnType<typeof buildOverview>;
@@ -146,9 +148,32 @@ const input = { today: TODAY, crm, portal, alerts: [{ delivery: 'queued_email_no
   const admin = resolvePortalAccess({ email: 'kevin@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
   const buyer = resolvePortalAccess({ email: 'ben@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
   const ctx = (access: PortalAccess) => ({ enabled: true, access, identity: { email: access.email, userId: access.userId }, request: new Request('https://cedargrowth.vercel.app/api/sales/employees'), store: { listAccounts: async () => ({ state: 'ok', value: [{ assignedRep: 'Rep1@cedargrowthco.com' }, { assignedRep: 'rep1@cedargrowthco.com' }, { assignedRep: null }] }) } as unknown as SalesStore, today: TODAY, roster: source });
-  check((await handleEmployees(ctx(buyer))).status === 404, 'Employees: not found for non-admins');
+  const repAccess = resolvePortalAccess({ email: 'rep1@cedargrowthco.com', emailConfirmed: true, userId: 'u1', memberships: [{ brand: 'cedargrowth', deskRole: 'salesperson', revokedAt: null }] });
+  const nickAccess = resolvePortalAccess({ email: 'nick@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
+  const marketingAccess = resolvePortalAccess({ email: 'marketing-e2e@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] }, { ...DEFAULT_PORTAL_CONFIG, marketingEmails: ['marketing-e2e@cedargrowthco.com'] });
+  for (const who of [buyer, repAccess, nickAccess, marketingAccess]) {
+    const denied = await handleEmployees(ctx(who));
+    check(denied.status === 403 && !('employees' in denied.body), `Employees: 403 and no roster for ${who.email}`);
+  }
   const res = await handleEmployees(ctx(admin));
   check(res.status === 200 && Array.isArray(res.body.employees) && !/password|token|secret|metadata/i.test(JSON.stringify(res.body)), 'Employees: admins get the roster with no secrets');
+  const emailsOf = async (portal: string) => {
+    const listed = await handleEmployees({ ...ctx(admin), request: new Request(`https://cedargrowth.vercel.app/api/sales/employees?portal=${portal}`) });
+    return (listed.body.employees as { email: string | null }[]).map((row) => row.email);
+  };
+  const salesPeople = await emailsOf('sales');
+  const purchasingPeople = await emailsOf('purchasing');
+  const adminPeople = await emailsOf('admin');
+  const marketingPeople = await emailsOf('marketing');
+  check(salesPeople.includes('nick@cedargrowthco.com') && salesPeople.includes('rep1@cedargrowthco.com') && salesPeople.includes('gary@cedargrowthco.com') && salesPeople.includes('kevin@cedargrowthco.com') && salesPeople.includes('ops@cedargrowthco.com'), 'Employees: sales portal lists the sales manager, salespeople and admins');
+  check(purchasingPeople.includes('thomas@cedargrowthco.com') && purchasingPeople.includes('ben@cedargrowthco.com') && purchasingPeople.includes('gary@cedargrowthco.com'), 'Employees: purchasing portal lists purchasing staff and admins');
+  check(adminPeople.slice().sort().join() === 'gary@cedargrowthco.com,kevin@cedargrowthco.com,ops@cedargrowthco.com', 'Employees: admin portal lists only the three admins');
+  check(marketingPeople.includes('gary@cedargrowthco.com') && marketingPeople.includes('kevin@cedargrowthco.com') && marketingPeople.includes('ops@cedargrowthco.com') && !marketingPeople.includes('nick@cedargrowthco.com'), 'Employees: marketing portal lists the admins who can open it, not Nick');
+  check(ADMIN_EMAILS.slice().sort().join() === 'gary@cedargrowthco.com,kevin@cedargrowthco.com,ops@cedargrowthco.com' && SALES_MANAGER_EMAILS.join() === 'nick@cedargrowthco.com', 'allowlists: three admins, Nick is the sales manager');
+  check(accountScopeFor(nickAccess) === 'all' && !nickAccess.isAdmin && accountScopeFor(repAccess) === 'own' && !repAccess.isAdmin, 'Nick sees every sales account and is not an admin; a salesperson sees only their own');
+  for (const path of ADMIN_PAGES) {
+    check(adminPageStatus(true, repAccess, true, path) === 403 && adminPageStatus(true, nickAccess, true, path) === 403 && adminPageStatus(true, admin, true, path) === 200, `${path}: salesperson and Nick get 403, an admin is allowed`);
+  }
   check(res.body.accountsRead === true && (res.body.employees as { email: string | null; accounts: number | null }[]).find((e) => e.email === 'rep1@cedargrowthco.com')?.accounts === 2, 'Employees: account counts come from assigned CedarGrowth accounts');
   check(!/genom|training|kit|result/i.test(JSON.stringify((res.body.employees as unknown[]))), 'Employees: no genomics or training detail per person');
 }

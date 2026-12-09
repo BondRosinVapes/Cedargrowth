@@ -1,0 +1,153 @@
+// Sales portal: money format, access, persistence, CSV and route planning.
+// Synthetic rows only. No database and no network.
+// Run: node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/sales-portal-selftest.ts
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { resolvePortalAccess, accountScopeFor } from '../src/lib/portals/access.ts';
+import { ADMIN_EMAILS, SALES_MANAGER_EMAILS } from '../src/lib/portals/model.ts';
+import { adminPageStatus, ADMIN_PAGES } from '../src/lib/portals/adminOnly.ts';
+import { formatThousands } from '../src/lib/sales/money.ts';
+import { PITCH_PRICE_NOTE } from '../src/lib/sales/pitch.ts';
+import { handlePortalExport, handlePortalRead, handlePortalWrite, type PortalCtx } from '../src/lib/sales/portalHandlers.ts';
+import { MemoryPortalStore } from '../src/lib/sales/portalStore.ts';
+import type { SalesStore } from '../src/lib/sales/store.ts';
+import type { PortalAccount } from '../src/lib/sales/today.ts';
+import type { StoreMetrics } from '../src/lib/sales/market.ts';
+
+let failed = 0;
+function check(cond: unknown, msg: string) {
+  if (cond) console.log(`ok: ${msg}`);
+  else { failed += 1; console.error(`FAIL: ${msg}`); }
+}
+const src = (p: string) => readFileSync(join(import.meta.dirname, '..', p), 'utf8');
+
+check(formatThousands(2306) === '$2.31M', '2306 thousand dollars renders as $2.31M');
+check(formatThousands(177) === '$177K', '177 thousand dollars renders as $177K');
+check(formatThousands(0.8) === '$800', '0.8 thousand dollars renders as $800');
+check(formatThousands(null) === 'None', 'missing money is None, not zero');
+check(!PITCH_PRICE_NOTE.includes('45') && !PITCH_PRICE_NOTE.includes('90'), 'pitch copy does not invent wholesale or retail prices');
+check(ADMIN_EMAILS.slice().sort().join() === 'gary@cedargrowthco.com,kevin@cedargrowthco.com,ops@cedargrowthco.com', 'admins are exactly gary, kevin and ops');
+check(SALES_MANAGER_EMAILS.join() === 'nick@cedargrowthco.com', 'Nick is the sales manager');
+
+const rep = resolvePortalAccess({ email: 'rep1@cedargrowthco.com', emailConfirmed: true, userId: 'u-rep', memberships: [{ brand: 'cedargrowth', deskRole: 'salesperson', revokedAt: null }] });
+const nick = resolvePortalAccess({ email: 'nick@cedargrowthco.com', emailConfirmed: true, userId: 'u-nick', memberships: [] });
+const gary = resolvePortalAccess({ email: 'gary@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
+const buyer = resolvePortalAccess({ email: 'thomas@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
+const marketing = resolvePortalAccess({ email: 'coord@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] }, { adminEmails: ADMIN_EMAILS, purchasingEmails: [], marketingEmails: ['coord@cedargrowthco.com'], salesManagerEmails: SALES_MANAGER_EMAILS });
+check(accountScopeFor(nick) === 'all' && !nick.isAdmin && accountScopeFor(rep) === 'own' && !rep.isAdmin && gary.isAdmin, 'scope: Nick all, rep own, neither is admin');
+for (const path of ADMIN_PAGES) check(adminPageStatus(true, rep, true, path) === 403 && adminPageStatus(true, nick, true, path) === 403, `${path} refuses a salesperson and Nick`);
+
+const A = '00000000-0000-4000-8000-000000000001';
+const B = '00000000-0000-4000-8000-000000000002';
+const accounts: PortalAccount[] = [
+  { id: A, displayName: 'Own Store', city: 'Buffalo', county: 'Erie', street: '1 Main', postalCode: '14201', latitude: 42.9, longitude: -78.87, notes: '', licenseRef: 'OCM-OWN', assignedRep: 'rep1@cedargrowthco.com', accountStage: 'target', wave: 1, priority: 'A', prioritySource: 'manual', nextStep: null, followUpOn: '2026-12-01', stageChangedAt: null, lastTouchAt: null, lastTouchBy: null },
+  { id: B, displayName: 'Other Store', city: 'Rochester', county: 'Monroe', street: '2 Main', postalCode: '14604', latitude: 43.15, longitude: -77.6, notes: '', licenseRef: 'OCM-OTHER', assignedRep: 'other@cedargrowthco.com', accountStage: 'target', wave: 1, priority: 'B', prioritySource: 'manual', nextStep: null, followUpOn: null, stageChangedAt: null, lastTouchAt: null, lastTouchBy: null },
+];
+const metrics: StoreMetrics[] = [{
+  license: 'OCM-OWN', storeName: 'Own Store', periodEndMonth: '2026-10-01', lookbackMonths: 12, storesInState: 10, totalLookbackK: 100, totalRank: 1,
+  vapeLookbackK: 2306, vapeRank: 1, vapeLastMonthK: 10, vapeLast3K: 30, vapePrior3K: 20, vapeSharePct: null,
+  rosinLookbackK: 42, rosinRank: 1, rosinLastMonthK: 4, rosinLast3K: 12, rosinPrior3K: 8,
+}];
+const portal = new MemoryPortalStore();
+const store = new Proxy({} as SalesStore, {
+  get(_t, prop) {
+    if (prop === 'listAccounts') return async () => ({ state: 'ok' as const, value: accounts });
+    if (prop === 'latestMetrics') return async () => ({ state: 'ok' as const, value: metrics });
+    if (prop === 'setPriority') return async (id: string, wave: 1 | 2 | 3 | null, priority: string | null) => {
+      const row = accounts.find((item) => item.id === id);
+      if (!row) return { state: 'ok' as const, value: false };
+      row.wave = wave;
+      row.priority = priority as PortalAccount['priority'];
+      return { state: 'ok' as const, value: true };
+    };
+    if (prop === 'salesUpdate') return async (call: { accountId: string; accountStage: string | null; followUpOn: string | null; nextStep: string | null; actorEmail: string; enforceOwner: boolean }) => {
+      const row = accounts.find((item) => item.id === call.accountId);
+      if (!row || (call.enforceOwner && row.assignedRep !== call.actorEmail)) return { state: 'ok' as const, value: { ok: false, reason: 'not_owner' as const } };
+      if (call.accountStage) row.accountStage = call.accountStage as PortalAccount['accountStage'];
+      row.followUpOn = call.followUpOn;
+      row.nextStep = call.nextStep;
+      row.lastTouchAt = '2026-12-09T15:00:00Z';
+      return { state: 'ok' as const, value: { ok: true, taskId: null, crossover: null } };
+    };
+    return async () => ({ state: 'ok' as const, value: [] });
+  },
+});
+const originalPatch = portal.patchAccount.bind(portal);
+portal.patchAccount = async (id, patch, actor) => {
+  const row = accounts.find((item) => item.id === id);
+  if (row) {
+    if (patch.accountStage !== undefined) row.accountStage = patch.accountStage as PortalAccount['accountStage'];
+    if (patch.nextStep !== undefined) row.nextStep = patch.nextStep ?? null;
+    if (patch.notes !== undefined) row.notes = patch.notes ?? '';
+    if (patch.followUpOn !== undefined) row.followUpOn = patch.followUpOn;
+  }
+  return originalPatch(id, patch, actor);
+};
+
+function ctx(access: ReturnType<typeof resolvePortalAccess>, request: Request): PortalCtx {
+  return { enabled: true, access, identity: { email: access.email, userId: access.userId }, request, store, today: '2026-12-09', portal, createAccount: async (input) => {
+    const id = '00000000-0000-4000-8000-000000000099';
+    accounts.push({ id, displayName: input.displayName, city: input.city, county: input.county, street: input.street, postalCode: input.postalCode, latitude: 42.9, longitude: -78.8, notes: '', licenseRef: null, assignedRep: input.assignedRep, accountStage: 'target', wave: null, priority: null, prioritySource: null, nextStep: null, followUpOn: null, stageChangedAt: null, lastTouchAt: null, lastTouchBy: null });
+    return { state: 'ok', value: { id } };
+  } };
+}
+const headers = { 'content-type': 'application/json', 'x-cedargrowth-portal': '1', origin: 'https://cedargrowth.vercel.app', 'sec-fetch-site': 'same-origin' };
+const post = (access: ReturnType<typeof resolvePortalAccess>, body: unknown) => handlePortalWrite(ctx(access, new Request('https://cedargrowth.vercel.app/api/sales/portal', { method: 'POST', headers, body: JSON.stringify(body) })));
+
+const buyerRead = await handlePortalRead(ctx(buyer, new Request('https://cedargrowth.vercel.app/api/sales/portal')));
+const marketingRead = await handlePortalRead(ctx(marketing, new Request('https://cedargrowth.vercel.app/api/sales/portal')));
+check(buyerRead.status === 403 && marketingRead.status === 403 && !JSON.stringify(buyerRead.body).includes('Own Store') && !JSON.stringify(marketingRead.body).includes('Own Store'), 'purchasing and marketing get 403 and no store names');
+
+const repRead = await handlePortalRead(ctx(rep, new Request('https://cedargrowth.vercel.app/api/sales/portal')));
+const repRows = repRead.body.rows as { displayName: string; vapeK: number | null }[];
+check(repRead.status === 200 && repRows.length === 1 && repRows[0].displayName === 'Own Store' && !JSON.stringify(repRead.body).includes('Other Store'), 'a salesperson sees only their own account');
+check(repRows[0].vapeK === 2306, 'vape figure stays in thousands for the formatter');
+const repCsv = await handlePortalExport(ctx(rep, new Request('https://cedargrowth.vercel.app/api/sales/portal/export')));
+check(repCsv.status === 200 && repCsv.csv?.includes('$2.31M') && !repCsv.csv?.includes('$2306K') && !repCsv.csv?.includes('Other Store'), 'CSV formats all-vape dollars and stays on the rep book');
+
+const nickRead = await handlePortalRead(ctx(nick, new Request('https://cedargrowth.vercel.app/api/sales/portal')));
+check(nickRead.status === 200 && (nickRead.body.rows as unknown[]).length === 2, 'Nick sees every CedarGrowth account');
+
+const quick = await post(rep, { action: 'quick_update', accountId: A, channel: 'visit', outcome: 'pitched', note: 'Met the buyer' });
+check(quick.status === 200 && accounts[0].accountStage === 'pitched', 'quick update persists the stage');
+const again = await handlePortalRead(ctx(rep, new Request('https://cedargrowth.vercel.app/api/sales/portal')));
+check((again.body.activity as { summary: string }[])[0]?.summary.includes('Pitched'), 'quick update is still in activity after a reload');
+
+const saved = await post(nick, { action: 'save_account', accountId: A, priority: 'B', wave: 1, buyerName: 'Casey', notes: 'Left a card' });
+check(saved.status === 200 && accounts[0].priority === 'B' && accounts[0].notes === 'Left a card', 'Nick can save priority and notes');
+const repPriority = await post(rep, { action: 'save_account', accountId: A, priority: 'A', notes: 'Rep note' });
+check(repPriority.status === 200 && repPriority.body.prioritySaved === false && accounts[0].priority === 'B' && accounts[0].notes === 'Rep note', 'a salesperson saves notes and cannot change priority');
+
+const contact = await post(rep, { action: 'add_contact', accountId: null, name: 'New Buyer', title: 'Buyer', isBuyer: true });
+check(contact.status === 201, 'an unlinked contact saves');
+const afterContact = await handlePortalRead(ctx(rep, new Request('https://cedargrowth.vercel.app/api/sales/portal')));
+check((afterContact.body.contacts as { name: string }[]).some((row) => row.name === 'New Buyer'), 'the contact is still there after reload');
+
+const drop = await post(rep, { action: 'drop_samples', accountId: A, givenTo: 'Casey', lines: [{ product: 'vape-1g', units: 2 }] });
+check(drop.status === 201 && drop.body.persisted === true, 'a sample drop persists');
+const planned = await post(rep, { action: 'plan_route', kind: 'day', startFrom: 'buffalo', stops: 4, radius: 90, routeOn: '2026-12-09' });
+check(planned.status === 200 && planned.body.persisted === true, 'planning a route persists when coordinates exist');
+const routed = await handlePortalRead(ctx(rep, new Request('https://cedargrowth.vercel.app/api/sales/portal')));
+const routeId = (routed.body.routes as { id: string }[])[0]?.id;
+check(!!routeId, 'the route is still there after reload');
+const optimized = await post(rep, { action: 'optimize_route', routeId });
+check(optimized.status === 200 && optimized.body.persisted === true, 'optimize rewrites the saved route');
+const removed = await post(rep, { action: 'delete_route', routeId });
+check(removed.status === 200, 'delete marks the route deleted');
+const gone = await handlePortalRead(ctx(rep, new Request('https://cedargrowth.vercel.app/api/sales/portal')));
+check(!(gone.body.routes as { id: string }[]).some((row) => row.id === routeId), 'a deleted route stays gone after reload');
+
+const added = await post(rep, { action: 'add_store', displayName: 'New Field Store', city: 'Buffalo', county: 'Erie', street: '9 Elm', postalCode: '14202', priority: 'A' });
+check(added.status === 201 && added.body.priorityReason, 'a salesperson can add a store and is told priority was not set');
+check(accounts.some((row) => row.displayName === 'New Field Store' && row.assignedRep === 'rep1@cedargrowthco.com'), 'the new store is assigned to the rep');
+
+const ui = src('src/components/sales/SalesPortal.tsx') + src('src/components/sales/SalesWorkspace.tsx');
+check(!/bond/i.test(ui) && !/\$45|\$90/.test(ui), 'portal screens have no Bond naming and no invented prices');
+check(src('src/components/sales/SalesWorkspace.tsx').includes("'Pipeline'") && src('src/components/sales/SalesWorkspace.tsx').includes("'My target'"), 'existing desk and target labels stay in the workspace');
+
+if (failed > 0) {
+  console.error(`${failed} sales portal self-test(s) failed.`);
+  process.exit(1);
+}
+console.log('All sales portal self-tests passed.');

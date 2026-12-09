@@ -19,6 +19,12 @@ export type PortalAccount = {
   stageChangedAt: string | null;
   lastTouchAt: string | null;
   lastTouchBy: string | null;
+  street?: string | null;
+  county?: string | null;
+  postalCode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  notes?: string | null;
 };
 
 export type TodayReason = 'follow_up_due' | 'stale' | 'priority_target';

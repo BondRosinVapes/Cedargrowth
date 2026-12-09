@@ -154,7 +154,7 @@ check(mapState({ current: { version: 1, cuts: { ...PROPOSED_THRESHOLDS }, note: 
 
 // ---- B9 handlers
 const so = new FakeSignoff();
-check((await handleSignoff(ctx(rep, req('GET', '/api/sales/thresholds'), so), 'GET')).status === 404 && (await handleSignoff(ctx(buyer, req('GET', '/api/sales/thresholds'), so), 'GET')).status === 404, 'a salesperson or purchasing user gets 404 on threshold sign-off');
+check((await handleSignoff(ctx(rep, req('GET', '/api/sales/thresholds'), so), 'GET')).status === 404 && (await handleSignoff(ctx(buyer, req('GET', '/api/sales/thresholds'), so), 'GET')).status === 403, 'a salesperson gets 404 on threshold sign-off; purchasing gets 403');
 check((await handleSignoff(ctx(gary, req('GET', '/api/sales/thresholds'), so, salesStore(), false), 'GET')).status === 404, 'flag off: 404');
 const g0 = await handleSignoff(ctx(nick, req('GET', '/api/sales/thresholds'), so), 'GET');
 check(g0.status === 200 && g0.body.recorded === false && (g0.body.current as { version: number }).version === 1 && g0.body.autoApproval === false && String(g0.body.autoApprovalNote).includes('still OFF') && g0.body.canDecide === true && g0.body.canEdit === true, 'Nick sees the built-in proposal as version 1, unrecorded, with the auto-approval-off note');
@@ -185,7 +185,8 @@ check(oppKey === 'opp:top_rosin_unworked:OCM-T-9:2026-10' && isNotificationKey(o
 const built = buildNotifications([{ license: 'OCM-T-9', storeName: 'Top Unworked', kind: 'top_rosin_unworked', detail: 'Rosin #7 in NY, nobody in contact yet' }], '2026-10', [], ALERTS);
 check(built.length === 2 && built[0].source === 'opportunity' && built[1].source === 'crossover' && built.every((n) => !n.acknowledged), 'notifications combine opportunities and crossover alerts');
 const sig = new FakeSignoff();
-for (const who of [rep, buyer]) check((await handleNotifications(ctx(who, req('GET', '/api/sales/notifications'), sig), 'GET')).status === 404, `${who.email} gets 404 on alerts`);
+check((await handleNotifications(ctx(rep, req('GET', '/api/sales/notifications'), sig), 'GET')).status === 404, `${rep.email} gets 404 on alerts`);
+check((await handleNotifications(ctx(buyer, req('GET', '/api/sales/notifications'), sig), 'GET')).status === 403, `${buyer.email} gets 403 on alerts`);
 const nList = await handleNotifications(ctx(nick, req('GET', '/api/sales/notifications'), sig), 'GET');
 const items = nList.body.items as { key: string; source: string; acknowledged: boolean }[];
 check(nList.status === 200 && items.some((i) => i.key === 'opp:top_rosin_unworked:OCM-T-9:2026-10') && items.some((i) => i.key === 'opp:vape_gap:OCM-T-8:2026-10') && !items.some((i) => i.key.includes('OCM-T-1:')) && items.some((i) => i.key === `crossover:${ALERT_ID}`), 'Nick sees unworked top-rosin and vape-gap stores and the crossover alert; the worked store is left out');

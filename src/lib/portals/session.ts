@@ -6,6 +6,7 @@
 import { currentAdmin } from '@/lib/kelvinSession';
 import { resolveSalesAccess } from '@/lib/crm/salesSession';
 import { mergeAccess, resolvePortalAccess, NO_ACCESS, type PortalAccess } from './access';
+import { E2E_COOKIE, e2eSession } from '@/lib/sales/e2eWorld';
 import type { RepIdentity } from './ownership';
 
 export type PortalSession = {
@@ -16,6 +17,13 @@ export type PortalSession = {
 };
 
 export async function resolvePortalSession(): Promise<PortalSession> {
+  try {
+    const { cookies } = await import('next/headers');
+    const e2e = e2eSession(cookies().get(E2E_COOKIE)?.value);
+    if (e2e) return e2e;
+  } catch {
+    // cookies() is unavailable outside a request.
+  }
   const kelvinEmail = await currentAdmin();
   const sales = await resolveSalesAccess();
 

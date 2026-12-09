@@ -66,7 +66,7 @@ let table = '';
 const reader = supabaseGenomicsReader(() => ({ from: (t: string) => { table = t; return { select: (cols: string) => { selected = cols; return { limit: async () => ({ data: rows.map((r) => ({ status: r.status })), error: null }) }; } }; } }));
 const readRes = await reader();
 check(table === 'kelvin_kits' && selected === 'status' && readRes.state === 'ok' && readRes.statuses.length === 5, 'the database read is select(status) on kelvin_kits and passes on status values only');
-check((await handleGenomicsTile(gctx(nick, honest))).status === 404 && (await handleGenomicsTile(gctx(rep, honest))).status === 404 && (await handleGenomicsTile(gctx(gary, honest, false))).status === 404, 'the genomics tile is admin only (sales manager and reps get 404; flag off 404)');
+check((await handleGenomicsTile(gctx(nick, honest))).status === 403 && (await handleGenomicsTile(gctx(rep, honest))).status === 403 && (await handleGenomicsTile(gctx(gary, honest, false))).status === 404, 'the genomics tile is admin only (sales manager and reps get 403; flag off 404)');
 const absentTile = await handleGenomicsTile(gctx(gary, async () => ({ state: 'absent' })));
 check(absentTile.body.available === false && String(absentTile.body.reason).includes('not set up') && !('total' in absentTile.body), 'without a kit table the tile says so instead of showing zero');
 const gsrc = code('src/lib/admin/genomics.ts');
