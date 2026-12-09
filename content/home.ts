@@ -85,22 +85,22 @@ export const home = {
     label: 'Bond No.1 product film',
     playLabel: 'Play Bond No.1 product film',
     desktop: {
-      mp4: '/bond/no1-film/bond-no1-v11.mp4',
-      webm: '/bond/no1-film/bond-no1-v11.webm',
-      poster: '/bond/no1-film/poster-v11-1280.jpg',
+      mp4: '/bond/no1-film/bond-no1-v12.mp4',
+      webm: '/bond/no1-film/bond-no1-v12.webm',
+      poster: '/bond/no1-film/poster-v12-1280.jpg',
       avifSrcSet:
-        '/bond/no1-film/poster-v11-768.avif 768w, /bond/no1-film/poster-v11-1280.avif 1280w, /bond/no1-film/poster-v11-1920.avif 1920w',
+        '/bond/no1-film/poster-v12-768.avif 768w, /bond/no1-film/poster-v12-1280.avif 1280w, /bond/no1-film/poster-v12-1920.avif 1920w',
       webpSrcSet:
-        '/bond/no1-film/poster-v11-768.webp 768w, /bond/no1-film/poster-v11-1280.webp 1280w, /bond/no1-film/poster-v11-1920.webp 1920w',
+        '/bond/no1-film/poster-v12-768.webp 768w, /bond/no1-film/poster-v12-1280.webp 1280w, /bond/no1-film/poster-v12-1920.webp 1920w',
     },
     mobile: {
-      mp4: '/bond/no1-film/bond-no1-v11m.mp4',
-      webm: '/bond/no1-film/bond-no1-v11m.webm',
-      poster: '/bond/no1-film/poster-v11m-1280.jpg',
+      mp4: '/bond/no1-film/bond-no1-v12m.mp4',
+      webm: '/bond/no1-film/bond-no1-v12m.webm',
+      poster: '/bond/no1-film/poster-v12m-1280.jpg',
       avifSrcSet:
-        '/bond/no1-film/poster-v11m-768.avif 768w, /bond/no1-film/poster-v11m-1280.avif 1280w, /bond/no1-film/poster-v11m-1920.avif 1920w',
+        '/bond/no1-film/poster-v12m-768.avif 768w, /bond/no1-film/poster-v12m-1280.avif 1280w, /bond/no1-film/poster-v12m-1920.avif 1920w',
       webpSrcSet:
-        '/bond/no1-film/poster-v11m-768.webp 768w, /bond/no1-film/poster-v11m-1280.webp 1280w, /bond/no1-film/poster-v11m-1920.webp 1920w',
+        '/bond/no1-film/poster-v12m-768.webp 768w, /bond/no1-film/poster-v12m-1280.webp 1280w, /bond/no1-film/poster-v12m-1920.webp 1920w',
     },
   },
   dna: {

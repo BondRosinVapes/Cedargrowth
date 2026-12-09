@@ -5,19 +5,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Plays once when a solid portion of the frame is on screen, then holds the
 // final frame. Scrolling it away pauses it. Scrolling it back, from above or
-// below, starts it again from the first frame. Reduced motion does not
-// autoplay: the end frame stays up, with a play control. The box is 16:9
-// and the picture is contained, so the end card on the right is never cropped.
-// Paths come only from the film prop (home.bondFilm).
+// below, starts it again from the first frame. Returning from the back or
+// forward cache, or returning to this tab, does the same when the frame is
+// on screen. Reduced motion does not autoplay: the poster stays up, with a
+// play control. The box is 16:9 and the picture is contained, so the end
+// card on the right is never cropped. Paths come only from the film prop
+// (home.bondFilm).
 //
-// The section is full bleed at every width. Its ground is the film's own
-// encoded black, sampled from the picture as rgb(1, 1, 1). That is not #000
-// and not the ink token. On a very wide screen the height caps at the
-// viewport and the 16:9 frame stays centered on that same black.
+// The section is full bleed at every width. Its ground is bone, the
+// surface-bone token rgb(232, 225, 215), the same ground the film is
+// encoded on. On a very wide screen the height caps at the viewport and
+// the 16:9 frame stays centered on that same bone.
 
 const ENTER = 0.4;
 const EXIT = 0.1;
-const FILM_BLACK = '#010101';
 const DESKTOP_QUERY = '(min-width: 1024px)';
 const MOBILE_QUERY = '(max-width: 1023px)';
 const POSTER_SIZES = 'min(100vw, calc(100vh * 16 / 9))';
@@ -210,6 +211,74 @@ export function BondNo1Film({ film }: { film: BondFilmMedia }) {
     return () => observer.disconnect();
   }, [playFromStart]);
 
+  useEffect(() => {
+    // pageshow with persisted covers the back/forward cache. visibilitychange
+    // covers a tab or app switch. Both start the film again from the first
+    // frame when it is on screen. A short guard keeps the two events from
+    // seeking twice. Reduced motion keeps the poster and the play control.
+    let lastReturn = 0;
+
+    const restartIfOnScreen = () => {
+      if (!mountedRef.current) return;
+      const now = performance.now();
+      if (now - lastReturn < 400) return;
+      lastReturn = now;
+
+      const root = rootRef.current;
+      const video = videoRef.current;
+      if (!root || !video) return;
+
+      const rect = root.getBoundingClientRect();
+      const viewport = window.innerHeight || document.documentElement.clientHeight;
+      const visible = Math.min(rect.bottom, viewport) - Math.max(rect.top, 0);
+      const ratio = rect.height > 0 ? visible / rect.height : 0;
+      const inView = ratio >= ENTER;
+
+      if (!inView) {
+        awayRef.current = true;
+        video.pause();
+        return;
+      }
+
+      awayRef.current = false;
+
+      if (reduceRef.current) {
+        video.pause();
+        try {
+          video.currentTime = 0;
+        } catch {
+          // Seek can reject before metadata. The play control seeks again.
+        }
+        setPhase('idle');
+        setNeedsPlay(true);
+        return;
+      }
+
+      playFromStart();
+    };
+
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      requestAnimationFrame(() => restartIfOnScreen());
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        videoRef.current?.pause();
+        return;
+      }
+      if (document.visibilityState !== 'visible') return;
+      restartIfOnScreen();
+    };
+
+    window.addEventListener('pageshow', onPageShow);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pageshow', onPageShow);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [playFromStart]);
+
   const cut = wide ? film.desktop : film.mobile;
   const showPoster = phase !== 'playing';
   const controlClass =
@@ -220,18 +289,16 @@ export function BondNo1Film({ film }: { film: BondFilmMedia }) {
         : 'absolute inset-0 hidden items-center justify-center motion-reduce:flex';
 
   return (
-    <section aria-label={film.label} className="w-full" style={{ backgroundColor: FILM_BLACK }}>
+    <section aria-label={film.label} className="w-full bg-bone">
       <div
         ref={rootRef}
         data-bond-film=""
-        className="relative w-full h-[min(56.25vw,100vh)]"
-        style={{ backgroundColor: FILM_BLACK }}
+        className="relative h-[min(56.25vw,100vh)] w-full bg-bone"
       >
         <p className="sr-only">{film.label}</p>
         <video
           ref={videoRef}
-          className="absolute inset-0 h-full w-full object-contain"
-          style={{ backgroundColor: FILM_BLACK }}
+          className="absolute inset-0 h-full w-full bg-bone object-contain"
           muted
           playsInline
           preload="metadata"
@@ -264,7 +331,7 @@ export function BondNo1Film({ film }: { film: BondFilmMedia }) {
         <picture
           className={
             showPoster
-              ? 'pointer-events-none absolute inset-0 h-full w-full'
+              ? 'pointer-events-none absolute inset-0 h-full w-full bg-bone'
               : 'hidden'
           }
         >
@@ -286,8 +353,7 @@ export function BondNo1Film({ film }: { film: BondFilmMedia }) {
           <img
             src={cut.poster}
             alt=""
-            className="h-full w-full object-contain"
-            style={{ backgroundColor: FILM_BLACK }}
+            className="h-full w-full bg-bone object-contain"
             decoding="async"
           />
         </picture>
