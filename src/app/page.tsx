@@ -179,6 +179,19 @@ export default function HomePage() {
 
       <BondNo1Film film={home.bondFilm} />
 
+      {/* Block 6, transparency band */}
+      <section className="bg-ink py-16 md:py-24">
+        <div className="mx-auto grid max-w-content grid-cols-1 gap-8 px-page-margin-mobile md:grid-cols-2 md:items-end md:px-page-margin">
+          <div className="flex flex-col gap-4">
+            <Eyebrow tone="inverse">{home.transparency.eyebrow}</Eyebrow>
+            <p className="max-w-editorial text-body-l-m md:text-body-l text-inverse">
+              {home.transparency.body}
+            </p>
+          </div>
+          <BatchTeaser />
+        </div>
+      </section>
+
       {/* Block 5, the DNA test. The kit bleeds off the left edge and fades toward the copy. */}
       <section className="relative overflow-hidden bg-parchment lg:h-[540px]">
         <div className="cg-traits-mask pointer-events-none relative -mb-8 h-72 w-full md:h-80 lg:absolute lg:inset-y-0 lg:left-0 lg:mb-0 lg:h-full lg:w-[52%]">
@@ -224,19 +237,6 @@ export default function HomePage() {
             }
           }
         `}</style>
-      </section>
-
-      {/* Block 6, transparency band */}
-      <section className="bg-ink py-16 md:py-24">
-        <div className="mx-auto grid max-w-content grid-cols-1 gap-8 px-page-margin-mobile md:grid-cols-2 md:items-end md:px-page-margin">
-          <div className="flex flex-col gap-4">
-            <Eyebrow tone="inverse">{home.transparency.eyebrow}</Eyebrow>
-            <p className="max-w-editorial text-body-l-m md:text-body-l text-inverse">
-              {home.transparency.body}
-            </p>
-          </div>
-          <BatchTeaser />
-        </div>
       </section>
 
       {/* Section B, the team section */}
