@@ -1,5 +1,5 @@
 -- Apply 0158 as one transaction. Prepared only. Do not apply from CI.
--- Needs 0122 (memberships) and 0157 (field tables), and auth.jwt()/auth.uid().
+-- Needs 0122 (memberships), 0157 (field tables), auth.users, and auth.jwt()/auth.uid().
 -- Needs Gary's approval before any hosted apply.
 
 begin;
