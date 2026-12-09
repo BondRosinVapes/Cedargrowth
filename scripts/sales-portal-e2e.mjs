@@ -3,8 +3,12 @@
 //
 //   SALES_E2E_TOKEN=cedargrowth-local-e2e-token-32 SALES_E2E_MEMORY=1 PORTALS_ENABLED=true node scripts/sales-portal-e2e.mjs
 
+import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright-core';
+
+const require = createRequire(import.meta.url);
+const axePath = require.resolve('axe-core');
 
 const TOKEN = process.env.SALES_E2E_TOKEN || 'cedargrowth-local-e2e-token-32';
 const PORT = process.env.PORT || '3456';
@@ -26,6 +30,14 @@ async function waitForServer() {
     await new Promise((r) => setTimeout(r, 1000));
   }
   throw new Error('dev server did not start');
+}
+
+async function axeLandmarks(page) {
+  await page.addScriptTag({ path: axePath });
+  return page.evaluate(async () => {
+    const result = await window.axe.run(document, { runOnly: { type: 'rule', values: ['landmark-unique', 'landmark-no-duplicate-main'] } });
+    return result.violations.map((item) => `${item.id}:${item.nodes.length}`);
+  });
 }
 
 async function signIn(context, role) {
@@ -77,6 +89,24 @@ try {
     check(await page.getByRole('heading', { name: 'Priority threshold sign-off' }).count() === 0, 'mobile has no threshold sign-off panel');
     check(await page.getByText('Dispensaries and wholesale').count() === 0, 'mobile has no old desk introduction');
     check(await page.getByTestId('cg-update').count() === 1 && await page.getByTestId('cg-add-contact').count() === 1, 'mobile shows Update and + Contact');
+    const menu = page.getByRole('button', { name: 'Open menu' });
+    const box = await menu.boundingBox();
+    check(!!box && box.width >= 44 && box.height >= 44, 'open menu hit target is at least 44x44 at 390px');
+    await menu.click();
+    check(await menu.getAttribute('aria-expanded') === 'true', 'open menu is clickable on sales at 390px');
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${BASE}/sales`);
+    await page.getByTestId('cg-tab-today').waitFor();
+    check(await page.getByRole('button', { name: 'Open menu' }).count() === 0, 'desktop width uses the section row, not the phone menu');
+    await page.setViewportSize({ width: 800, height: 800 });
+    await page.goto(`${BASE}/sales`);
+    const wideMenu = page.getByRole('button', { name: 'Open menu' });
+    const wideBox = await wideMenu.boundingBox();
+    check(!!wideBox && wideBox.width >= 44 && wideBox.height >= 44, 'open menu hit target is at least 44x44 at 800px');
+    await wideMenu.click();
+    check(await wideMenu.getAttribute('aria-expanded') === 'true', 'open menu is clickable on sales at a wide width');
+    await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${BASE}/sales#today`);
     await page.getByTestId('cg-tab-today').waitFor();
@@ -201,6 +231,18 @@ try {
     const json = await portal.json();
     check(portal.ok() && json.rows.length > 26, 'Nick sees accounts beyond one rep');
   });
+
+  for (const [role, path, heading] of [['rep', '/sales', 'Sales'], ['purchasing', '/purchasing', 'Purchasing'], ['admin', '/admin', 'Admin'], ['marketing', '/marketing', 'Marketing']]) {
+    await asRole(role, async (page) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      const res = await page.goto(`${BASE}${path}`);
+      check(res?.ok(), `${path} opens for the axe check`);
+      await page.getByRole('heading', { name: heading, level: 1 }).waitFor();
+      const violations = await axeLandmarks(page);
+      check(violations.length === 0, `${path} has 0 landmark-unique and landmark-no-duplicate-main violations`);
+      check(await page.locator('main').count() === 1, `${path} has exactly one main`);
+    });
+  }
 
   await browser.close();
 } catch (error) {

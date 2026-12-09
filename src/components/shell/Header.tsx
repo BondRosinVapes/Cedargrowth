@@ -142,11 +142,12 @@ const reserveName =
           <button
             ref={menuBtnRef}
             type="button"
+            data-shell-control=""
             onClick={() => setMobileOpen(true)}
             aria-expanded={mobileOpen}
             aria-controls="mobile-menu"
             aria-label="Open menu"
-            className="justify-self-start p-1 text-primary"
+            className="relative z-[90] inline-flex h-[44px] w-[44px] -m-[8px] items-center justify-center justify-self-start text-primary"
           >
             <Menu size={20} strokeWidth={1.5} aria-hidden="true" />
           </button>

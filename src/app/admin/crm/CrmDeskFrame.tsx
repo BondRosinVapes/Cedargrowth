@@ -13,8 +13,8 @@ export function CrmDeskFrame({ children }: { children: ReactNode }) {
     const walk = (el: Element) => {
       for (const child of Array.from(el.children)) {
         if (!(child instanceof HTMLElement)) continue;
-        if (child === frame) continue;
-        if (child.contains(frame)) walk(child);
+        if (child === frame || child.matches('[data-shell-control]')) continue;
+        if (child.contains(frame) || child.querySelector('[data-shell-control]')) walk(child);
         else if (!child.hasAttribute('inert')) {
           child.setAttribute('inert', '');
           marked.push(child);
