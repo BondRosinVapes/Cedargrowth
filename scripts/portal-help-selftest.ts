@@ -1,0 +1,251 @@
+// Help panel, request webhook, and 0160 text checks. No network, no hosted SQL.
+// Run: node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/portal-help-selftest.ts
+
+import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { resolvePortalAccess, NO_ACCESS, type PortalAccess } from '../src/lib/portals/access.ts';
+import { REQUEST_TAB_EMAILS, canUseRequestTabs } from '../src/lib/portals/model.ts';
+import { HELP_NOT_SET_UP, helpGatewayConfigured, prepareHelp, resetHelpRateLimit, respondHelp } from '../src/lib/sales/helpChat.ts';
+import { visibleHelpTabs } from '../src/lib/sales/helpPanel.ts';
+import { SEND_FAILED, SENT, handlePortalRequest, handlePortalRequestList, signCrmWebhook, webhookJson, type RequestStore } from '../src/lib/sales/portalRequests.ts';
+import type { SalesCtx } from '../src/lib/sales/handlers.ts';
+import type { SalesStore } from '../src/lib/sales/store.ts';
+
+let failed = 0;
+function check(cond: unknown, msg: string) {
+  if (cond) console.log(`ok: ${msg}`);
+  else {
+    failed += 1;
+    console.error(`FAIL: ${msg}`);
+  }
+}
+
+const src = (path: string) => readFileSync(join(import.meta.dirname, '..', path), 'utf8');
+const ORIGIN = 'https://cedargrowth.vercel.app';
+
+function accessFor(email: string, memberships: { brand: string; deskRole: string; revokedAt: null }[] = []): PortalAccess {
+  return resolvePortalAccess({ email, emailConfirmed: true, userId: `u-${email}`, memberships });
+}
+
+function ctx(access: PortalAccess, body: unknown, signedIn = true): SalesCtx {
+  return {
+    enabled: true,
+    access,
+    identity: { email: access.email, userId: access.userId },
+    signedIn,
+    today: '2026-12-10',
+    store: {} as SalesStore,
+    request: new Request(`${ORIGIN}/api/sales/requests`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-cedargrowth-portal': '1', origin: ORIGIN },
+      body: JSON.stringify(body),
+    }),
+  };
+}
+
+const rep = accessFor('rep1@cedargrowthco.com', [{ brand: 'cedargrowth', deskRole: 'salesperson', revokedAt: null }]);
+const ben = accessFor('ben@cedargrowthco.com');
+
+check(visibleHelpTabs(true).join('|') === 'Search Requests|CRM Upgrade Requests|CRM Questions', 'allowlisted users see the three tabs in order');
+check(visibleHelpTabs(false).join('|') === 'CRM Questions', 'everyone else sees only CRM Questions');
+check(REQUEST_TAB_EMAILS.join() === 'gary@cedargrowthco.com,nick@cedargrowthco.com,thomas@cedargrowthco.com,kevin@cedargrowthco.com,ops@cedargrowthco.com', 'request tabs are gary, nick, thomas, kevin, ops');
+for (const email of REQUEST_TAB_EMAILS) {
+  check(canUseRequestTabs(email) && canUseRequestTabs(email.toUpperCase()), `${email} can use the request tabs, any case`);
+}
+check(!canUseRequestTabs('rep1@cedargrowthco.com') && !canUseRequestTabs('ben@cedargrowthco.com') && !canUseRequestTabs(''), 'a rep and ben cannot use the request tabs');
+
+const VECTOR_BODY = '{"source":"cedargrowth-sales-portal","type":"portal.update_request","requester_email":"nick@cedargrowthco.com","area":"today","title":"Add a filter","description":"Filter by county.","created_at":"2026-12-10T15:00:00.000Z"}';
+const VECTOR_SIG = 't=1735689600,v1=9da7af27281082ff9ace7af1071b56b66242efcd2284152c99c68d2b0c701466';
+check(signCrmWebhook(VECTOR_BODY, 'whsec_test_vector', 1735689600) === VECTOR_SIG, 'webhook signature matches the known vector');
+check(signCrmWebhook(VECTOR_BODY, 'whsec_test_vector', 1735689600) === `t=1735689600,v1=${createHmac('sha256', 'whsec_test_vector').update(`1735689600.${VECTOR_BODY}`).digest('hex')}`, 'signature is HMAC-SHA256 of t.rawBody');
+
+const calls: { url: string; init: RequestInit }[] = [];
+const fetchOk: typeof fetch = async (url, init) => {
+  calls.push({ url: String(url), init: init ?? {} });
+  return new Response('ok', { status: 200 });
+};
+const storeCalls: string[] = [];
+const store: RequestStore = {
+  insert: async () => {
+    storeCalls.push('insert');
+    return 'absent';
+  },
+  list: async () => ({ state: 'absent' }),
+};
+const env = { CRM_REQUEST_WEBHOOK_URL: 'https://hooks.example.test/crm', CRM_REQUEST_WEBHOOK_SECRET: 'whsec_test_vector' };
+const now = new Date('2026-12-10T15:00:00.000Z');
+
+{
+  const anon = await handlePortalRequest(ctx(NO_ACCESS, { kind: 'search', title: 'X', description: 'Y' }, false), store, env, fetchOk, now);
+  check(anon.status === 401, 'anonymous request submit is 401');
+  const buyer = await handlePortalRequest(ctx(ben, { kind: 'search', title: 'X', description: 'Y' }), store, env, fetchOk, now);
+  check(buyer.status === 403, 'ben cannot submit a request');
+  const salesperson = await handlePortalRequest(ctx(rep, { kind: 'upgrade', title: 'X', description: 'Y', requester_email: 'gary@cedargrowthco.com' }), store, env, fetchOk, now);
+  check(salesperson.status === 403 && calls.length === 0 && storeCalls.length === 0, 'a rep is 403 and nothing is sent');
+}
+
+for (const email of REQUEST_TAB_EMAILS) {
+  calls.length = 0;
+  storeCalls.length = 0;
+  const kind = email.startsWith('nick') ? 'search' : 'upgrade';
+  const sent = await handlePortalRequest(
+    ctx(accessFor(email), { kind, title: 'Add a filter', description: 'Filter by county.', area: 'today', requester_email: 'evil@example.test' }),
+    store,
+    env,
+    fetchOk,
+    now,
+  );
+  const raw = calls[0] ? String(calls[0].init.body) : '';
+  const header = new Headers(calls[0]?.init.headers).get('x-crm-signature');
+  const parsed = raw ? JSON.parse(raw) as { requester_email?: string; type?: string; source?: string } : {};
+  check(sent.status === 200 && sent.body.message === SENT, `${email} can submit`);
+  check(parsed.requester_email === email && parsed.source === 'cedargrowth-sales-portal', `${email} is taken from the session`);
+  check(parsed.type === (kind === 'search' ? 'portal.search_request' : 'portal.update_request'), `${email} webhook type matches the tab`);
+  check(header === signCrmWebhook(raw, env.CRM_REQUEST_WEBHOOK_SECRET, Math.floor(now.getTime() / 1000)), `${email} signature covers the raw body`);
+  check(storeCalls[0] === 'insert', `${email} still tries the table`);
+}
+
+{
+  calls.length = 0;
+  const missing = await handlePortalRequest(ctx(accessFor('nick@cedargrowthco.com'), { kind: 'search', title: 'Leads', description: 'Buffalo stores.' }), store, {}, fetchOk, now);
+  check(missing.status === 502 && missing.body.reason === SEND_FAILED && calls.length === 0, 'missing webhook env does not call out and says to try again');
+  const blank = await handlePortalRequest(ctx(accessFor('gary@cedargrowthco.com'), { kind: 'upgrade', title: '  ', description: '' }), store, env, fetchOk, now);
+  check(blank.status === 400, 'a blank title is refused');
+  const long = await handlePortalRequest(ctx(accessFor('gary@cedargrowthco.com'), { kind: 'upgrade', title: 'x'.repeat(161), description: 'ok' }), store, env, fetchOk, now);
+  check(long.status === 400 && long.body.reason === 'That is too long.', 'an overlong title is refused');
+}
+
+{
+  const absent = await handlePortalRequestList(ctx(accessFor('gary@cedargrowthco.com'), {}), store);
+  check(absent.status === 200 && absent.body.available === false, 'the admin list is hidden when the table is absent');
+  check((await handlePortalRequestList(ctx(rep, {}), store)).status === 403, 'a rep cannot read the request list');
+  check((await handlePortalRequestList(ctx(accessFor('nick@cedargrowthco.com'), {}), store)).status === 403, 'the sales manager does not get the admin list');
+}
+
+const nickJson = webhookJson({ kind: 'upgrade', title: 'Add a filter', description: 'Filter by county.', area: 'today', email: 'nick@cedargrowthco.com', createdAt: '2026-12-10T15:00:00.000Z' });
+check(nickJson === VECTOR_BODY, 'webhook JSON field order matches the signed vector');
+
+resetHelpRateLimit();
+{
+  const secret = 'Secret Dispensary license OCM-SECRET';
+  const ask = (access: PortalAccess, signedIn = true) => prepareHelp({
+    ...ctx(access, {}),
+    signedIn,
+    request: new Request(`${ORIGIN}/api/sales/assistant`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', text: 'How do I open Today?' }], accounts: secret, license: 'OCM-SECRET' }),
+    }),
+  });
+  const anon = await ask(NO_ACCESS, false);
+  check('status' in anon && anon.status === 401, 'anonymous help is 401');
+  const buyer = await ask(ben);
+  check('status' in buyer && buyer.status === 403, 'ben cannot ask CRM Questions');
+  for (const person of [rep, accessFor('nick@cedargrowthco.com'), accessFor('gary@cedargrowthco.com')]) {
+    const prepared = await ask(person);
+    check(!('status' in prepared), `${person.email} can ask CRM Questions`);
+    if (!('status' in prepared)) {
+      const packed = `${prepared.instructions}\n${prepared.messages.map((turn) => turn.text).join('\n')}`;
+      check(prepared.instructions.includes('Sign in at /sales/signin') && !packed.includes('Secret Dispensary') && !packed.includes('OCM-SECRET'), `${person.email} help uses the guide and drops CRM fields`);
+      check(prepared.messages.length === 1 && prepared.messages[0].role === 'user', `${person.email} help sends only the question`);
+    }
+  }
+  const huge = await prepareHelp({
+    ...ctx(rep, {}),
+    request: new Request(`${ORIGIN}/api/sales/assistant`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', text: 'x'.repeat(1501) }] }),
+    }),
+  });
+  check('status' in huge && huge.status === 400, 'an overlong question is refused');
+}
+
+const assistantRoute = src('src/app/api/sales/assistant/route.ts');
+const helpSource = src('src/lib/sales/helpChat.ts');
+check(!assistantRoute.includes('crm_accounts') && !assistantRoute.includes('portalStore') && !assistantRoute.includes('metrc') && assistantRoute.includes('respondHelp'), 'the assistant route does not read CRM data');
+check(helpSource.includes('gateway(') && helpSource.includes('x-vercel-oidc-token') && helpSource.includes("VERCEL === '1'"), 'help uses the AI SDK gateway and treats Vercel OIDC as configured');
+check(helpSource.includes(HELP_NOT_SET_UP), 'help chat has a not-set-up message');
+
+{
+  const oidc = new Request('https://cedargrowth.vercel.app/api/sales/assistant', { headers: { 'x-vercel-oidc-token': 'runtime-token' } });
+  check(!helpGatewayConfigured({}), 'no key and no Vercel runtime is not configured');
+  check(!helpGatewayConfigured({ AI_GATEWAY_API_KEY: '   ', VERCEL: '0' }), 'a blank key and VERCEL=0 are not configured');
+  check(helpGatewayConfigured({ AI_GATEWAY_API_KEY: 'gw_test' }), 'an API key configures the gateway');
+  check(helpGatewayConfigured({ VERCEL: '1' }), 'VERCEL=1 configures the gateway without an env token');
+  check(helpGatewayConfigured({ VERCEL_ENV: 'preview' }), 'VERCEL_ENV configures the gateway');
+  check(helpGatewayConfigured({}, oidc), 'the x-vercel-oidc-token header configures the gateway');
+  check(helpGatewayConfigured({ VERCEL_OIDC_TOKEN: 'local-token' }), 'a local OIDC env token configures the gateway');
+
+  const prepared = { instructions: 'Answer from the guide.', messages: [{ role: 'user' as const, text: 'Where is Today?' }] };
+  let called = false;
+  const skipped = await respondHelp(prepared, { env: {}, stream: async function* () { called = true; yield 'no'; } });
+  check(!called && skipped.status === 503 && (await skipped.json()).reason === HELP_NOT_SET_UP, 'an unconfigured gateway is not called');
+
+  const logs: string[] = [];
+  const info = console.info;
+  console.info = (...args: unknown[]) => { logs.push(args.map(String).join(' ')); };
+  const failedCall = await respondHelp(prepared, {
+    env: { VERCEL: '1' },
+    stream: async function* () {
+      throw Object.assign(new Error('response body SECRET credits'), { name: 'GatewayResponseError', statusCode: 402, code: 'insufficient_credits' });
+    },
+  });
+  const authCall = await respondHelp(prepared, {
+    env: { VERCEL_ENV: 'production' },
+    request: oidc,
+    stream: async function* () {
+      throw Object.assign(new Error('token dump SECRET'), { name: 'GatewayAuthenticationError', statusCode: 401, code: 'unauthorized' });
+    },
+  });
+  console.info = info;
+  const failedBody = await failedCall.json() as { reason?: string };
+  const authBody = await authCall.json() as { reason?: string };
+  check(failedCall.status === 503 && failedBody.reason === HELP_NOT_SET_UP, 'a credits failure returns the not-set-up message');
+  check(authCall.status === 503 && authBody.reason === HELP_NOT_SET_UP, 'an auth failure returns the not-set-up message');
+  check(logs.some((line) => line === 'help gateway error status=402') && logs.some((line) => line === 'help gateway error status=401'), 'gateway failures log only the numeric status');
+  check(logs.every((line) => line.startsWith('help gateway error status=') && !line.includes('SECRET') && !line.includes('insufficient') && !line.includes('unauthorized')), 'gateway failure logs have no code or message');
+
+  const marker = 'UPSTREAM-BODY-TOKEN-SECRET';
+  const midLogs: string[] = [];
+  console.info = (...args: unknown[]) => { midLogs.push(args.map(String).join(' ')); };
+  const mid = await respondHelp(prepared, {
+    env: { VERCEL: '1' },
+    stream: async function* () {
+      yield 'Hello';
+      throw Object.assign(new Error(marker), { statusCode: 500, code: marker, message: marker });
+    },
+  });
+  const midText = await mid.text();
+  console.info = info;
+  check(mid.status === 200 && midText.startsWith('Hello') && midText.includes('[The assistant hit a problem. Please try again.]') && !midText.includes(marker), 'a mid-stream failure finishes with a generic line and no upstream body');
+  check(midLogs.length === 1 && midLogs[0] === 'help gateway error status=500' && !midLogs[0].includes(marker), 'a mid-stream failure log is only the status');
+
+  const ok = await respondHelp(prepared, {
+    env: {},
+    request: oidc,
+    stream: async function* () { yield 'Today is the first tab.'; },
+  });
+  check(ok.status === 200 && (await ok.text()) === 'Today is the first tab.', 'a request OIDC header still streams the answer');
+}
+check(src('src/lib/sales/portalRequests.ts').includes('AbortSignal.timeout(5000)') && src('src/lib/sales/portalRequests.ts').includes("'X-CRM-Signature'"), 'webhook times out at 5s and sets X-CRM-Signature');
+
+const migration = src('supabase/migrations/0160_crm_portal_requests.sql');
+const rollback = src('scripts/crm-rollback-0160.sql');
+const insertPolicy = migration.slice(migration.indexOf('crm_portal_requests_insert'), migration.indexOf('crm_portal_requests_select_own'));
+check(migration.includes('enable row level security') && migration.includes('force row level security'), '0160 enables and forces RLS');
+check(migration.includes("kind in ('upgrade', 'search')") && migration.includes("status in ('new', 'reviewing', 'planned', 'done', 'declined')"), '0160 checks kind and status');
+check(!migration.includes('for delete') && !migration.includes('grant delete'), '0160 has no delete');
+for (const email of REQUEST_TAB_EMAILS) check(insertPolicy.includes(`'${email}'`), `0160 insert policy includes ${email}`);
+check(migration.includes('public.crm_portal_is_admin()') && migration.includes('created_by = auth.uid()'), '0160 lets the owner insert and admins read');
+check(rollback.includes('crm_portal_requests_0160_backup') && rollback.includes('drop table public.crm_portal_requests') && rollback.includes('begin;') && rollback.includes('commit;'), '0160 rollback backs up rows, then drops the table, in one transaction');
+
+const guide = src('src/lib/portals/help-guide.md');
+check(guide.includes('Today') && guide.includes('Vape data') && guide.includes('does not know'), 'the guide names the tabs and tells the assistant not to guess');
+
+if (failed) {
+  console.error(`${failed} failed`);
+  process.exit(1);
+}
+console.log('portal help selftest passed');
