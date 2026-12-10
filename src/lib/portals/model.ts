@@ -47,11 +47,11 @@ export const ADMIN_EMAILS: readonly string[] = [
   'gary@cedargrowthco.com',
   'kevin@cedargrowthco.com',
   'ops@cedargrowthco.com',
+  'thomas@cedargrowthco.com',
 ];
 
 // The QC and logistics manager is added here when hired.
 export const PURCHASING_EMAILS: readonly string[] = [
-  'thomas@cedargrowthco.com',
   'ben@cedargrowthco.com',
 ];
 

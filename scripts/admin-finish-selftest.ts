@@ -25,10 +25,11 @@ const kevin = access('kevin@cedargrowthco.com');
 const ops = access('ops@cedargrowthco.com');
 const nick = access('nick@cedargrowthco.com', [{ brand: 'cedargrowth', deskRole: 'salesperson', revokedAt: null }]);
 const rep = access('rep1@cedargrowthco.com', [{ brand: 'cedargrowth', deskRole: 'salesperson', revokedAt: null }]);
-const buyer = access('thomas@cedargrowthco.com');
+const buyer = access('ben@cedargrowthco.com');
+const thomas = access('thomas@cedargrowthco.com');
 
 // ---- nav: admins open every portal
-for (const a of [gary, kevin, ops]) check(a.isAdmin && builtPortals(a).join() === 'sales,purchasing,admin,marketing', `${a.email}: Admin opens Sales, Purchasing, Admin and Marketing`);
+for (const a of [gary, kevin, ops, thomas]) check(a.isAdmin && builtPortals(a).join() === 'sales,purchasing,admin,marketing', `${a.email}: Admin opens Sales, Purchasing, Admin and Marketing`);
 check(builtPortals(nick).join() === 'sales' && builtPortals(buyer).join() === 'purchasing' && !builtPortals(rep).includes('admin'), 'non-admins do not get the Admin portal');
 const frame = src('src/components/portals/PortalFrame.tsx');
 check(frame.includes('builtPortals(access)') && frame.includes('portals.map') && frame.includes('PORTAL_PATH[item]'), 'the portal frame links every portal the person holds');

@@ -128,14 +128,15 @@ const input = { today: TODAY, crm, portal, alerts: [{ delivery: 'queued_email_no
   };
   const { employees, membershipsRead } = await buildRoster(source, new Map([['rep1@cedargrowthco.com', 3], ['gone@cedargrowthco.com', 1]]));
   const by = (email: string) => employees.find((e) => e.email === email);
-  check(membershipsRead && employees.length === 9, 'roster: 3 admins, Nick, 2 purchasing, 1 rep, 1 rep without a readable address, 1 revoked rep; Bond rows excluded');
+  check(membershipsRead && employees.length === 9, 'roster: 4 admins, Nick, 1 purchasing, 1 rep, 1 rep without a readable address, 1 revoked rep; Bond rows excluded');
   check(by('gone@cedargrowthco.com')?.status === 'revoked' && by('gone@cedargrowthco.com')?.portals.length === 0 && by('gone@cedargrowthco.com')?.roles.join() === 'Salesperson (revoked)', 'roster: a revoked member is listed as revoked with no portal access');
   check(by('rep1@cedargrowthco.com')?.status === 'active' && by('rep1@cedargrowthco.com')?.lastSignInAt === '2026-12-01T15:00:00Z' && by('rep1@cedargrowthco.com')?.accounts === 3, 'roster: status, last sign-in and assigned account count');
   check(by('gary@cedargrowthco.com')?.status === 'active' && by('gary@cedargrowthco.com')?.lastSignInAt === null && by('gary@cedargrowthco.com')?.accounts === 0, 'roster: allowlist-only staff show no sign-in time (not recorded)');
   check(!employees.some((e) => (e.email ?? '').includes('bond') || e.name === 'Bond Person'), 'roster: no Bond membership appears');
   check(by('gary@cedargrowthco.com')?.roles.join() === 'Admin' && by('gary@cedargrowthco.com')?.portals.map((p) => p.portal).join() === 'sales,purchasing,admin,marketing', 'roster: an admin can open every portal, Marketing included');
   check(by('nick@cedargrowthco.com')?.roles.join() === 'Sales manager' && by('nick@cedargrowthco.com')?.portals.map((p) => p.portal).join() === 'sales', 'roster: Nick is the sales manager with Sales access');
-  check(by('thomas@cedargrowthco.com')?.roles.join() === 'Purchasing' && by('thomas@cedargrowthco.com')?.portals[0]?.portal === 'purchasing', 'roster: purchasing staff have Purchasing access');
+  check(by('thomas@cedargrowthco.com')?.roles.join() === 'Admin' && by('thomas@cedargrowthco.com')?.portals.map((p) => p.portal).join() === 'sales,purchasing,admin,marketing', 'roster: thomas is an admin and can open every portal');
+  check(by('ben@cedargrowthco.com')?.roles.join() === 'Purchasing' && by('ben@cedargrowthco.com')?.portals.map((p) => p.portal).join() === 'purchasing', 'roster: ben has Purchasing only and no Sales portal');
   check(by('rep1@cedargrowthco.com')?.name === 'Rep One' && by('rep1@cedargrowthco.com')?.roles.join() === 'Salesperson', 'roster: a desk salesperson with name, lower-cased email and role');
   check(by('ops@cedargrowthco.com')?.source.join() === 'allowlist,membership' && by('ops@cedargrowthco.com')?.roles.includes('CRM administrator'), 'roster: an allowlisted admin who also has a membership appears once');
   check(employees.some((e) => e.email === null && e.roles.join() === 'Salesperson'), 'roster: a member whose address cannot be read is still listed, without inventing one');
@@ -165,11 +166,11 @@ const input = { today: TODAY, crm, portal, alerts: [{ delivery: 'queued_email_no
   const purchasingPeople = await emailsOf('purchasing');
   const adminPeople = await emailsOf('admin');
   const marketingPeople = await emailsOf('marketing');
-  check(salesPeople.includes('nick@cedargrowthco.com') && salesPeople.includes('rep1@cedargrowthco.com') && salesPeople.includes('gary@cedargrowthco.com') && salesPeople.includes('kevin@cedargrowthco.com') && salesPeople.includes('ops@cedargrowthco.com'), 'Employees: sales portal lists the sales manager, salespeople and admins');
+  check(salesPeople.includes('nick@cedargrowthco.com') && salesPeople.includes('rep1@cedargrowthco.com') && salesPeople.includes('gary@cedargrowthco.com') && salesPeople.includes('kevin@cedargrowthco.com') && salesPeople.includes('ops@cedargrowthco.com') && salesPeople.includes('thomas@cedargrowthco.com') && !salesPeople.includes('ben@cedargrowthco.com'), 'Employees: sales portal lists the sales manager, salespeople and admins, not ben');
   check(purchasingPeople.includes('thomas@cedargrowthco.com') && purchasingPeople.includes('ben@cedargrowthco.com') && purchasingPeople.includes('gary@cedargrowthco.com'), 'Employees: purchasing portal lists purchasing staff and admins');
-  check(adminPeople.slice().sort().join() === 'gary@cedargrowthco.com,kevin@cedargrowthco.com,ops@cedargrowthco.com', 'Employees: admin portal lists only the three admins');
-  check(marketingPeople.includes('gary@cedargrowthco.com') && marketingPeople.includes('kevin@cedargrowthco.com') && marketingPeople.includes('ops@cedargrowthco.com') && !marketingPeople.includes('nick@cedargrowthco.com'), 'Employees: marketing portal lists the admins who can open it, not Nick');
-  check(ADMIN_EMAILS.slice().sort().join() === 'gary@cedargrowthco.com,kevin@cedargrowthco.com,ops@cedargrowthco.com' && SALES_MANAGER_EMAILS.join() === 'nick@cedargrowthco.com', 'allowlists: three admins, Nick is the sales manager');
+  check(adminPeople.slice().sort().join() === 'gary@cedargrowthco.com,kevin@cedargrowthco.com,ops@cedargrowthco.com,thomas@cedargrowthco.com', 'Employees: admin portal lists the four admins');
+  check(marketingPeople.includes('gary@cedargrowthco.com') && marketingPeople.includes('kevin@cedargrowthco.com') && marketingPeople.includes('ops@cedargrowthco.com') && marketingPeople.includes('thomas@cedargrowthco.com') && !marketingPeople.includes('nick@cedargrowthco.com') && !marketingPeople.includes('ben@cedargrowthco.com'), 'Employees: marketing portal lists the admins who can open it, not Nick or ben');
+  check(ADMIN_EMAILS.slice().sort().join() === 'gary@cedargrowthco.com,kevin@cedargrowthco.com,ops@cedargrowthco.com,thomas@cedargrowthco.com' && SALES_MANAGER_EMAILS.join() === 'nick@cedargrowthco.com', 'allowlists: four admins, Nick is the sales manager');
   check(accountScopeFor(nickAccess) === 'all' && !nickAccess.isAdmin && accountScopeFor(repAccess) === 'own' && !repAccess.isAdmin, 'Nick sees every sales account and is not an admin; a salesperson sees only their own');
   for (const path of ADMIN_PAGES) {
     check(adminPageStatus(true, repAccess, true, path) === 403 && adminPageStatus(true, nickAccess, true, path) === 403 && adminPageStatus(true, admin, true, path) === 200, `${path}: salesperson and Nick get 403, an admin is allowed`);

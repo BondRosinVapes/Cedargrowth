@@ -37,7 +37,7 @@ const gary = resolvePortalAccess({ email: 'gary@cedargrowthco.com', emailConfirm
 const nick = resolvePortalAccess({ email: 'nick@cedargrowthco.com', emailConfirmed: true, userId: 'u-nick', memberships: [{ brand: 'cedargrowth', deskRole: 'salesperson', revokedAt: null }] });
 const kevin = resolvePortalAccess({ email: 'kevin@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
 const rep = resolvePortalAccess({ email: 'rep1@cedargrowthco.com', emailConfirmed: true, userId: 'u-rep1', memberships: [{ brand: 'cedargrowth', deskRole: 'salesperson', revokedAt: null }] });
-const buyer = resolvePortalAccess({ email: 'thomas@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
+const buyer = resolvePortalAccess({ email: 'ben@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
 
 check(nick.roles.includes('sales_manager') && gary.roles.includes('admin'), 'fixtures: Nick is the sales manager, Gary an admin');
 

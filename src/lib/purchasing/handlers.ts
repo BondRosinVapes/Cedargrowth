@@ -1,4 +1,4 @@
-// Purchasing API. Writes: purchasing staff (thomas@, ben@) and admins.
+// Purchasing API. Writes: purchasing staff (ben@) and admins.
 // Reads, quoted prices included: any signed-in portal user (Gary, Dec 3 2026:
 // purchasing costs are visible to all signed-in portal users). No orders, no
 // Canix, nothing sent.

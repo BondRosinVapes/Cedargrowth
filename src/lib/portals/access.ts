@@ -2,8 +2,8 @@
 // session.ts feeds it a verified session; tests feed it fixtures.
 //
 // Rules (Gary, Dec 3 2026):
-// - admins (gary@, kevin@, ops@) can open every portal, Marketing included.
-// - purchasing users (thomas@, ben@) open Purchasing only.
+// - admins (gary@, kevin@, ops@, thomas@) can open every portal, Marketing included.
+// - purchasing users (ben@) open Purchasing only.
 // - the marketing coordinator (allowlist, empty until named) opens Marketing only.
 // - salespeople open Sales only and see only their own accounts.
 // - email and password sign-in, no MFA.
