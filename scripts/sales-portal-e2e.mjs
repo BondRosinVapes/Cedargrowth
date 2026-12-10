@@ -106,19 +106,31 @@ async function desktopNav(page, width) {
 async function scrollState(page) {
   return page.evaluate(() => {
     const doc = document.scrollingElement;
+    const main = document.getElementById('content');
     const desk = document.querySelector('.crm-desk > div');
     const over = (el) => !!el && el.scrollHeight > el.clientHeight + 1;
     const wide = (el) => !!el && el.scrollWidth > el.clientWidth + 1;
-    if (desk) desk.scrollTop = desk.scrollHeight;
+    if (main) main.scrollTop = main.scrollHeight;
     return {
       doc: over(doc),
       desk: over(desk),
+      main: over(main),
       docWide: wide(doc),
       deskWide: wide(desk),
-      reached: !desk || desk.scrollTop + desk.clientHeight >= desk.scrollHeight - 2,
+      mainWide: wide(main),
+      reached: !main || main.scrollTop + main.clientHeight >= main.scrollHeight - 2,
       docPair: doc ? `${doc.scrollHeight}/${doc.clientHeight}` : 'none',
-      deskPair: desk ? `${desk.scrollHeight}/${desk.clientHeight}` : 'none',
+      mainPair: main ? `${main.scrollHeight}/${main.clientHeight}` : 'none',
     };
+  });
+}
+
+async function headerGap(page) {
+  return page.evaluate(() => {
+    const header = document.querySelector('body > header');
+    const desk = document.querySelector('.crm-desk');
+    if (!header || !desk) return null;
+    return desk.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
   });
 }
 
@@ -346,10 +358,12 @@ try {
         const res = await page.goto(`${BASE}${path}`);
         check(res?.ok(), `${path} opens at ${width}px`);
         await page.getByRole('heading', { name: heading, level: 1 }).waitFor();
+        const gap = await headerGap(page);
+        check(gap !== null && Math.abs(gap) < 1, `${path} at ${width}px has no header gap or overlap (${gap})`);
         const state = await scrollState(page);
-        const scrolling = Number(state.doc) + Number(state.desk);
-        check(!state.doc && scrolling <= 1, `${path} at ${width}px has one scroll owner, the desk (${state.docPair} document, ${state.deskPair} desk)`);
-        check(!state.docWide && !state.deskWide && state.reached, `${path} at ${width}px reaches the last row with no horizontal overflow`);
+        const scrolling = Number(state.doc) + Number(state.desk) + Number(state.main);
+        check(!state.doc && !state.desk && scrolling <= 1, `${path} at ${width}px scrolls only the main (${state.docPair} document, ${state.mainPair} main)`);
+        check(!state.docWide && !state.deskWide && !state.mainWide && state.reached, `${path} at ${width}px reaches the last row with no horizontal overflow`);
       }
     });
   }
@@ -371,7 +385,43 @@ try {
       const cls = await page.evaluate(() => window.__cls || 0);
       check(cls < 0.1, `/sales CLS at ${width}px is ${cls.toFixed(3)}`);
     }
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto(`${BASE}/sales`);
+    await page.getByRole('heading', { name: 'Sales', level: 1 }).waitFor();
+    await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+    const overlap = await headerGap(page);
+    check(overlap !== null && Math.abs(overlap) < 1, `font-size 32px has no header overlap (${overlap})`);
+    await page.evaluate(() => { document.documentElement.style.fontSize = ''; document.documentElement.style.zoom = '2'; });
+    const zoomed = await headerGap(page);
+    check(zoomed !== null && Math.abs(zoomed) < 1, `zoom 2 has no header gap (${zoomed})`);
   });
+
+  for (const width of [375, 1024]) {
+    await asRole('rep', async (page) => {
+      await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+      await page.goto(`${BASE}/sales#accounts`);
+      await page.getByRole('button', { name: 'Field Store 01' }).waitFor();
+      await page.evaluate(() => {
+        const active = document.activeElement;
+        if (active instanceof HTMLElement) active.blur();
+      });
+      await page.keyboard.press('Tab');
+      const onSkip = await page.getByRole('link', { name: 'Skip to content' }).evaluate((el) => el === document.activeElement);
+      check(onSkip, `${width}px Tab lands on the skip link before PageDown`);
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.activeElement?.id === 'content');
+      const beforeBox = await page.evaluate(() => {
+        const el = document.getElementById('content');
+        return { top: el.scrollTop, h: el.scrollHeight, c: el.clientHeight, id: document.activeElement?.id || '' };
+      });
+      await page.keyboard.press('PageDown');
+      const afterPage = await page.evaluate(() => document.getElementById('content').scrollTop);
+      check(afterPage > beforeBox.top, `${width}px PageDown scrolls the main (${beforeBox.top} to ${afterPage}, ${beforeBox.h}/${beforeBox.c}, focus ${beforeBox.id})`);
+      await page.keyboard.press('Space');
+      const afterSpace = await page.evaluate(() => document.getElementById('content').scrollTop);
+      check(afterSpace > afterPage, `${width}px Space scrolls the main (${afterPage} to ${afterSpace})`);
+    });
+  }
 
   await browser.close();
 } catch (error) {
