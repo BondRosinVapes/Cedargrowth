@@ -144,7 +144,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
       {drawer === 'contact' ? <Drawer title="Add a contact" onClose={() => setDrawer(null)}><ContactForm rows={rows} accountId={storeId} onSave={async (body) => { const res = await run({ action: 'add_contact', ...body }, 'Contact saved'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
       {drawer === 'add' ? <Drawer title="Add a store" onClose={() => setDrawer(null)}><AddStore canPriority={!!data.canSetPriority} onSave={async (body) => { const res = await run({ action: 'add_store', ...body }, 'Store added'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
       {drawer === 'pitch' ? <Drawer title="Pitch sheet" onClose={() => setDrawer(null)}><Pitch rows={rows} route={data.todayRoute ?? null} /></Drawer> : null}
-      {drawer === 'store' && store ? <Drawer title={store.displayName} onClose={() => setDrawer(null)} wide><StorePanel row={store} canPriority={!!data.canSetPriority} drops={(data.drops ?? []).filter((item) => item.accountId === store.id)} contacts={(data.contacts ?? []).filter((item) => item.accountId === store.id)} onSave={(body) => run({ action: 'save_account', accountId: store.id, ...body }, 'Account saved')} onContact={() => setDrawer('contact')} onSamples={() => setDrawer('samples')} onActivity={() => setDrawer('activity')} onRoute={() => { setDrawer(null); choose('route'); }} /></Drawer> : null}
+      {drawer === 'store' && store ? <Drawer title={store.displayName} onClose={() => setDrawer(null)} wide><StorePanel row={store} canPriority={!!data.canSetPriority} fieldReady={fieldReady} drops={(data.drops ?? []).filter((item) => item.accountId === store.id)} contacts={(data.contacts ?? []).filter((item) => item.accountId === store.id)} onSave={(body) => run({ action: 'save_account', accountId: store.id, ...body }, 'Account saved')} onContact={() => setDrawer('contact')} onSamples={() => setDrawer('samples')} onActivity={() => setDrawer('activity')} onRoute={() => { setDrawer(null); choose('route'); }} /></Drawer> : null}
       {drawer === 'samples' && storeId ? <Drawer title="Drop samples" onClose={() => setDrawer('store')}><SampleForm onSave={async (body) => { const res = await run({ action: 'drop_samples', accountId: storeId, ...body }, 'Samples logged'); if (res.ok) setDrawer('store'); }} /></Drawer> : null}
       {drawer === 'activity' && storeId ? <Drawer title="Log activity" onClose={() => setDrawer('store')}><ActivityForm onSave={async (body) => { const res = await run({ action: 'log_activity', accountId: storeId, touch: true, ...body }, 'Activity logged'); if (res.ok) setDrawer('store'); }} /></Drawer> : null}
     </div>
@@ -261,6 +261,16 @@ function Pipeline({ columns, onOpen }: { columns: { stage: string; label: string
   );
 }
 
+function storePhoneLink(phone: string | null, id: string) {
+  if (!phone) return null;
+  return <a data-testid={`cg-phone-${id}`} href={`tel:${phone}`}>{phone}</a>;
+}
+
+function storeSiteLink(website: string | null, id: string) {
+  if (!website || !/^https?:\/\//i.test(website)) return null;
+  return <a data-testid={`cg-site-${id}`} href={website} target="_blank" rel="noopener noreferrer">{website.replace(/^https?:\/\//i, '')}</a>;
+}
+
 function Accounts({ rows, fieldReady, filters, setFilters, page, setPage, onOpen, onAdd }: { rows: Row[]; fieldReady: boolean; filters: { q: string; priority: string; wave: string; region: string; stage: string; website: string; sort: string }; setFilters: (next: typeof filters) => void; page: number; setPage: (n: number) => void; onOpen: (id: string) => void; onAdd: () => void }) {
   const shown = filterAccounts(rows as never, { q: filters.q, priority: filters.priority || null, wave: filters.wave ? Number(filters.wave) : null, region: filters.region || null, stage: filters.stage || null, website: filters.website === 'has' || filters.website === 'none' ? filters.website : null, sort: filters.sort as 'priority' });
   const slice = shown.slice(0, page);
@@ -276,14 +286,14 @@ function Accounts({ rows, fieldReady, filters, setFilters, page, setPage, onOpen
         <Select testid="cg-filter-wave" label="Wave" value={filters.wave} onChange={(wave) => setFilters({ ...filters, wave })} options={[['', 'Any wave'], ['1', '1'], ['2', '2'], ['3', '3']]} />
         <Select testid="cg-filter-region" label="Region" value={filters.region} onChange={(region) => setFilters({ ...filters, region })} options={[['', 'Any region'], ...NY_REGIONS.map((item) => [item, item] as [string, string]), ['Region unknown', 'Region unknown']]} />
         <Select testid="cg-filter-stage" label="Stage" value={filters.stage} onChange={(stage) => setFilters({ ...filters, stage })} options={[['', 'Any stage'], ...ACCOUNT_STAGES.map((item) => [item, ACCOUNT_STAGE_LABEL[item]] as [string, string])]} />
-        <Select testid="cg-filter-website" label="Website" value={filters.website} onChange={(website) => setFilters({ ...filters, website })} options={[['', 'Any website'], ['has', 'Has website'], ['none', 'No website']]} />
+        {fieldReady ? <Select testid="cg-filter-website" label="Website" value={filters.website} onChange={(website) => setFilters({ ...filters, website })} options={[['', 'Any website'], ['has', 'Has website'], ['none', 'No website']]} /> : null}
         <Select testid="cg-sort" label="Sort" value={filters.sort} onChange={(sort) => setFilters({ ...filters, sort })} options={[['priority', 'Priority'], ['rosin', 'Rosin vapes'], ['vape', 'Vape sales'], ['total', 'Total store sales'], ['name', 'Name']]} />
       </div>
       <p className={TYPE.meta}>{shown.length} stores</p>
-      {fieldReady ? null : <FieldNote>Website, opening package and buyer fields need migration 0157. Stage, priority, notes and follow-up still save.</FieldNote>}
+      {fieldReady ? null : <FieldNote>Phone, website, opening package and buyer fields need migration 0157. Stage, priority, notes and follow-up still save.</FieldNote>}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-caption">
-          <thead><tr>{['Priority', 'Store', 'City', 'Stage', 'Next step', 'Rosin vapes', 'All vapes', 'Follow-up', 'Package', 'Website'].map((h) => <th key={h} className="border-b border-hairline p-2">{h}</th>)}</tr></thead>
+          <thead><tr>{['Priority', 'Store', 'City', 'Stage', 'Next step', 'Rosin vapes', 'All vapes', 'Follow-up', 'Package', ...(fieldReady ? ['Phone', 'Website'] : [])].map((h) => <th key={h} className="border-b border-hairline p-2">{h}</th>)}</tr></thead>
           <tbody>
             {slice.map((row) => (
               <tr key={row.id} className="border-b border-hairline">
@@ -296,7 +306,8 @@ function Accounts({ rows, fieldReady, filters, setFilters, page, setPage, onOpen
                 <td className="p-2 tabular-nums">{formatThousands(row.vapeK)}</td>
                 <td className="p-2">{row.followUpOn ?? ''}</td>
                 <td className="p-2">{row.packageLabel}</td>
-                <td className="p-2">{row.website ? <a href={row.website} className="underline">{row.website.replace(/^https?:\/\//, '')}</a> : ''}</td>
+                {fieldReady ? <td className="p-2">{storePhoneLink(row.storePhone, row.id)}</td> : null}
+                {fieldReady ? <td className="p-2">{storeSiteLink(row.website, row.id)}</td> : null}
               </tr>
             ))}
           </tbody>
@@ -525,12 +536,13 @@ function AddStore({ canPriority, onSave }: { canPriority: boolean; onSave: (body
   );
 }
 
-function StorePanel({ row, canPriority, drops, contacts, onSave, onContact, onSamples, onActivity, onRoute }: { row: Row; canPriority: boolean; drops: Drop[]; contacts: Contact[]; onSave: (body: Record<string, unknown>) => void; onContact: () => void; onSamples: () => void; onActivity: () => void; onRoute: () => void }) {
+function StorePanel({ row, canPriority, fieldReady, drops, contacts, onSave, onContact, onSamples, onActivity, onRoute }: { row: Row; canPriority: boolean; fieldReady: boolean; drops: Drop[]; contacts: Contact[]; onSave: (body: Record<string, unknown>) => void; onContact: () => void; onSamples: () => void; onActivity: () => void; onRoute: () => void }) {
   const [form, setForm] = useState({ accountStage: row.stage ?? 'target', priority: row.priority ?? '', wave: row.wave ? String(row.wave) : '', followUpOn: row.followUpOn ?? '', openingPackage: row.openingPackage ?? '', nextStep: row.nextStep, buyerName: row.buyerName ?? '', storePhone: row.storePhone ?? '', storeEmail: row.storeEmail ?? '', notes: row.notes, website: row.website ?? '' });
   return (
     <div className="flex flex-col gap-3">
       <p className={TYPE.meta}>{row.wave ? `Wave ${row.wave}` : 'No wave'}{row.licenseName ? `, Licensed as ${row.licenseName}` : ''}</p>
       <p className={TYPE.body}>{[row.street, row.city, row.postalCode, row.region].filter(Boolean).join(', ')}</p>
+      {fieldReady ? <div className="flex flex-col gap-1">{storePhoneLink(row.storePhone, 'panel')}{storeSiteLink(row.website, 'panel')}</div> : null}
       <div className="flex flex-wrap gap-2">
         <button type="button" className={`${btn} ${BTN_OUTLINE}`} onClick={onContact}>+ Contact</button>
         <button type="button" data-testid="cg-panel-route" className={`${btn} ${BTN_OUTLINE}`} onClick={onRoute}>+ Route</button>
@@ -539,7 +551,7 @@ function StorePanel({ row, canPriority, drops, contacts, onSave, onContact, onSa
       </div>
       <div className="border border-hairline bg-bone p-3"><h3 className={TYPE.label}>Why this account</h3><p className={TYPE.body}>{row.why}</p></div>
       <div className="border border-hairline p-3"><h3 className={TYPE.label}>Pitch points</h3><p className={TYPE.body}>{PITCH_PRICE_NOTE}</p><p className={TYPE.meta}>Ask: {row.nextStep}</p></div>
-      <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); onSave({ ...form, wave: form.wave ? Number(form.wave) : null, priority: form.priority || null, openingPackage: form.openingPackage || null }); }}>
+      <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const { storePhone, website, ...rest } = form; onSave({ ...rest, wave: form.wave ? Number(form.wave) : null, priority: form.priority || null, openingPackage: form.openingPackage || null, ...(fieldReady ? { storePhone, website } : {}) }); }}>
         <Select testid="cg-stage" label="Stage" value={form.accountStage} onChange={(accountStage) => setForm({ ...form, accountStage })} options={ACCOUNT_STAGES.map((item) => [item, ACCOUNT_STAGE_LABEL[item]])} />
         <Select testid="cg-priority" label="Priority" value={form.priority} onChange={(priority) => setForm({ ...form, priority })} options={[['', 'Not set'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['verify_open', 'Verify open']]} />
         {!canPriority ? <p className={TYPE.meta}>Only the sales manager or an admin sets wave and priority. Other fields still save.</p> : null}
@@ -547,8 +559,9 @@ function StorePanel({ row, canPriority, drops, contacts, onSave, onContact, onSa
         <Select testid="cg-package" label="Opening package" value={form.openingPackage} onChange={(openingPackage) => setForm({ ...form, openingPackage })} options={[['', 'None yet'], ...OPENING_PACKAGES.map((item) => [item.id, item.label] as [string, string])]} />
         <input data-testid="cg-next" className={input} aria-label="Next step" value={form.nextStep} onChange={(e) => setForm({ ...form, nextStep: e.target.value })} />
         <input data-testid="cg-buyer" className={input} aria-label="Buyer" value={form.buyerName} onChange={(e) => setForm({ ...form, buyerName: e.target.value })} />
-        <input className={input} aria-label="Store phone" value={form.storePhone} onChange={(e) => setForm({ ...form, storePhone: e.target.value })} />
+        {fieldReady ? <input data-testid="cg-phone" className={input} aria-label="Phone" value={form.storePhone} onChange={(e) => setForm({ ...form, storePhone: e.target.value })} /> : null}
         <input className={input} aria-label="Store email" value={form.storeEmail} onChange={(e) => setForm({ ...form, storeEmail: e.target.value })} />
+        {fieldReady ? <input data-testid="cg-website" className={input} aria-label="Website" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} /> : null}
         <textarea data-testid="cg-notes" className={input} aria-label="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
         <button type="submit" data-testid="cg-panel-save" className={`${btn} ${BTN_PRIMARY}`}>Save</button>
       </form>

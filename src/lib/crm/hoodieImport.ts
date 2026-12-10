@@ -316,6 +316,11 @@ export function centsOf(value: string | null): bigint | null {
 
 export const NAME_TOWN_ONLY = 'Matched by name and town only, no license number. Confirm before publishing.';
 
+// Dispensary sales files matched here do not carry phone or website.
+// fillBlankStoreContact is the rule for a later directory import after
+// matchStore returns one account. It writes nothing by itself.
+export { fillBlankStoreContact } from './accountContact';
+
 export function matchStore(input: {
   nameRaw: string;
   geography: HoodieGeography;
