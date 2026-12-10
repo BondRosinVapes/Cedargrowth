@@ -21,6 +21,7 @@
     "test:google": "node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/google-selftest.ts && sh scripts/crm-0156-selftest.sh"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.119",
     "@supabase/supabase-js": "^2.111.0",
     "ai": "^7.1.4",
     "framer-motion": "^13.0.0",
