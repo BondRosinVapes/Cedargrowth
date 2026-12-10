@@ -28,6 +28,7 @@ export function helpGatewayConfigured(
   env: Record<string, string | undefined> = process.env,
   request?: { headers: { get(name: string): string | null } },
 ): boolean {
+  if (env.CLAUDE_API_KEY?.trim()) return true;
   if (env.AI_GATEWAY_API_KEY?.trim()) return true;
   if (env.VERCEL === '1' || Boolean(env.VERCEL_ENV?.trim())) return true;
   if (request?.headers.get('x-vercel-oidc-token')?.trim()) return true;
@@ -137,10 +138,27 @@ function notSetUp(): Response {
   return Response.json({ ok: false, reason: HELP_NOT_SET_UP }, { status: 503, headers: HELP_HEADERS });
 }
 
+// The Vercel AI Gateway free tier has no Claude models (Dec 10 2026: every
+// question failed with RestrictedModelsError). When CLAUDE_API_KEY is set the
+// chat calls Anthropic directly with it; otherwise it uses the gateway.
+export function directClaudeModel(gatewayModel: string, env: Record<string, string | undefined> = process.env): string | null {
+  if (!env.CLAUDE_API_KEY?.trim()) return null;
+  const named = env.CLAUDE_MODEL?.trim();
+  if (named) return named;
+  const bare = gatewayModel.startsWith('anthropic/') ? gatewayModel.slice('anthropic/'.length) : gatewayModel;
+  return bare.replace(/\./g, '-');
+}
+
 async function* gatewayText(input: { model: string; instructions: string; messages: HelpTurn[]; crm: HelpCrm }): AsyncIterable<string> {
   const { streamText, gateway, isStepCount } = await import('ai');
+  const direct = directClaudeModel(input.model);
+  let model: Parameters<typeof streamText>[0]['model'] = gateway(input.model);
+  if (direct) {
+    const { createAnthropic } = await import('@ai-sdk/anthropic');
+    model = createAnthropic({ apiKey: process.env.CLAUDE_API_KEY?.trim() })(direct);
+  }
   const result = streamText({
-    model: gateway(input.model),
+    model,
     instructions: input.instructions,
     messages: input.messages.map((turn) => ({ role: turn.role, content: turn.text })),
     tools: helpTools(input.crm),

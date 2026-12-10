@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolvePortalAccess, NO_ACCESS, type PortalAccess } from '../src/lib/portals/access.ts';
 import { REQUEST_TAB_EMAILS, canUseRequestTabs } from '../src/lib/portals/model.ts';
-import { HELP_NOT_SET_UP, helpGatewayConfigured, helpModel, prepareHelp, resetHelpRateLimit, respondHelp } from '../src/lib/sales/helpChat.ts';
+import { HELP_NOT_SET_UP, directClaudeModel, helpGatewayConfigured, helpModel, prepareHelp, resetHelpRateLimit, respondHelp } from '../src/lib/sales/helpChat.ts';
 import { HELP_TABLES, helpTools, memoryHelpCrm } from '../src/lib/sales/helpLookup.ts';
 import { visibleHelpTabs } from '../src/lib/sales/helpPanel.ts';
 import { SEND_FAILED, SENT, handlePortalRequest, handlePortalRequestList, signCrmWebhook, webhookJson, type RequestStore } from '../src/lib/sales/portalRequests.ts';
@@ -165,6 +165,11 @@ resetHelpRateLimit();
   });
   check('status' in huge && huge.status === 400, 'an overlong question is refused');
 }
+
+check(directClaudeModel('anthropic/claude-sonnet-5.5', { CLAUDE_API_KEY: 'k' }) === 'claude-sonnet-5-5', 'with CLAUDE_API_KEY the chat calls Claude directly (claude-sonnet-5-5)');
+check(directClaudeModel('anthropic/claude-sonnet-5.5', {}) === null, 'without CLAUDE_API_KEY the chat uses the gateway');
+check(directClaudeModel('anthropic/claude-sonnet-5.5', { CLAUDE_API_KEY: 'k', CLAUDE_MODEL: 'claude-opus-5-5' }) === 'claude-opus-5-5', 'CLAUDE_MODEL overrides the direct model');
+check(helpGatewayConfigured({ CLAUDE_API_KEY: 'k' }), 'CLAUDE_API_KEY alone switches the chat on');
 
 const assistantRoute = src('src/app/api/sales/assistant/route.ts');
 const helpSource = src('src/lib/sales/helpChat.ts');
