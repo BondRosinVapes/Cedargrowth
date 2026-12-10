@@ -32,16 +32,16 @@ export function helpGatewayConfigured(
   return Boolean(env.VERCEL_OIDC_TOKEN?.trim());
 }
 
+const HELP_STREAM_PROBLEM = '\n\n[The assistant hit a problem. Please try again.]';
+
 export function helpGatewayFailureLabel(error: unknown): string {
   const record = error && typeof error === 'object' ? (error as Record<string, unknown>) : {};
   const status = typeof record.statusCode === 'number' ? record.statusCode : typeof record.status === 'number' ? record.status : undefined;
-  const code = typeof record.code === 'string' ? record.code : undefined;
-  const name = error instanceof Error ? error.name : 'Error';
-  return [name, status, code].filter((part) => part !== undefined).join(' ');
+  return typeof status === 'number' && Number.isFinite(status) ? String(status) : 'unknown';
 }
 
 function logGatewayFailure(error: unknown): void {
-  console.info(`help gateway ${helpGatewayFailureLabel(error)}`);
+  console.info(`help gateway error status=${helpGatewayFailureLabel(error)}`);
 }
 
 export function helpModel(env: Record<string, string | undefined> = process.env): string {
@@ -143,7 +143,8 @@ async function* gatewayText(input: { model: string; instructions: string; messag
 }
 
 // Calls the AI SDK gateway. A failure before any text (auth, credits) becomes
-// the friendly not-set-up response. The log line is only the status and code.
+// the friendly not-set-up response. A later failure stays in the stream as a
+// generic line. The log line is only a numeric HTTP status.
 export async function respondHelp(
   prepared: PreparedHelp,
   options: {
@@ -176,7 +177,8 @@ export async function respondHelp(
         controller.close();
       } catch (error) {
         logGatewayFailure(error);
-        controller.error(error);
+        controller.enqueue(encoder.encode(HELP_STREAM_PROBLEM));
+        controller.close();
       }
     },
   });

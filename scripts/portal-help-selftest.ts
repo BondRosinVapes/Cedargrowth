@@ -204,8 +204,23 @@ check(helpSource.includes(HELP_NOT_SET_UP), 'help chat has a not-set-up message'
   const authBody = await authCall.json() as { reason?: string };
   check(failedCall.status === 503 && failedBody.reason === HELP_NOT_SET_UP, 'a credits failure returns the not-set-up message');
   check(authCall.status === 503 && authBody.reason === HELP_NOT_SET_UP, 'an auth failure returns the not-set-up message');
-  check(logs.some((line) => line.includes('402') && line.includes('insufficient_credits')) && logs.some((line) => line.includes('401') && line.includes('unauthorized')), 'gateway failures log status and code');
-  check(logs.every((line) => !line.includes('SECRET')), 'gateway failures do not log the response body');
+  check(logs.some((line) => line === 'help gateway error status=402') && logs.some((line) => line === 'help gateway error status=401'), 'gateway failures log only the numeric status');
+  check(logs.every((line) => line.startsWith('help gateway error status=') && !line.includes('SECRET') && !line.includes('insufficient') && !line.includes('unauthorized')), 'gateway failure logs have no code or message');
+
+  const marker = 'UPSTREAM-BODY-TOKEN-SECRET';
+  const midLogs: string[] = [];
+  console.info = (...args: unknown[]) => { midLogs.push(args.map(String).join(' ')); };
+  const mid = await respondHelp(prepared, {
+    env: { VERCEL: '1' },
+    stream: async function* () {
+      yield 'Hello';
+      throw Object.assign(new Error(marker), { statusCode: 500, code: marker, message: marker });
+    },
+  });
+  const midText = await mid.text();
+  console.info = info;
+  check(mid.status === 200 && midText.startsWith('Hello') && midText.includes('[The assistant hit a problem. Please try again.]') && !midText.includes(marker), 'a mid-stream failure finishes with a generic line and no upstream body');
+  check(midLogs.length === 1 && midLogs[0] === 'help gateway error status=500' && !midLogs[0].includes(marker), 'a mid-stream failure log is only the status');
 
   const ok = await respondHelp(prepared, {
     env: {},
