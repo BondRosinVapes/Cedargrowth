@@ -18,6 +18,7 @@ const TAB_LABEL: Record<(typeof PORTAL_TABS)[number], string> = {
   samples: 'Samples',
   data: 'Vape data',
   prerolls: 'Pre-roll data',
+  future: 'Future contacts',
 };
 
 type Turn = { role: 'user' | 'assistant'; text: string };

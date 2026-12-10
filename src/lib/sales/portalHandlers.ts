@@ -100,7 +100,11 @@ async function load(ctx: PortalCtx): Promise<Loaded | SalesResult> {
   });
   const ids = new Set(rows.map((row) => row.id));
   const scope = rows;
-  const contacts = contactsRes.state === 'ok' ? contactsRes.value.filter((row) => row.accountId === null || ids.has(row.accountId)) : [];
+  // Contacts not yet placed on a store: the sales manager and admins see all
+  // of them; a salesperson sees only the ones they added themselves.
+  const seesUnplaced = canSetTargets(ctx.access);
+  const self = me(ctx);
+  const contacts = contactsRes.state === 'ok' ? contactsRes.value.filter((row) => (row.accountId === null ? seesUnplaced || row.createdBy === self : ids.has(row.accountId))) : [];
   const drops = dropsRes.state === 'ok' ? dropsRes.value.filter((row) => ids.has(row.accountId)) : [];
   const owner = me(ctx);
   const routes = routesRes.state === 'ok' ? routesRes.value.filter((row) => ctx.access.roles.includes('admin') || ctx.access.roles.includes('sales_manager') || row.ownerEmail === owner) : [];
@@ -127,6 +131,9 @@ function isLoad(value: unknown): value is SalesResult {
 export async function handlePortalRead(ctx: PortalCtx): Promise<SalesResult> {
   const loaded = await load(ctx);
   if (isLoad(loaded)) return loaded;
+  // Future contacts: only the sales manager and admins see or restore them.
+  const futureRes = canSetTargets(ctx.access) && ctx.portal.listFuture ? await ctx.portal.listFuture() : null;
+  const future = futureRes && futureRes.state === 'ok' ? futureRes.value : null;
   const stats = todayStats(loaded.rows, ctx.today);
   const todayRoute = loaded.routes.find((row) => row.kind === 'day' && row.routeOn === ctx.today && row.status !== 'cleared' && row.status !== 'deleted') ?? null;
   const past = loaded.routes.filter((row) => row.status === 'finished' || row.routeOn < ctx.today).slice(0, 12);
@@ -165,6 +172,7 @@ export async function handlePortalRead(ctx: PortalCtx): Promise<SalesResult> {
       starts: START_POINTS.map((item) => ({ id: item.id, label: item.label })),
       market: loaded.market,
       storesInState: loaded.storesInState,
+      future,
       me: me(ctx),
     },
   };
@@ -202,6 +210,7 @@ export async function handlePortalWrite(ctx: PortalCtx): Promise<SalesResult> {
   if (action === 'reuse_route') return reuseRoute(ctx, body);
   if (action === 'delete_route') return deleteRoute(ctx, body);
   if (action === 'office_day') return officeDay(ctx, body);
+  if (action === 'restore_future') return restoreFuture(ctx, body);
   return { status: 400, body: { ok: false, reason: 'Unknown action.' } };
 }
 
@@ -599,3 +608,15 @@ export async function helpCrmFor(ctx: PortalCtx): Promise<HelpCrm | null> {
 }
 
 export { filterAccounts, priorityRows, pitchPoints };
+
+// Future contacts back to the working list. Sales manager and admins only.
+async function restoreFuture(ctx: PortalCtx, body: Record<string, unknown>): Promise<SalesResult> {
+  if (!canSetTargets(ctx.access)) return { status: 403, body: { ok: false, reason: 'Only the sales manager or an admin can move Future contacts.' } };
+  const accountId = typeof body.accountId === 'string' ? body.accountId : '';
+  if (!UUID.test(accountId)) return { status: 400, body: { ok: false, reason: 'Pick a store.' } };
+  if (!ctx.portal.restoreFuture) return { status: 503, body: { ok: false, reason: 'Future contacts are not available yet.' } };
+  const res = await ctx.portal.restoreFuture(accountId, me(ctx), ctx.today);
+  if (res.state !== 'ok') return storeFail(res.state);
+  if (!res.value) return { status: 404, body: { ok: false, reason: 'That store is not in Future contacts.' } };
+  return { status: 200, body: { ok: true, persisted: true } };
+}

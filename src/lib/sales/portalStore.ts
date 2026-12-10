@@ -20,6 +20,18 @@ export type PortalContact = {
   createdBy: string;
 };
 
+// Future contacts: stores kept for later. They are closed accounts whose notes
+// carry FUTURE_TAG, so they stay out of every Sales list until restored.
+export const FUTURE_TAG = '[Future contacts]';
+
+export type FutureAccount = {
+  id: string;
+  displayName: string;
+  city: string | null;
+  county: string | null;
+  licenseRef: string | null;
+};
+
 export type SampleLine = { product: string; units: number };
 
 export type SampleDrop = {
@@ -90,6 +102,9 @@ export interface PortalStore {
   listActivity(): Promise<StoreResult<FieldActivity[]>>;
   saveActivity(row: Omit<FieldActivity, 'id' | 'createdAt'>): Promise<StoreResult<FieldActivity>>;
   patchAccount(accountId: string, patch: AccountCorePatch, actor: string): Promise<StoreResult<boolean>>;
+  // Optional so older stores and test fakes keep working without them.
+  listFuture?(): Promise<StoreResult<FutureAccount[]>>;
+  restoreFuture?(accountId: string, actor: string, today: string): Promise<StoreResult<boolean>>;
 }
 
 function failed<T>(error: { code?: string; message?: string } | null): StoreResult<T> {
@@ -174,6 +189,17 @@ export class MemoryPortalStore implements PortalStore {
   async patchAccount(accountId: string, patch: AccountCorePatch, actor: string) {
     this.patches.push({ accountId, patch, actor });
     return { state: 'ok' as const, value: true };
+  }
+  future: FutureAccount[] = [];
+  restored: { accountId: string; actor: string }[] = [];
+  async listFuture() { return { state: 'ok' as const, value: this.future }; }
+  async restoreFuture(accountId: string, actor: string) {
+    const found = this.future.some((row) => row.id === accountId);
+    if (found) {
+      this.future = this.future.filter((row) => row.id !== accountId);
+      this.restored.push({ accountId, actor });
+    }
+    return { state: 'ok' as const, value: found };
   }
 }
 
@@ -318,6 +344,33 @@ export class SupabasePortalStore implements PortalStore {
     }).select('id,account_id,kind,summary,note,happened_on,actor,created_at').maybeSingle();
     if (error || !data) return failed<FieldActivity>(error);
     return { state: 'ok' as const, value: mapActivity(data as Record<string, unknown>) };
+  }
+
+  async listFuture() {
+    const { data, error } = await this.db.from('crm_accounts').select('id,display_name,city,county,license_ref')
+      .eq('brand', 'cedargrowth').eq('status', 'closed').ilike('notes', `%${FUTURE_TAG}%`).order('display_name').limit(5000);
+    if (error || !data) return failed<FutureAccount[]>(error);
+    return { state: 'ok' as const, value: (data as Record<string, unknown>[]).map((row) => ({
+      id: String(row.id),
+      displayName: String(row.display_name ?? ''),
+      city: str(row.city),
+      county: str(row.county),
+      licenseRef: str(row.license_ref),
+    })) };
+  }
+
+  // Moves one Future contacts store back to the working list (prospect). The
+  // tag line stays in the notes as history; the status is what the lists use.
+  async restoreFuture(accountId: string, actor: string, today: string) {
+    const { data: found, error: readError } = await this.db.from('crm_accounts').select('id,notes')
+      .eq('id', accountId).eq('brand', 'cedargrowth').eq('status', 'closed').ilike('notes', `%${FUTURE_TAG}%`).maybeSingle();
+    if (readError) return failed<boolean>(readError);
+    if (!found) return { state: 'ok' as const, value: false };
+    const notes = `${String((found as Record<string, unknown>).notes ?? '')}\n[${today}] Moved from Future contacts to the working list by ${actor}.`.slice(0, 4000);
+    const { error } = await this.db.from('crm_accounts').update({ status: 'prospect', notes, updated_by: actor })
+      .eq('id', accountId).eq('brand', 'cedargrowth').eq('status', 'closed');
+    if (error) return failed<boolean>(error);
+    return { state: 'ok' as const, value: true };
   }
 
   async patchAccount(accountId: string, patch: AccountCorePatch, actor: string) {

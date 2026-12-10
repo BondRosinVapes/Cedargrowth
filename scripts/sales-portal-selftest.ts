@@ -185,6 +185,30 @@ const storeSrc = readFileSync('src/lib/sales/store.ts', 'utf8');
 const assistantSrc = readFileSync('src/app/api/sales/assistant/route.ts', 'utf8');
 check(storeSrc.includes(".neq('status', 'closed')") && assistantSrc.includes('helpCrmFor('), 'help lookups use the portal rows, which leave closed accounts out');
 
+// Nick's contacts and Future contacts (Gary, Dec 10 2026).
+const F = '00000000-0000-4000-8000-0000000000f1';
+portal.contacts = [
+  { id: 'c-own', accountId: A, name: 'Own Buyer', title: 'Buyer', email: 'buyer@own.test', phone: null, notes: '', isBuyer: true, createdBy: 'nick@cedargrowthco.com' },
+  { id: 'c-other', accountId: B, name: 'Other Buyer', title: null, email: null, phone: null, notes: '', isBuyer: false, createdBy: 'nick@cedargrowthco.com' },
+  { id: 'c-loose', accountId: null, name: 'Unplaced Person', title: null, email: 'x@chain.test', phone: null, notes: '', isBuyer: false, createdBy: 'nick@cedargrowthco.com' },
+];
+portal.future = [{ id: F, displayName: 'Later Store', city: 'Utica', county: 'Oneida', licenseRef: 'OCM-LATER' }];
+const nickBundle = (await handlePortalRead(ctx(nick, new Request('https://cedargrowth.vercel.app/api/sales/portal')))).body as { contacts: { id: string }[]; future: { id: string }[] | null };
+const repBundle = (await handlePortalRead(ctx(rep, new Request('https://cedargrowth.vercel.app/api/sales/portal')))).body as { contacts: { id: string }[]; future?: unknown };
+check(nickBundle.contacts.some((c) => c.id === 'c-loose') && nickBundle.contacts.some((c) => c.id === 'c-other'), 'Nick sees every contact, including ones not yet placed on a store');
+check(repBundle.contacts.some((c) => c.id === 'c-own') && !repBundle.contacts.some((c) => c.id === 'c-other' || c.id === 'c-loose'), 'a rep sees contacts on their own stores and not other unplaced ones');
+check(Array.isArray(nickBundle.future) && nickBundle.future.length === 1 && repBundle.future === null, 'Future contacts are listed for Nick and not for a rep');
+const repRestore = await post(rep, { action: 'restore_future', accountId: F });
+check(repRestore.status === 403 && portal.restored.length === 0, 'a rep cannot move a Future contacts store');
+check((await post(nick, { action: 'restore_future', accountId: 'nope' })).status === 400, 'restore needs a real store id');
+check((await post(nick, { action: 'restore_future', accountId: B })).status === 404, 'restore refuses a store that is not in Future contacts');
+const nickRestore = await post(nick, { action: 'restore_future', accountId: F });
+check(nickRestore.status === 200 && portal.restored.length === 1 && portal.restored[0].actor === 'nick@cedargrowthco.com' && portal.future.length === 0, 'Nick moves a Future contacts store back to the working list');
+const portalStoreSrc = readFileSync('src/lib/sales/portalStore.ts', 'utf8');
+check(portalStoreSrc.includes(".eq('status', 'closed').ilike('notes', `%${FUTURE_TAG}%`)") && portalStoreSrc.includes("FUTURE_TAG = '[Future contacts]'"), 'Future contacts are closed stores tagged [Future contacts]');
+const uiSrc = readFileSync('src/components/sales/SalesPortal.tsx', 'utf8');
+check(uiSrc.includes("MANAGER_TABS: readonly PortalTab[] = ['future']") && uiSrc.includes("data.canSetPriority === true"), 'the Future contacts tab shows only for the sales manager and admins');
+
 if (failed > 0) {
   console.error(`${failed} sales portal self-test(s) failed.`);
   process.exit(1);
