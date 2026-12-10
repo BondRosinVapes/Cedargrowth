@@ -29,11 +29,11 @@ export default async function AdminPortalPage({ searchParams }: { searchParams?:
   const google = await googleViewFor(session);
   return (
     <PortalFrame portal="admin" access={access} title="Admin">
+      <GoogleConnectionCard status={google.status} next="/admin" team={google.team} notice={googleNotice(searchParams?.google)} />
       <p className={`max-w-prose ${TYPE.intro}`}>
         CedarGrowth at a glance, from data already in the CRM. The full CRM desk stays at <Link href="/admin/crm" prefetch={false} className="font-medium text-cedar underline underline-offset-2 hover:text-ink active:text-primary motion-safe:transition motion-safe:duration-hover">/admin/crm</Link> for staff with a desk grant; reporting, accounts, targets and manager tools are in the tabs below.
       </p>
       <AdminDashboard purchasingBuilt={BUILT_PORTALS.includes('purchasing')} />
-      <GoogleConnectionCard status={google.status} next="/admin" team={google.team} notice={googleNotice(searchParams?.google)} />
     </PortalFrame>
   );
 }

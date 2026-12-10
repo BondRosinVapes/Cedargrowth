@@ -26,11 +26,11 @@ export default async function MarketingPortalPage({ searchParams }: { searchPara
   const google = await googleViewFor(session);
   return (
     <PortalFrame portal="marketing" access={access} title="Marketing">
+      <GoogleConnectionCard status={google.status} next="/marketing" notice={googleNotice(searchParams?.google)} />
       <p className={`max-w-prose ${TYPE.intro}`}>
         Find stores to work with and keep contacts and notes in one place. You see every CedarGrowth store. Wave, priority, assigned rep and deals stay with Sales.
       </p>
       <MarketingWorkspace />
-      <GoogleConnectionCard status={google.status} next="/marketing" notice={googleNotice(searchParams?.google)} />
     </PortalFrame>
   );
 }

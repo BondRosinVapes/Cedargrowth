@@ -27,8 +27,8 @@ export default async function SalesPortalPage({ searchParams }: { searchParams?:
   const scope = accountScopeFor(access);
   return (
     <PortalFrame portal="sales" access={access} title="Sales">
-      {scope === 'none' ? <p className="text-body-m text-secondary">Your sign-in has no Sales accounts.</p> : <SalesPortal />}
       <GoogleConnectionCard status={google.status} next="/sales" notice={googleNotice(searchParams?.google)} />
+      {scope === 'none' ? <p className="text-body-m text-secondary">Your sign-in has no Sales accounts.</p> : <SalesPortal />}
     </PortalFrame>
   );
 }

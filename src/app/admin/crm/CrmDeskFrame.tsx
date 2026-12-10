@@ -2,7 +2,8 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
-// The desk sits in normal flow under the site header. The shell main scrolls.
+// The desk sits in normal flow under the site header. The shell main is the
+// scroller, so the skip link's target scrolls with the browser's own keys.
 // The header and the skip link stay active. Everything else outside the desk
 // is inert, and a cedar outline marks the focused control.
 export function CrmDeskFrame({ children }: { children: ReactNode }) {
@@ -28,14 +29,27 @@ export function CrmDeskFrame({ children }: { children: ReactNode }) {
     };
     walk(document.body);
     const onKey = (event: KeyboardEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      // Checkboxes are inputs. Space must toggle them, and the same return
+      // covers the other fields, links, buttons, tabs, and dialogs.
+      if (target?.closest('input, textarea, select, button, a, [contenteditable="true"], [role="tab"], [role="menuitem"], dialog, [role="dialog"]')) return;
       if (document.activeElement?.id !== 'content') return;
-      if (event.key !== 'PageDown' && event.key !== 'PageUp' && event.key !== ' ' && event.key !== 'Spacebar') return;
+      if (event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.shiftKey && event.key !== ' ' && event.key !== 'Spacebar') return;
       const el = document.activeElement;
       if (!(el instanceof HTMLElement) || el.scrollHeight <= el.clientHeight + 1) return;
+      const page = Math.max(el.clientHeight - 40, 40);
+      let next: number | null = null;
+      if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = el.scrollHeight;
+      else if (event.key === 'PageDown') next = el.scrollTop + page;
+      else if (event.key === 'PageUp') next = el.scrollTop - page;
+      else if (event.key === 'ArrowDown') next = el.scrollTop + 40;
+      else if (event.key === 'ArrowUp') next = el.scrollTop - 40;
+      else if (event.key === ' ' || event.key === 'Spacebar') next = el.scrollTop + (event.shiftKey ? -page : page);
+      if (next === null) return;
       event.preventDefault();
-      const distance = Math.max(el.clientHeight - 40, 40);
-      const down = event.key === 'PageDown' || ((event.key === ' ' || event.key === 'Spacebar') && !event.shiftKey);
-      el.scrollBy({ top: down ? distance : -distance });
+      el.scrollTo({ top: next, behavior: 'auto' });
     };
     document.addEventListener('keydown', onKey);
     return () => {
