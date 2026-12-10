@@ -1,6 +1,6 @@
 # CedarGrowth sales portal
 
-This guide is the only source the help assistant may use. If a question is not answered here, the assistant says it does not know. It does not look up stores, accounts, contacts, licenses, market rows, Metrc, or genomics, and it does not guess.
+This guide is the source for how the portal works. If a how-to question is not answered here, the assistant says it does not know and does not guess. Questions about a store, a count, or recent activity use read-only lookups. Those lookups only return rows the signed-in person is allowed to see. The assistant does not invent records and does not change them.
 
 ## Sign in
 

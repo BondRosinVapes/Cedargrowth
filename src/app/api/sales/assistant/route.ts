@@ -1,4 +1,6 @@
+import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { SALES_AT_COOKIE } from '@/lib/crm/engine';
 import { isPortalsEnabled } from '@/lib/flags';
 import { NO_ACCESS } from '@/lib/portals/access';
 import { denyIfMustChange } from '@/lib/portals/mustChange';
@@ -36,5 +38,11 @@ export async function POST(request: Request) {
   if (denied) return NextResponse.json(denied.body, { status: denied.status, headers });
   const prepared = await prepareHelp(ctxFor(request, enabled, session));
   if ('status' in prepared) return NextResponse.json(prepared.body, { status: prepared.status, headers });
-  return respondHelp(prepared, { request });
+  let accessToken: string | undefined;
+  try {
+    accessToken = cookies().get(SALES_AT_COOKIE)?.value;
+  } catch {
+    accessToken = undefined;
+  }
+  return respondHelp(prepared, { request, accessToken });
 }

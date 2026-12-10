@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolvePortalAccess, NO_ACCESS, type PortalAccess } from '../src/lib/portals/access.ts';
 import { REQUEST_TAB_EMAILS, canUseRequestTabs } from '../src/lib/portals/model.ts';
-import { HELP_NOT_SET_UP, helpGatewayConfigured, prepareHelp, resetHelpRateLimit, respondHelp } from '../src/lib/sales/helpChat.ts';
+import { HELP_NOT_SET_UP, helpGatewayConfigured, helpModel, prepareHelp, resetHelpRateLimit, respondHelp } from '../src/lib/sales/helpChat.ts';
+import { HELP_TABLES, helpTools, memoryHelpCrm } from '../src/lib/sales/helpLookup.ts';
 import { visibleHelpTabs } from '../src/lib/sales/helpPanel.ts';
 import { SEND_FAILED, SENT, handlePortalRequest, handlePortalRequestList, signCrmWebhook, webhookJson, type RequestStore } from '../src/lib/sales/portalRequests.ts';
 import type { SalesCtx } from '../src/lib/sales/handlers.ts';
@@ -243,6 +244,30 @@ check(rollback.includes('crm_portal_requests_0160_backup') && rollback.includes(
 
 const guide = src('src/lib/portals/help-guide.md');
 check(guide.includes('Today') && guide.includes('Vape data') && guide.includes('does not know'), 'the guide names the tabs and tells the assistant not to guess');
+check(helpModel({}) === 'anthropic/claude-sonnet-5.5' && helpModel({ AI_GATEWAY_MODEL: 'anthropic/claude-sonnet-5' }) === 'anthropic/claude-sonnet-5', 'the default model is Claude Sonnet 5.5 and AI_GATEWAY_MODEL overrides it');
+check(Object.keys(HELP_TABLES).join() === 'crm_accounts,crm_contacts,crm_activity,crm_account_field,crm_portal_contacts,crm_field_activity' && !/genomic|metrc|temp_password|auth\.users/.test(JSON.stringify(HELP_TABLES)), 'lookup tables are the allowlist and exclude forbidden data');
+const lookupSrc = src('src/lib/sales/helpLookup.ts');
+check(!/SUPABASE_SECRET_KEY|getSupabaseServerClient|service_role|genomic|metrc|crm_portal_temp_passwords|auth\.users/.test(lookupSrc), 'the lookup module does not use the secret key or forbidden tables');
+check(src('src/lib/sales/helpChat.ts').includes('isStepCount(5)') && src('src/lib/sales/helpChat.ts').includes('abortSignal: AbortSignal.timeout(20000)'), 'CRM Questions stops after about 5 steps and times out');
+
+{
+  const own = '11111111-1111-4111-8111-111111111111';
+  const other = '22222222-2222-4222-8222-222222222222';
+  const accounts = [
+    { id: own, name: 'Own Store', city: 'Buffalo', region: 'Erie', status: 'target', owner: 'rep1@cedargrowthco.com', lastActivity: '2026-12-01', phone: null, website: null, contacts: [{ id: 'c1', name: 'Ada', title: 'Buyer', phone: null }], activity: [{ id: 'v1', kind: 'call', summary: 'Left a message', when: '2026-12-01' }] },
+    { id: other, name: 'Other Store', city: 'Rochester', region: 'Monroe', status: 'active_account', owner: 'rep2@cedargrowthco.com', lastActivity: '2026-12-02', phone: '555', website: 'https://example.com', contacts: [], activity: [] },
+  ];
+  const tools = helpTools(memoryHelpCrm({ email: 'rep1@cedargrowthco.com', scope: 'own', accounts }));
+  const hidden = await tools.get_account.execute({ id: other });
+  const found = await tools.search_accounts.execute({ query: 'Store', limit: 20 });
+  const totals = await tools.crm_counts.execute({});
+  const packed = JSON.stringify({ hidden, found, totals });
+  check(hidden.found === false && !packed.includes('Other Store') && packed.includes('Own Store'), 'a rep cannot fetch another rep account through the tools');
+  check(totals.accounts === 1, 'counts only include the rep own accounts');
+  const manager = helpTools(memoryHelpCrm({ email: 'nick@cedargrowthco.com', scope: 'all', accounts }));
+  const seen = await manager.get_account.execute({ id: other });
+  check(seen.found === true && seen.account.name === 'Other Store', 'the sales manager lookup can see every account');
+}
 
 if (failed) {
   console.error(`${failed} failed`);

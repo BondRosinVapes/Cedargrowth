@@ -1,9 +1,11 @@
-// Help questions for the signed-in Sales portal. The model sees the static
-// guide and the chat text only. No account, contact, Metrc, or genomics read.
+// Help questions for the signed-in Sales portal. How-to answers come from the
+// static guide. Data answers come from read-only lookups on the user's own
+// database session. Laboratory results and reservation records are not read.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isResult, portalAuthGate, readJson, type SalesCtx, type SalesResult } from './handlers';
+import { helpTools, userJwtHelpCrm, type HelpCrm } from './helpLookup';
 
 export const HELP_NOT_SET_UP = 'Help chat is not set up yet.';
 const MAX_USER = 1500;
@@ -46,7 +48,7 @@ function logGatewayFailure(error: unknown): void {
 
 export function helpModel(env: Record<string, string | undefined> = process.env): string {
   const named = env.AI_GATEWAY_MODEL?.trim();
-  return named || 'google/gemini-3.5-flash';
+  return named || 'anthropic/claude-sonnet-5.5';
 }
 
 export function loadHelpGuide(): string | null {
@@ -64,7 +66,11 @@ export function helpInstructions(guide: string): string {
     'Answer only from the guide below.',
     'If the guide does not say it, say you do not know.',
     'Do not guess.',
-    'Do not use store names, account records, contacts, licenses, Metrc, or genomics.',
+    'For questions about a store, a count, or recent activity, use the lookup tools. They are read only and already limited to rows this person may see.',
+    'If a lookup is empty or unavailable, say the data is not available. Do not invent a store, a contact, or a number.',
+    'If phone or website is blank, say those Hoodie contact details are not on file yet.',
+    'If the person asks to add, change, or delete a record, refuse and point them to the CRM Upgrade Requests tab.',
+    'Do not discuss laboratory results or reservation records.',
     'Do not invent features.',
     '',
     guide,
@@ -131,13 +137,16 @@ function notSetUp(): Response {
   return Response.json({ ok: false, reason: HELP_NOT_SET_UP }, { status: 503, headers: HELP_HEADERS });
 }
 
-async function* gatewayText(input: { model: string; instructions: string; messages: HelpTurn[] }): AsyncIterable<string> {
-  const { streamText, gateway } = await import('ai');
+async function* gatewayText(input: { model: string; instructions: string; messages: HelpTurn[]; crm: HelpCrm }): AsyncIterable<string> {
+  const { streamText, gateway, isStepCount } = await import('ai');
   const result = streamText({
     model: gateway(input.model),
     instructions: input.instructions,
     messages: input.messages.map((turn) => ({ role: turn.role, content: turn.text })),
+    tools: helpTools(input.crm),
+    stopWhen: isStepCount(5),
     maxRetries: 0,
+    abortSignal: AbortSignal.timeout(20000),
   });
   for await (const chunk of result.textStream) yield chunk;
 }
@@ -151,11 +160,14 @@ export async function respondHelp(
     env?: Record<string, string | undefined>;
     request?: { headers: { get(name: string): string | null } };
     stream?: HelpStreamer;
+    accessToken?: string | null;
+    crm?: HelpCrm;
   } = {},
 ): Promise<Response> {
   const env = options.env ?? process.env;
   if (!helpGatewayConfigured(env, options.request)) return notSetUp();
-  const stream = options.stream ?? gatewayText;
+  const crm = options.crm ?? userJwtHelpCrm(options.accessToken);
+  const stream = options.stream ?? ((payload) => gatewayText({ ...payload, crm }));
   const iterator = stream({ model: helpModel(env), instructions: prepared.instructions, messages: prepared.messages })[Symbol.asyncIterator]();
   let first: IteratorResult<string>;
   try {
