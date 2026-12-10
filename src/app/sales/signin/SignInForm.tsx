@@ -24,7 +24,8 @@ export function SignInForm({ nextPath, thenGoogle = false }: { nextPath: string;
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok && typeof body.next === 'string') {
-        router.replace(thenGoogle ? '/sales/signin/connect-google' : body.next);
+        const mustChange = body.mustChangePassword === true;
+        router.replace(mustChange ? body.next : thenGoogle ? '/sales/signin/connect-google' : body.next);
         router.refresh();
         return;
       }

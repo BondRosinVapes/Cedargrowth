@@ -307,6 +307,38 @@ function GenomicsTile() {
   );
 }
 
+function InviteActions({ email }: { email: string }) {
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, setPending] = useState(false);
+  async function send(fresh: boolean) {
+    setPending(true);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/sales/password/invite', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-cedargrowth-sales': '1' },
+        body: JSON.stringify({ email, fresh }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { message?: unknown; reason?: unknown };
+      const text = typeof body.message === 'string' ? body.message : typeof body.reason === 'string' ? body.reason : 'That did not resolve.';
+      setMessage({ ok: res.ok, text });
+    } catch {
+      setMessage({ ok: false, text: 'That did not resolve.' });
+    }
+    setPending(false);
+  }
+  return (
+    <div className="flex flex-col gap-2 border-t border-hairline/60 pt-4">
+      <p className={TYPE.meta}>Invite with a temporary password. The password is emailed, not shown here.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={pending} onClick={() => send(false)} className={`${btn} ${BTN_QUIET}`}>Send invite</button>
+        <button type="button" disabled={pending} onClick={() => send(true)} className={`${btn} ${BTN_QUIET}`}>Resend temporary password</button>
+      </div>
+      {message ? <p role={message.ok ? 'status' : 'alert'} className={message.ok ? TYPE.bodyStrong : `${TYPE.bodyStrong} text-fail`}>{message.text}</p> : null}
+    </div>
+  );
+}
+
 function Employees() {
   const [portal, setPortal] = useState<'' | 'sales' | 'purchasing' | 'admin' | 'marketing'>('');
   const [data, setData] = useState<{ ok: boolean; reason?: string; employees?: Employee[]; note?: string; byPortal?: Record<string, number> } | null>(null);
@@ -349,6 +381,7 @@ function Employees() {
                 <div className="col-span-2 flex flex-col gap-1.5"><dt className={TYPE.meta}>Portal access</dt><dd className="flex flex-wrap gap-1.5">{e.portals.length ? e.portals.map((p) => <Chip key={p.label} tone={p.built ? 'cedar' : 'neutral'} dot={false}>{`${p.label}${p.built ? '' : ' (not built yet)'}`}</Chip>) : <span className={TYPE.bodyStrong}>None</span>}</dd></div>
                 <div className="col-span-2 flex flex-col gap-1"><dt className={TYPE.meta}>Last sign-in</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{e.lastSignInAt ? e.lastSignInAt.slice(0, 10) : <span className="text-tertiary">Not recorded</span>}</dd></div>
               </dl>
+              {e.status === 'active' && e.email ? <InviteActions email={e.email} /> : null}
             </li>
           ))}
         </ul>

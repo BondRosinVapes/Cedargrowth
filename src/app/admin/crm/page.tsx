@@ -2,6 +2,8 @@ import { notFound, redirect } from 'next/navigation';
 import { isPortalsEnabled } from '@/lib/flags';
 import { onlySalesperson } from '@/lib/crm/ownScope';
 import { resolveDeskAccess } from '@/lib/crm/salesSession';
+import { MUST_CHANGE_PATH } from '@/lib/portals/mustChange';
+import { resolvePortalSession } from '@/lib/portals/session';
 import { CrmConsole } from './CrmConsole';
 
 export const dynamic = 'force-dynamic';
@@ -9,6 +11,10 @@ export const revalidate = 0;
 
 export default async function CrmPage() {
   const access = await resolveDeskAccess();
+  if (isPortalsEnabled() && access.source !== 'kelvin_owner') {
+    const portal = await resolvePortalSession();
+    if (portal.mustChangePassword) redirect(MUST_CHANGE_PATH);
+  }
   if (!access.actorId || access.grants.length === 0) {
     if (access.actorId) {
       return (

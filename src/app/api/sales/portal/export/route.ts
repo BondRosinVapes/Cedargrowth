@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isPortalsEnabled } from '@/lib/flags';
+import { MUST_CHANGE_REASON } from '@/lib/portals/mustChange';
 import { resolvePortalSession } from '@/lib/portals/session';
 import { handlePortalExport } from '@/lib/sales/portalHandlers';
 import { nyToday } from '@/lib/sales/route';
@@ -15,6 +16,9 @@ const headers = { 'cache-control': 'private, no-store', 'x-content-type-options'
 
 export async function GET(request: Request) {
   const session = await resolvePortalSession();
+  if (session.mustChangePassword) {
+    return NextResponse.json({ ok: false, mustChangePassword: true, reason: MUST_CHANGE_REASON }, { status: 403, headers });
+  }
   const result = await handlePortalExport({
     enabled: isPortalsEnabled(),
     access: session.access,

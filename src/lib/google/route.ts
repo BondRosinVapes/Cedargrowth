@@ -5,6 +5,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { isPortalsEnabled } from '@/lib/flags';
+import { MUST_CHANGE_REASON } from '@/lib/portals/mustChange';
 import { resolvePortalSession, type PortalSession } from '@/lib/portals/session';
 import { ADMIN_EMAILS, MARKETING_COORDINATOR_EMAILS, PURCHASING_EMAILS, SALES_MANAGER_EMAILS } from '@/lib/portals/model';
 import { getSalesStore } from '@/lib/sales/store';
@@ -56,6 +57,7 @@ async function ctxFor(request: Request, session: PortalSession): Promise<GoogleC
 export async function runGoogle(request: Request, handle: (ctx: GoogleCtx) => Promise<GoogleResult>): Promise<NextResponse> {
   if (!isPortalsEnabled()) return NextResponse.json({ ok: false, reason: 'Not found' }, { status: 404, headers });
   const session = await resolvePortalSession();
+  if (session.mustChangePassword) return NextResponse.json({ ok: false, mustChangePassword: true, reason: MUST_CHANGE_REASON }, { status: 403, headers });
   const result = await handle(await ctxFor(request, session));
   if (result.kind === 'json') return NextResponse.json(result.body, { status: result.status, headers });
   const target = result.location.startsWith('https://') ? result.location : new URL(result.location, request.url).toString();
@@ -70,6 +72,7 @@ export async function runGoogleSales(request: Request, handle: (ctx: GoogleSales
   const enabled = isPortalsEnabled();
   if (!enabled) return NextResponse.json({ ok: false, reason: 'Not found' }, { status: 404, headers });
   const session = await resolvePortalSession();
+  if (session.mustChangePassword) return NextResponse.json({ ok: false, mustChangePassword: true, reason: MUST_CHANGE_REASON }, { status: 403, headers });
   const result = await handle({
     enabled,
     access: session.access,

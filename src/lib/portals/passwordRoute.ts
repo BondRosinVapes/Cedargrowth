@@ -8,6 +8,8 @@ import { createClient } from '@supabase/supabase-js';
 import { SALES_AT_COOKIE, SALES_RT_COOKIE } from '@/lib/crm/engine';
 import { isPortalsEnabled } from '@/lib/flags';
 import { getSupabaseServerClient } from '@/lib/supabase';
+import { landingFor } from './access';
+import { buildInviteOps } from './inviteAuth';
 import { resolvePortalSession } from './session';
 import { SigninLimiter, supabaseRateHit } from './signinRate';
 import type { PasswordAuth, PasswordCtx, PasswordResult } from './password';
@@ -35,7 +37,7 @@ function publicAuth(): PasswordAuth | null {
     async currentUser(accessToken) {
       const { data, error } = await fresh().auth.getUser(accessToken);
       if (error || !data.user) return null;
-      return { email: data.user.email ?? null };
+      return { id: data.user.id, email: data.user.email ?? null };
     },
     async checkPassword(email, password) {
       const { data, error } = await fresh().auth.signInWithPassword({ email, password });
@@ -73,6 +75,8 @@ export async function runPassword(request: Request, handle: (ctx: PasswordCtx) =
     salesRefreshToken: rt,
     isAdmin: session.access.isAdmin,
     rateAllowed: async () => (await limiter.hit(clientKey(request))).allowed,
+    invites: buildInviteOps(),
+    landing: landingFor(session.access),
   });
   return NextResponse.json(result.body, { status: result.status, headers });
 }
