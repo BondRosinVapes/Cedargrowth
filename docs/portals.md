@@ -88,3 +88,10 @@ Stage, then review, then a named approver who is not the uploader, with a source
 - New Pre-roll data tab; Vape data, Priority, Today (Worth knowing, Top targets) and the store drawer (Why this account, pitch points, market lines, find-online links) follow the prototype's logic (`src/lib/sales/insights.ts`, `src/components/sales/Insights.tsx`).
 - 0161 adds `market_intel.store_prerolls` (Hoodie menu listings per store) attached to a staged store_sales run, and reads the market series from the published run's `stats.market`. Same stage, confirm, publish path; nothing is readable before a non-uploader publishes. Test: `scripts/crm-0161-selftest.sh`.
 - Phase 2 (next PR): Route (saved starting points, route sketch, week and month day editing, add a past route), Update outcomes and chips, paste-a-signature contacts, sample feedback tracking.
+
+## Help box: no character limit, file drop (Dec 10 2026)
+
+- CRM Questions, Search Requests and CRM Upgrade Requests have no character limit. A hidden ceiling (1,000,000 characters, 4 MB per call) only keeps a call under the host's 4.5 MB cap.
+- Gary, Nick, Kevin and ops (`FILE_DROP_EMAILS`) can drop files into Search Requests and CRM Upgrade Requests: up to 10 files, 3 MB each. Larger files go in Google Drive with the link in the details.
+- Files are stored in `crm_portal_request_files` (0163): server only, RLS forced, no delete. The uploader and admins can download from the admin request list; downloads are always attachments.
+- Claude's hourly request run reads the files with each request and builds the PR.
