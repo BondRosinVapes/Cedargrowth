@@ -30,11 +30,17 @@ export type StoredRequest = PortalRequestInput & {
 
 export type RequestStore = {
   insert(row: PortalRequestInput): Promise<'ok' | 'absent' | 'failed'>;
+  // Same insert, returning the new row's id so files can be attached to it.
+  insertWithId?(row: PortalRequestInput): Promise<{ state: 'ok'; id: string } | { state: 'absent' | 'failed' }>;
   list(): Promise<{ state: 'ok'; rows: StoredRequest[] } | { state: 'absent' } | { state: 'failed' }>;
 };
 
-const TITLE_MAX = 160;
-const BODY_MAX = 4000;
+// No character limit on titles or details (Gary, Dec 10 2026). The ceiling only
+// keeps one request under the host's 4.5 MB body cap. 0163 drops the old
+// database length checks to match.
+const TITLE_MAX = 1_000_000;
+const BODY_MAX = 1_000_000;
+export const REQUEST_JSON_BYTES = 4_000_000;
 const AREA_MAX = 80;
 
 export function webhookType(kind: RequestKind): 'portal.update_request' | 'portal.search_request' {
@@ -129,16 +135,24 @@ export async function handlePortalRequest(
   if (!email || !canUseRequestTabs(email)) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
   const bad = writeCheck(ctx.request);
   if (bad) return bad;
-  const body = await readJson(ctx.request);
+  const body = await readJson(ctx.request, REQUEST_JSON_BYTES);
   if (isResult(body)) return body;
   const input = parsePortalRequest(body, email, now.toISOString());
   if (isResult(input)) return input;
-  const saved = (await store.insert(input)) === 'ok';
+  let saved = false;
+  let requestId: string | null = null;
+  if (store.insertWithId) {
+    const res = await store.insertWithId(input);
+    saved = res.state === 'ok';
+    requestId = res.state === 'ok' ? res.id : null;
+  } else {
+    saved = (await store.insert(input)) === 'ok';
+  }
   const hooked = env.CRM_REQUEST_WEBHOOK_URL && env.CRM_REQUEST_WEBHOOK_SECRET
     ? await postCrmWebhook(webhookJson(input), env, Math.floor(now.getTime() / 1000), fetchImpl)
     : false;
   if (!saved && !hooked) return { status: 502, body: { ok: false, reason: SEND_FAILED } };
-  return { status: 200, body: { ok: true, sent: true, message: SENT } };
+  return { status: 200, body: { ok: true, sent: true, message: SENT, requestId } };
 }
 
 export async function handlePortalRequestList(ctx: SalesCtx, store: RequestStore): Promise<SalesResult> {

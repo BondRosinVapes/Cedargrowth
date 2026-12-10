@@ -73,6 +73,21 @@ export const REQUEST_TAB_EMAILS: readonly string[] = [
   'ops@cedargrowthco.com',
 ];
 
+// File drop in the request box (Gary, Dec 10 2026): Gary, Nick, Kevin and ops
+// can attach files to a request. A subset of REQUEST_TAB_EMAILS; the 0163
+// upload route checks this list.
+export const FILE_DROP_EMAILS: readonly string[] = [
+  'gary@cedargrowthco.com',
+  'nick@cedargrowthco.com',
+  'kevin@cedargrowthco.com',
+  'ops@cedargrowthco.com',
+];
+
+export function canDropFiles(email: unknown): boolean {
+  const normalized = normalizeEmail(email);
+  return normalized !== null && FILE_DROP_EMAILS.includes(normalized);
+}
+
 export function canUseRequestTabs(email: unknown): boolean {
   const normalized = normalizeEmail(email);
   return normalized !== null && REQUEST_TAB_EMAILS.includes(normalized);

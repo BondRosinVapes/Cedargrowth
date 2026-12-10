@@ -116,8 +116,11 @@ for (const email of REQUEST_TAB_EMAILS) {
   check(savedOnly.status === 200 && savedOnly.body.ok === true && calls.length === 0, 'a request saved to the table counts as sent with no webhook, and nothing is called out');
   const blank = await handlePortalRequest(ctx(accessFor('gary@cedargrowthco.com'), { kind: 'upgrade', title: '  ', description: '' }), store, env, fetchOk, now);
   check(blank.status === 400, 'a blank title is refused');
-  const long = await handlePortalRequest(ctx(accessFor('gary@cedargrowthco.com'), { kind: 'upgrade', title: 'x'.repeat(161), description: 'ok' }), store, env, fetchOk, now);
-  check(long.status === 400 && long.body.reason === 'That is too long.', 'an overlong title is refused');
+  const long = await handlePortalRequest(ctx(accessFor('gary@cedargrowthco.com'), { kind: 'upgrade', title: 'x'.repeat(500), description: 'd'.repeat(20_000) }), store, env, fetchOk, now);
+  check(long.status === 200, 'a long title and long details are accepted: no character limit');
+  const withId: RequestStore = { insert: async () => 'ok', insertWithId: async () => ({ state: 'ok', id: '11111111-1111-4111-8111-111111111111' }), list: async () => ({ state: 'absent' }) };
+  const idSent = await handlePortalRequest(ctx(accessFor('nick@cedargrowthco.com'), { kind: 'upgrade', title: 'X', description: 'Y' }), withId, {}, fetchOk, now);
+  check(idSent.status === 200 && idSent.body.requestId === '11111111-1111-4111-8111-111111111111', 'a saved request returns its id so files can be attached');
 }
 
 {
@@ -160,10 +163,20 @@ resetHelpRateLimit();
     request: new Request(`${ORIGIN}/api/sales/assistant`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ messages: [{ role: 'user', text: 'x'.repeat(1501) }] }),
+      body: JSON.stringify({ messages: [{ role: 'user', text: 'x'.repeat(50_000) }] }),
     }),
   });
-  check('status' in huge && huge.status === 400, 'an overlong question is refused');
+  check(!('status' in huge), 'a long question (50,000 characters) is accepted: no character limit');
+  resetHelpRateLimit();
+  const longAnswer = await prepareHelp({
+    ...ctx(rep, {}),
+    request: new Request(`${ORIGIN}/api/sales/assistant`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', text: 'Hi' }, { role: 'assistant', text: 'a'.repeat(10_000) }, { role: 'user', text: 'More' }] }),
+    }),
+  });
+  check(!('status' in longAnswer), 'a long earlier answer does not block the next question');
 }
 
 const assistantRoute = src('src/app/api/sales/assistant/route.ts');
