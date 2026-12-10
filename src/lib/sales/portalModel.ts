@@ -9,7 +9,7 @@ import { formatThousands } from './money';
 import { ACCOUNT_STAGE_LABEL, ACCOUNT_STAGES, STALE_DAYS, isAccountStage, nextActionFor, type AccountStage } from './stages';
 import type { PortalAccount } from './today';
 
-export const PORTAL_TABS = ['today', 'pipeline', 'accounts', 'contacts', 'priority', 'route', 'samples', 'data', 'prerolls'] as const;
+export const PORTAL_TABS = ['today', 'pipeline', 'accounts', 'contacts', 'priority', 'route', 'samples', 'data', 'prerolls', 'future'] as const;
 export type PortalTab = (typeof PORTAL_TABS)[number];
 
 export const OPENING_PACKAGES = [

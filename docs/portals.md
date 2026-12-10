@@ -95,3 +95,8 @@ Stage, then review, then a named approver who is not the uploader, with a source
 - Gary, Nick, Kevin and ops (`FILE_DROP_EMAILS`) can drop files into Search Requests and CRM Upgrade Requests: up to 10 files, 3 MB each. Larger files go in Google Drive with the link in the details.
 - Files are stored in `crm_portal_request_files` (0163): server only, RLS forced, no delete. The uploader and admins can download from the admin request list; downloads are always attachments.
 - Claude's hourly request run reads the files with each request and builds the PR.
+
+## Future contacts and Nick's contact list (Dec 10 2026)
+
+- Future contacts: stores kept for later (the 341 CRM accounts that were not on Nick's list). They are `crm_accounts` rows with status `closed` and the line `[Future contacts]` in their notes, so they stay out of Today, Accounts, routes and help. The Sales portal tab "Future contacts" lists them for the sales manager and admins only (`canSetTargets`), with search and "Move to working list" (`restore_future`: status back to `prospect`, a dated note added). A rep gets 403. No schema change.
+- The portal Contacts tab reads `crm_portal_contacts`. Nick's list was loaded there (1,474 rows: 1,372 on stores plus 102 not yet placed on a store), and the same 1,372 placed contacts are in `crm_contacts` for the CRM side. Contacts not placed on a store are visible to the sales manager and admins, and to the rep who added them; a rep sees contacts on their own stores. The list shows email and phone.

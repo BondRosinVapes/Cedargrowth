@@ -31,6 +31,7 @@ type Bundle = {
   routes?: Route[]; todayRoute?: Route | null; pastRoutes?: Route[]; officeToday?: boolean; activity?: { id: string; summary: string; happenedOn: string; kind: string; accountId: string | null }[];
   vapeAll?: { gaps: string[] };
   market?: MarketSeries | null;
+  future?: Future[] | null;
 };
 
 const btn = MODERN_LOOK.btn;
@@ -38,7 +39,11 @@ const input = MODERN_LOOK.input;
 const TABS: { id: PortalTab; label: string }[] = [
   { id: 'today', label: 'Today' }, { id: 'pipeline', label: 'Pipeline' }, { id: 'accounts', label: 'Accounts' }, { id: 'contacts', label: 'Contacts' },
   { id: 'priority', label: 'Priority' }, { id: 'route', label: 'Route' }, { id: 'samples', label: 'Samples' }, { id: 'data', label: 'Vape data' }, { id: 'prerolls', label: 'Pre-roll data' },
+  { id: 'future', label: 'Future contacts' },
 ];
+// Manager-only tabs are hidden from salespeople.
+const MANAGER_TABS: readonly PortalTab[] = ['future'];
+type Future = { id: string; displayName: string; city: string | null; county: string | null; licenseRef: string | null };
 
 async function post(body: Record<string, unknown>) {
   const res = await fetch('/api/sales/portal', { method: 'POST', headers: { 'content-type': 'application/json', 'x-cedargrowth-portal': '1' }, body: JSON.stringify(body) });
@@ -101,7 +106,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-3 border border-hairline bg-clinical p-3 md:flex-row md:items-center md:justify-between">
           <nav aria-label="Sales portal" className="flex flex-wrap gap-1">
-            {TABS.map((item) => (
+            {TABS.filter((item) => !MANAGER_TABS.includes(item.id)).map((item) => (
               <button key={item.id} type="button" data-testid={`cg-tab-${item.id}`} aria-pressed={tab === item.id} onClick={() => choose(item.id)} className={`${btn} ${tab === item.id ? BTN_PRIMARY : BTN_GHOST}`}>{item.label}</button>
             ))}
           </nav>
@@ -117,12 +122,13 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
   const market = data.market ?? null;
   const linked = new Set((data.contacts ?? []).flatMap((c) => (c.accountId ? [c.accountId] : [])));
   const todayIso = data.today ?? '';
+  const tabs = TABS.filter((item) => !MANAGER_TABS.includes(item.id) || data.canSetPriority === true);
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3 border border-hairline bg-clinical p-3 md:flex-row md:items-center md:justify-between">
         <nav aria-label="Sales portal" className="flex flex-wrap gap-1">
-          {TABS.map((item) => (
+          {tabs.map((item) => (
             <button key={item.id} type="button" data-testid={`cg-tab-${item.id}`} aria-pressed={tab === item.id} onClick={() => choose(item.id)} className={`${btn} ${tab === item.id ? BTN_PRIMARY : BTN_GHOST}`}>{item.label}</button>
           ))}
         </nav>
@@ -142,6 +148,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
       {tab === 'samples' ? <Samples data={data} rows={rows} fieldReady={fieldReady} onOpen={openStore} /> : null}
       {tab === 'data' ? <VapeData rows={rows} market={market} linked={linked} onOpen={openStore} /> : null}
       {tab === 'prerolls' ? <PrerollData rows={rows} market={market} onOpen={openStore} /> : null}
+      {tab === 'future' && data.canSetPriority ? <FutureContacts future={data.future ?? null} run={run} /> : null}
 
       {drawer === 'update' ? <Drawer title="Update a store" onClose={() => setDrawer(null)}><UpdateSearch rows={rows} onPick={(id) => { setQuickId(id); setDrawer('quick'); }} /></Drawer> : null}
       {drawer === 'quick' && quickId ? <Drawer title="Quick update" onClose={() => setDrawer(null)}><Quick row={rows.find((item) => item.id === quickId) ?? null} onSave={async (body) => { const res = await run({ action: 'quick_update', accountId: quickId, ...body }, 'Update saved'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
@@ -366,10 +373,35 @@ function Contacts({ rows, contacts, fieldReady, filter, setFilter, page, setPage
       <ul className="flex flex-col gap-2">
         {list.slice(0, page).map((row) => {
           const store = rows.find((item) => item.id === row.accountId);
-          return <li key={row.id}><button type="button" className="text-left" onClick={() => store && onOpen(store.id)}><span className="block text-body-s">{row.name}{row.title ? `, ${row.title}` : ''}</span><span className={row.accountId ? TYPE.meta : 'text-fail'}>{store ? store.displayName : 'Unlinked'}</span></button></li>;
+          return <li key={row.id}><button type="button" className="text-left" onClick={() => store && onOpen(store.id)}><span className="block text-body-s">{row.name}{row.title ? `, ${row.title}` : ''}</span>{row.email || row.phone ? <span className={`block ${TYPE.meta}`}>{[row.email, row.phone].filter(Boolean).join(' · ')}</span> : null}<span className={row.accountId ? TYPE.meta : 'text-fail'}>{store ? store.displayName : 'Needs a store'}</span></button></li>;
         })}
       </ul>
       {page < list.length ? <button type="button" data-testid="cg-contacts-more" className={`${btn} ${BTN_OUTLINE}`} onClick={() => setPage(page + PAGE_SIZE)}>Show more</button> : null}
+    </section>
+  );
+}
+
+function FutureContacts({ future, run }: { future: Future[] | null; run: (body: Record<string, unknown>, done: string) => Promise<Record<string, unknown>> }) {
+  const [q, setQ] = useState('');
+  const [page, setPage] = useState(PAGE_SIZE);
+  if (future === null) return <EmptyState icon={Check}>Future contacts could not be read right now.</EmptyState>;
+  const needle = q.trim().toLowerCase();
+  const list = needle ? future.filter((row) => [row.displayName, row.city, row.county, row.licenseRef].some((v) => v && v.toLowerCase().includes(needle))) : future;
+  return (
+    <section className="flex flex-col gap-3" data-testid="cg-future">
+      <h1 className={TYPE.title}>Future contacts</h1>
+      <p className={TYPE.meta}>Stores kept for later. They stay out of Today, Accounts and routes until you move one to the working list. Contacts and history are kept.</p>
+      <input data-testid="cg-future-search" className={input} type="search" aria-label="Search Future contacts" placeholder="Search name, city, county or license" value={q} onChange={(e) => { setQ(e.target.value); setPage(PAGE_SIZE); }} />
+      <p className={TYPE.meta}>{list.length} of {future.length} stores</p>
+      <ul className="flex flex-col gap-2">
+        {list.slice(0, page).map((row) => (
+          <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 border border-hairline bg-clinical p-3">
+            <span><span className="block text-body-s">{row.displayName}</span><span className={TYPE.meta}>{[row.city, row.county ? `${row.county} County` : null, row.licenseRef].filter(Boolean).join(' · ')}</span></span>
+            <button type="button" data-testid={`cg-future-restore-${row.id}`} className={`${btn} ${BTN_OUTLINE}`} onClick={() => run({ action: 'restore_future', accountId: row.id }, 'Moved to the working list')}>Move to working list</button>
+          </li>
+        ))}
+      </ul>
+      {page < list.length ? <button type="button" className={`${btn} ${BTN_OUTLINE}`} onClick={() => setPage(page + PAGE_SIZE)}>Show more</button> : null}
     </section>
   );
 }
