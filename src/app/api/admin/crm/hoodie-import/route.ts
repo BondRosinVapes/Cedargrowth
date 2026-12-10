@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { HOODIE_RESPONSE_HEADERS, handleHoodieImport, type HoodieDb } from '@/lib/crm/hoodieImportHandler';
 import { resolveDeskAccess } from '@/lib/crm/salesSession';
+import { isPortalsEnabled } from '@/lib/flags';
+import { denyIfMustChange } from '@/lib/portals/mustChange';
+import { resolvePortalSession } from '@/lib/portals/session';
 import { getSupabaseServerClient } from '@/lib/supabase';
 
 export const runtime = 'nodejs';
@@ -34,6 +37,10 @@ function asHoodieDb(client: NonNullable<ReturnType<typeof getSupabaseServerClien
 
 export async function POST(request: Request) {
   const access = await resolveDeskAccess();
+  if (isPortalsEnabled() && access.source !== 'kelvin_owner') {
+    const denied = denyIfMustChange(await resolvePortalSession());
+    if (denied) return NextResponse.json(denied.body, { status: denied.status, headers: HOODIE_RESPONSE_HEADERS });
+  }
   const client = getSupabaseServerClient();
   const result = await handleHoodieImport({
     actorId: access.actorId,

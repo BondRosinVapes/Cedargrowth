@@ -34,9 +34,7 @@ export function SetPasswordForm({ tokenHash, type, required = false }: { tokenHa
     setMessage(null);
     const payload = mode === 'token'
       ? { mode, tokenHash, type, password, confirm }
-      : mode === 'required'
-        ? { mode, password, confirm }
-        : { mode, currentPassword: current, password, confirm };
+      : { mode, currentPassword: current, password, confirm };
     const res = await post('/api/sales/password/set', payload);
     setMessage({ ok: res.ok === true, text: String(res.message ?? res.reason ?? (res.ok ? 'Saved.' : 'That did not resolve.')) });
     if (res.ok) {
@@ -54,14 +52,14 @@ export function SetPasswordForm({ tokenHash, type, required = false }: { tokenHa
     <form onSubmit={submit} className="flex flex-col gap-4">
       <p className="text-body-s text-secondary">
         {mode === 'required'
-          ? 'This password is temporary. Set your own before you can open the portal. It must be different from the temporary one. At least 12 characters. Email and password only.'
+          ? 'Enter the temporary password from the invite email, then set your own. It must be different from the temporary one. At least 12 characters. Email and password only.'
           : mode === 'token'
             ? 'Choose a password for your portal sign-in. At least 12 characters. Email and password only.'
             : 'Change the password you use to sign in. You need to be signed in and know your current password. At least 12 characters. Email and password only.'}
       </p>
-      {mode === 'change' ? (
+      {mode === 'change' || mode === 'required' ? (
         <label className="flex flex-col gap-1">
-          <span className={label}>Current password</span>
+          <span className={label}>{mode === 'required' ? 'Temporary password' : 'Current password'}</span>
           <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required className={input} />
         </label>
       ) : null}

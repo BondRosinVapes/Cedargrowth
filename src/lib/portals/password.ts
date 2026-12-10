@@ -67,6 +67,8 @@ export type PasswordCtx = {
   salesAccessToken: string | null;
   salesRefreshToken: string | null;
   isAdmin: boolean;
+  // True when a portal session exists. Absent means "use the sales cookie".
+  signedIn?: boolean;
   rateAllowed: () => Promise<boolean>;
   send?: (kind: MailKind, email: string) => Promise<MailResult>;
   // Present only when the server can store a temporary password. Absent: the
@@ -157,10 +159,13 @@ export async function handleSetPassword(ctx: PasswordCtx): Promise<PasswordResul
     if (!user || !email || !userId) return { status: 401, body: { ok: false, reason: 'Sign in first.' } };
     const row = await ctx.invites.getByUserId(userId);
     if (!row || normalizeEmail(row.email) !== email) return { status: 400, body: { ok: false, reason: 'There is no temporary password to replace.' } };
+    if (typeof b.currentPassword !== 'string' || b.currentPassword.length === 0 || b.currentPassword.length > PASSWORD_MAX) return { status: 400, body: { ok: false, reason: 'Enter the temporary password.' } };
     if (Date.parse(row.expiresAt) <= Date.now()) return { status: 400, body: { ok: false, reason: 'That temporary password has expired. Ask an admin to send a new invite.' } };
+    // temporaryPasswordMatches compares the scrypt hash with timingSafeEqual.
+    if (!(await temporaryPasswordMatches(b.currentPassword, row.passwordHash))) return { status: 403, body: { ok: false, reason: 'That temporary password did not match.' } };
     const bad = validateNewPassword(b.password, email);
     if (bad) return { status: 400, body: { ok: false, reason: bad } };
-    if (await temporaryPasswordMatches(b.password, row.passwordHash)) return { status: 400, body: { ok: false, reason: 'Choose a password different from the temporary one.' } };
+    if (b.currentPassword === b.password || await temporaryPasswordMatches(b.password, row.passwordHash)) return { status: 400, body: { ok: false, reason: 'Choose a password different from the temporary one.' } };
     const ok = await ctx.auth.updatePassword({ accessToken: ctx.salesAccessToken, refreshToken: ctx.salesRefreshToken }, b.password);
     if (!ok) return { status: 400, body: { ok: false, reason: 'The password could not be set. Try another one.' } };
     const cleared = await ctx.invites.clear(userId);
@@ -213,7 +218,12 @@ export async function handleResetRequest(ctx: PasswordCtx): Promise<PasswordResu
 // Admin invite. With invites wired, issueInvite sends a temporary password.
 // Without that wiring this stays the not-configured stub: no account, no send.
 export async function handleInviteRequest(ctx: PasswordCtx): Promise<PasswordResult> {
-  if (!ctx.enabled || !ctx.isAdmin) return NOT_FOUND;
+  if (!ctx.enabled) return NOT_FOUND;
+  if (!ctx.isAdmin) {
+    const signedIn = ctx.signedIn === true || Boolean(ctx.salesAccessToken);
+    if (!signedIn) return { status: 401, body: { ok: false, reason: 'Sign in first.' } };
+    return { status: 403, body: { ok: false, reason: 'Not allowed' } };
+  }
   if (!sameOrigin(ctx.request)) return REJECTED;
   if (ctx.invites) return issueInvite({ request: ctx.request, invites: ctx.invites, rateAllowed: ctx.rateAllowed });
   const b = await body(ctx.request);

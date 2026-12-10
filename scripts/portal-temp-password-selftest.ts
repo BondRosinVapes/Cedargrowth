@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SetPasswordForm } from '../src/app/sales/signin/PasswordForms.tsx';
+import { denyIfMustChange, MUST_CHANGE_REASON } from '../src/lib/portals/mustChange.ts';
 import { handleInviteRequest, handleSetPassword, type PasswordAuth, type PasswordCtx } from '../src/lib/portals/password.ts';
 import { allowlistEntitled, type InviteOps } from '../src/lib/portals/invite.ts';
 import { renderInviteEmail, sendInviteEmail } from '../src/lib/portals/inviteMail.ts';
@@ -126,6 +127,7 @@ function ictx(payload: unknown, invites: InviteOps | null, opts: Partial<Passwor
     salesAccessToken: null,
     salesRefreshToken: null,
     isAdmin: opts.isAdmin ?? true,
+    signedIn: opts.signedIn ?? (opts.isAdmin ?? true),
     rateAllowed: opts.rateAllowed ?? (async () => true),
     invites,
     landing: '/sales',
@@ -163,7 +165,8 @@ check(strangerInvite.status === 400 && stranger.created === 0 && stranger.sent.l
 const unconfigured = memory();
 const quiet = await handleInviteRequest(ictx({ email: 'nick@cedargrowthco.com' }, ops(unconfigured, allowlistEntitled, false)));
 check(quiet.status === 503 && quiet.body.created === false && quiet.body.sent === false && unconfigured.created === 0, 'with invite mail unset, nothing is created and nothing is sent');
-check((await handleInviteRequest(ictx({ email: 'nick@cedargrowthco.com' }, ops(memory(), allowlistEntitled), { isAdmin: false }))).status === 404, 'only an admin can invite');
+check((await handleInviteRequest(ictx({ email: 'nick@cedargrowthco.com' }, ops(memory(), allowlistEntitled), { isAdmin: false, signedIn: false }))).status === 401, 'an unsigned invite is 401');
+check((await handleInviteRequest(ictx({ email: 'nick@cedargrowthco.com' }, ops(memory(), allowlistEntitled), { isAdmin: false, signedIn: true }))).status === 403, 'a signed-in non-admin invite is 403');
 
 const waiting = memory();
 await handleInviteRequest(ictx({ email: 'nick@cedargrowthco.com' }, ops(waiting, allowlistEntitled)));
@@ -217,14 +220,20 @@ const changeMem = memory();
 const changeOps = ops(changeMem, allowlistEntitled);
 await handleInviteRequest(ictx({ email: 'nick@cedargrowthco.com' }, changeOps));
 const temp = changeMem.sent[0]?.temporaryPassword ?? '';
-const weakCalls: Calls = { update: [], check: 0 };
-check((await handleSetPassword(sctx({ mode: 'required', password: 'short', confirm: 'short' }, changeOps, weakCalls))).status === 400 && weakCalls.update.length === 0, 'the forced change rejects a weak password');
-const reuseCalls: Calls = { update: [], check: 0 };
-const reuse = await handleSetPassword(sctx({ mode: 'required', password: temp, confirm: temp }, changeOps, reuseCalls));
-check(reuse.status === 400 && String(reuse.body.reason).includes('temporary') && reuseCalls.update.length === 0 && changeMem.rows.size === 1, 'the forced change rejects reusing the temporary password');
 const good = 'quiet-river-lamp-42';
+const missingCalls: Calls = { update: [], check: 0 };
+const missing = await handleSetPassword(sctx({ mode: 'required', password: good, confirm: good }, changeOps, missingCalls));
+check(missing.status === 400 && missingCalls.update.length === 0 && changeMem.rows.size === 1, 'required mode without the temporary password is rejected and the row stays');
+const wrongCalls: Calls = { update: [], check: 0 };
+const wrong = await handleSetPassword(sctx({ mode: 'required', currentPassword: `${temp}no`, password: good, confirm: good }, changeOps, wrongCalls));
+check(wrong.status === 403 && wrongCalls.update.length === 0 && changeMem.rows.size === 1, 'a wrong temporary password is rejected and the row stays');
+const weakCalls: Calls = { update: [], check: 0 };
+check((await handleSetPassword(sctx({ mode: 'required', currentPassword: temp, password: 'short', confirm: 'short' }, changeOps, weakCalls))).status === 400 && weakCalls.update.length === 0 && changeMem.rows.size === 1, 'the forced change rejects a weak password');
+const reuseCalls: Calls = { update: [], check: 0 };
+const reuse = await handleSetPassword(sctx({ mode: 'required', currentPassword: temp, password: temp, confirm: temp }, changeOps, reuseCalls));
+check(reuse.status === 400 && String(reuse.body.reason).includes('temporary') && reuseCalls.update.length === 0 && changeMem.rows.size === 1, 'the forced change rejects reusing the temporary password');
 const goodCalls: Calls = { update: [], check: 0 };
-const changed = await handleSetPassword(sctx({ mode: 'required', password: good, confirm: good }, changeOps, goodCalls));
+const changed = await handleSetPassword(sctx({ mode: 'required', currentPassword: temp, password: good, confirm: good }, changeOps, goodCalls));
 check(changed.status === 200 && changed.body.next === '/sales' && goodCalls.update[0] === good && changeMem.rows.size === 0, 'a strong new password clears the must-change flag');
 changeMem.users.get('nick@cedargrowthco.com')!.password = good;
 check(changeMem.users.get('nick@cedargrowthco.com')?.password !== temp && decidePortalSignIn({ row: null, now: NOW, next: '/sales' }).kind === 'ok', 'after the change the temporary password is no longer the sign-in password and the portal opens');
@@ -234,10 +243,11 @@ const lateOps = ops(late, allowlistEntitled);
 await handleInviteRequest(ictx({ email: 'nick@cedargrowthco.com' }, lateOps));
 late.rows.get('user-1')!.expiresAt = new Date(Date.now() - 1000).toISOString();
 const lateCalls: Calls = { update: [], check: 0 };
-const lateChange = await handleSetPassword(sctx({ mode: 'required', password: good, confirm: good }, lateOps, lateCalls));
+const lateTemp = late.sent[0]?.temporaryPassword ?? '';
+const lateChange = await handleSetPassword(sctx({ mode: 'required', currentPassword: lateTemp, password: good, confirm: good }, lateOps, lateCalls));
 check(lateChange.status === 400 && String(lateChange.body.reason).includes('expired') && lateCalls.update.length === 0, 'an expired temporary password cannot be exchanged for a new one');
 const requiredHtml = renderToStaticMarkup(createElement(SetPasswordForm, { tokenHash: null, type: null, required: true }));
-check(requiredHtml.includes('This password is temporary') && requiredHtml.includes('Set password') && !requiredHtml.includes('Current password'), 'the forced change form asks for a new password and does not ask for the temporary one again');
+check(requiredHtml.includes('Temporary password') && requiredHtml.includes('Set password') && !requiredHtml.includes('>Current password<'), 'the forced change form asks for the temporary password and a new one');
 
 for (const name of methods) console[name] = originals[name];
 
@@ -257,6 +267,12 @@ const cookieAt = route.indexOf('cookies.set');
 check(decideAt > 0 && expiredAt > decideAt && cookieAt > expiredAt, 'sign-in refuses an expired temporary password before it sets a session cookie');
 check(src('src/lib/portals/gate.ts').includes('if (!canOpenPortal(session.access, portal)) notFound();') && src('src/lib/portals/gate.ts').includes('mustChangePassword') && src('src/lib/portals/gate.ts').includes('redirect(MUST_CHANGE_PATH)'), 'portal pages still 404 for the wrong role, and a temporary password redirects to set-password');
 check(src('src/lib/sales/route.ts').includes('mustChangePassword') && src('src/components/admin/AdminDashboard.tsx').includes('Resend temporary password') && src('src/components/admin/AdminDashboard.tsx').includes('fresh: true') === false && src('src/components/admin/AdminDashboard.tsx').includes('fresh'), 'portal APIs block until the password is changed, and admins can send a fresh invite from Employees');
+const blocked = denyIfMustChange({ mustChangePassword: true });
+check(blocked?.status === 403 && blocked.body.reason === MUST_CHANGE_REASON && blocked.body.mustChangePassword === true && denyIfMustChange({ mustChangePassword: false }) === null, 'a temporary-password session is 403 with the must-change reason');
+const assistantRoute = src('src/app/api/sales/assistant/route.ts');
+const requestsRoute = src('src/app/api/sales/requests/route.ts');
+check(assistantRoute.includes('denyIfMustChange') && assistantRoute.indexOf('denyIfMustChange') < assistantRoute.indexOf('prepareHelp'), 'the assistant route refuses a temporary password before it calls the model');
+check(requestsRoute.includes('denyIfMustChange') && requestsRoute.indexOf('denyIfMustChange') < requestsRoute.indexOf('cookies(') && requestsRoute.indexOf('denyIfMustChange') < requestsRoute.indexOf('handlePortalRequest'), 'the requests route refuses a temporary password before it reads a cookie or stores a request');
 
 const authSrc = src('src/lib/portals/inviteAuth.ts');
 check(/createUser\(/.test(authSrc) && /updateUserById\(/.test(authSrc) && /deleteUser\(/.test(authSrc), 'the auth wiring creates, replaces and removes the Supabase user');

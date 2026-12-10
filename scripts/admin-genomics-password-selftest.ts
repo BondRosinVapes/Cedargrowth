@@ -130,7 +130,8 @@ const resetUnknown = await handleResetRequest(pctx({ email: 'nobody@cedargrowthc
 check(reset.status === 503 && reset.body.configured === false && reset.body.sent === false && String(reset.body.reason).includes('not set up'), 'reset returns not configured and sends nothing');
 check(JSON.stringify(reset.body) === JSON.stringify(resetUnknown.body), 'the reset reply is the same whether or not the address has an account');
 check((await handleResetRequest(pctx({ email: 'x' }))).status === 400 && (await handleResetRequest(pctx({ email: 'rep1@cedargrowthco.com' }, { headers: {} }))).status === 403 && (await handleResetRequest(pctx({ email: 'rep1@cedargrowthco.com' }, { enabled: false }))).status === 404, 'reset checks the address shape, the same-origin marker and the flag');
-check((await handleInviteRequest(pctx({ email: 'new@cedargrowthco.com' }))).status === 404, 'invite is admin only');
+check((await handleInviteRequest(pctx({ email: 'new@cedargrowthco.com' }))).status === 401, 'an unsigned invite is 401');
+check((await handleInviteRequest(pctx({ email: 'new@cedargrowthco.com' }, { salesAccessToken: 'at-cookie', salesRefreshToken: 'rt-cookie' }))).status === 403, 'a signed-in non-admin invite is 403');
 const invite = await handleInviteRequest(pctx({ email: 'new@cedargrowthco.com' }, { isAdmin: true }));
 check(invite.status === 503 && invite.body.created === false && invite.body.sent === false && String(invite.body.reason).includes('No account was created'), 'invite returns not configured, creates no account and sends nothing');
 
