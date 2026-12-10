@@ -148,7 +148,7 @@ child.stderr.on('data', (buf) => process.stderr.write(buf));
 
 try {
   await waitForServer();
-  const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const browser = await chromium.launch({ executablePath: CHROME, headless: false, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 
   async function asRole(role, run) {
     const context = await browser.newContext();
@@ -353,11 +353,23 @@ try {
 
   for (const [role, path, heading] of [['rep', '/sales', 'Sales'], ['purchasing', '/purchasing', 'Purchasing'], ['admin', '/admin', 'Admin'], ['marketing', '/marketing', 'Marketing']]) {
     await asRole(role, async (page) => {
+      await page.context().addInitScript(() => {
+        window.__cls = 0;
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            if (!entry.hadRecentInput) window.__cls += entry.value;
+          }
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
       for (const width of [375, 800, 1024, 1440]) {
         await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
-        const res = await page.goto(`${BASE}${path}`);
+        const res = await page.goto(`${BASE}${path}`, { waitUntil: 'load' });
         check(res?.ok(), `${path} opens at ${width}px`);
         await page.getByRole('heading', { name: heading, level: 1 }).waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(1200);
+        const cls = await page.evaluate(() => window.__cls || 0);
+        check(cls < 0.1, `${path} CLS at ${width}px is ${cls.toFixed(3)}`);
         const gap = await headerGap(page);
         check(gap !== null && Math.abs(gap) < 1, `${path} at ${width}px has no header gap or overlap (${gap})`);
         const state = await scrollState(page);
@@ -369,22 +381,6 @@ try {
   }
 
   await asRole('rep', async (page) => {
-    await page.context().addInitScript(() => {
-      window.__cls = 0;
-      new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          if (!entry.hadRecentInput) window.__cls += entry.value;
-        }
-      }).observe({ type: 'layout-shift', buffered: true });
-    });
-    for (const width of [1024, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto(`${BASE}/sales`, { waitUntil: 'load' });
-      await page.getByRole('heading', { name: 'Sales', level: 1 }).waitFor();
-      await page.evaluate(() => document.fonts.ready);
-      const cls = await page.evaluate(() => window.__cls || 0);
-      check(cls < 0.1, `/sales CLS at ${width}px is ${cls.toFixed(3)}`);
-    }
     await page.setViewportSize({ width: 1024, height: 900 });
     await page.goto(`${BASE}/sales`);
     await page.getByRole('heading', { name: 'Sales', level: 1 }).waitFor();
@@ -410,18 +406,71 @@ try {
       check(onSkip, `${width}px Tab lands on the skip link before PageDown`);
       await page.keyboard.press('Enter');
       await page.waitForFunction(() => document.activeElement?.id === 'content');
-      const beforeBox = await page.evaluate(() => {
+      const read = () => page.evaluate(() => {
         const el = document.getElementById('content');
-        return { top: el.scrollTop, h: el.scrollHeight, c: el.clientHeight, id: document.activeElement?.id || '' };
+        return { top: el.scrollTop, max: el.scrollHeight - el.clientHeight };
       });
+      const settle = async () => {
+        let last = -1;
+        for (let i = 0; i < 30; i += 1) {
+          const now = (await read()).top;
+          if (now === last) return now;
+          last = now;
+          await page.waitForTimeout(40);
+        }
+        return last;
+      };
+      const before = await read();
       await page.keyboard.press('PageDown');
-      const afterPage = await page.evaluate(() => document.getElementById('content').scrollTop);
-      check(afterPage > beforeBox.top, `${width}px PageDown scrolls the main (${beforeBox.top} to ${afterPage}, ${beforeBox.h}/${beforeBox.c}, focus ${beforeBox.id})`);
+      const afterPage = await settle();
+      check(afterPage > before.top, `${width}px PageDown scrolls the main (0 to ${afterPage})`);
       await page.keyboard.press('Space');
-      const afterSpace = await page.evaluate(() => document.getElementById('content').scrollTop);
+      const afterSpace = await settle();
       check(afterSpace > afterPage, `${width}px Space scrolls the main (${afterPage} to ${afterSpace})`);
+      await page.keyboard.press('ArrowDown');
+      const afterArrow = await settle();
+      check(afterArrow > afterSpace, `${width}px ArrowDown scrolls the main (${afterSpace} to ${afterArrow})`);
+      await page.keyboard.press('End');
+      const atEnd = await settle();
+      const max = (await read()).max;
+      check(atEnd >= max - 2, `${width}px End reaches the bottom (${atEnd} of ${max})`);
+      await page.keyboard.press('Home');
+      const atHome = await settle();
+      check(atHome === 0, `${width}px Home returns to the top (${atHome})`);
+      await page.evaluate(() => {
+        window.__keyGuards = [];
+        document.addEventListener('keydown', (event) => {
+          window.__keyGuards.push({ key: event.key, ctrl: event.ctrlKey, alt: event.altKey, meta: event.metaKey, prevented: event.defaultPrevented });
+        });
+      });
+      await page.keyboard.press('Control+Space');
+      await page.keyboard.press('Alt+PageDown');
+      await page.keyboard.press('Meta+Space');
+      await page.waitForTimeout(150);
+      const guarded = await page.evaluate(() => ({ top: document.getElementById('content').scrollTop, keys: window.__keyGuards || [] }));
+      const chord = (key, flag) => guarded.keys.find((item) => item.key === key && item[flag]);
+      check(guarded.top === 0, `${width}px modifier chords do not scroll the main (${guarded.top})`);
+      check(chord(' ', 'ctrl') && !chord(' ', 'ctrl').prevented, `${width}px Ctrl+Space is not prevented`);
+      check(chord('PageDown', 'alt') && !chord('PageDown', 'alt').prevented, `${width}px Alt+PageDown is not prevented`);
+      check(chord(' ', 'meta') && !chord(' ', 'meta').prevented, `${width}px Meta+Space is not prevented`);
     });
   }
+
+  await asRole('rep', async (page) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto(`${BASE}/sales#route`);
+    const box = page.getByRole('checkbox', { name: 'Return to start' });
+    await box.waitFor();
+    await box.focus();
+    const before = await page.evaluate(() => document.getElementById('content').scrollTop);
+    await page.keyboard.press('Space');
+    const after = await page.evaluate(() => ({
+      top: document.getElementById('content').scrollTop,
+      checked: document.activeElement instanceof HTMLInputElement && document.activeElement.checked,
+      type: document.activeElement instanceof HTMLInputElement ? document.activeElement.type : '',
+    }));
+    check(after.type === 'checkbox' && after.checked && after.top === before, `Space toggles the route checkbox and leaves the main at ${after.top}`);
+  });
 
   await browser.close();
 } catch (error) {

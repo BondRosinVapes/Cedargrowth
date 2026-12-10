@@ -35,6 +35,8 @@
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
+    scroll-behavior: auto;
+    scrollbar-gutter: stable;
   }
   html:has(.crm-desk) body > footer {
     display: none;

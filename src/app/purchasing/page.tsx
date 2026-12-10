@@ -26,11 +26,11 @@ export default async function PurchasingPortalPage({ searchParams }: { searchPar
   const google = await googleViewFor(session);
   return (
     <PortalFrame portal="purchasing" access={access} title="Purchasing">
+      <GoogleConnectionCard status={google.status} next="/purchasing" notice={googleNotice(searchParams?.google)} />
       <p className={`max-w-prose ${TYPE.intro}`}>
         Supplier inquiries by category. Orders and collections stay in Nabis; Canix is not connected.
       </p>
       <PurchasingWorkspace />
-      <GoogleConnectionCard status={google.status} next="/purchasing" notice={googleNotice(searchParams?.google)} />
     </PortalFrame>
   );
 }
