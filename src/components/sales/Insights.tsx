@@ -29,7 +29,7 @@ function Bar({ row, value, max, sub, label, alt, onOpen }: { row: InsightRow; va
   return (
     <button type="button" className="grid w-full grid-cols-[minmax(0,11em)_minmax(0,1fr)_5em] items-center gap-2 border-b border-hairline py-1.5 text-left" onClick={() => onOpen(row.id)}>
       <span className="min-w-0"><span className="block truncate text-body-s font-medium text-primary">{row.displayName}</span><span className={TYPE.meta}>{row.city}{sub ? ` · ${sub}` : ''}</span></span>
-      <span className="h-3.5 bg-bone"><span className={`block h-full ${alt ? 'bg-ink' : 'bg-cedar'}`} style={{ width: `${Math.max(1, (100 * value) / (max || 1))}%` }} /></span>
+      <span className="h-3.5 bg-bone"><span className={`block h-full ${alt ? 'bg-ink/45' : 'bg-ink'}`} style={{ width: `${Math.max(1, (100 * value) / (max || 1))}%` }} /></span>
       <span className="text-right text-body-s font-medium tabular-nums">{label}</span>
     </button>
   );

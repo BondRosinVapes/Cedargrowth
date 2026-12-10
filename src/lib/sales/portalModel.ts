@@ -234,8 +234,12 @@ function csvCell(value: string): string {
 
 export function pipelineColumns(rows: readonly PortalRow[]): { stage: AccountStage; label: string; count: number; cards: PortalRow[]; more: number }[] {
   return ACCOUNT_STAGES.map((stage) => {
-    const all = rows.filter((row) => (row.stage ?? 'target') === stage);
-    const cap = stage === 'target' ? 25 : 40;
+    // BOND CRM order: priority A, B, C, Verify open, then rosin and vape sales.
+    const rank: Record<string, number> = { A: 0, B: 1, C: 2, verify_open: 3 };
+    const all = rows
+      .filter((row) => (row.stage ?? 'target') === stage)
+      .sort((a, b) => (rank[a.priority ?? ''] ?? 4) - (rank[b.priority ?? ''] ?? 4) || (b.rosinK ?? 0) - (a.rosinK ?? 0) || (b.vapeK ?? 0) - (a.vapeK ?? 0));
+    const cap = stage === 'target' ? 25 : 200;
     return { stage, label: ACCOUNT_STAGE_LABEL[stage], count: all.length, cards: all.slice(0, cap), more: Math.max(0, all.length - cap) };
   });
 }
