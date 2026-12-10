@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { MessageCircle, Paperclip, X } from 'lucide-react';
-import { canDropFiles, canUseRequestTabs } from '@/lib/portals/model';
-import { FILE_MAX_BYTES, FILES_PER_REQUEST } from '@/lib/sales/requestFileLimits';
+import { MessageCircle, X } from 'lucide-react';
+import { canUseRequestTabs } from '@/lib/portals/model';
 import { visibleHelpTabs, type HelpPanelTab } from '@/lib/sales/helpPanel';
 import { PORTAL_TABS } from '@/lib/sales/portalModel';
 import { BTN_BASE, BTN_PRIMARY, BTN_QUIET, TYPE } from './look';
@@ -21,82 +20,12 @@ const TAB_LABEL: Record<(typeof PORTAL_TABS)[number], string> = {
 };
 
 type Turn = { role: 'user' | 'assistant'; text: string };
-type Listed = { id: string; kind: string; title: string; area: string | null; status: string; files?: { id: string; name: string; sizeBytes: number }[] };
-
-function sizeLabel(bytes: number): string {
-  return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
-
-function toBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const url = String(reader.result ?? '');
-      resolve(url.slice(url.indexOf(',') + 1));
-    };
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
-
-// Drop zone plus a picker. Files over 3 MB are refused here, before sending.
-function FileDrop({ id, files, onChange, onNotice }: { id: string; files: File[]; onChange: (files: File[]) => void; onNotice: (text: string) => void }) {
-  const [over, setOver] = useState(false);
-  function add(list: FileList | null) {
-    if (!list) return;
-    const next = [...files];
-    const big: string[] = [];
-    for (const file of Array.from(list)) {
-      if (file.size > FILE_MAX_BYTES) big.push(file.name);
-      else if (next.length < FILES_PER_REQUEST) next.push(file);
-    }
-    if (big.length) onNotice(`Over 3 MB, not added: ${big.join(', ')}. Put large files in Google Drive and paste the link in the details.`);
-    else if (files.length + list.length > FILES_PER_REQUEST) onNotice(`Up to ${FILES_PER_REQUEST} files per request.`);
-    onChange(next);
-  }
-  return (
-    <div className="flex flex-col gap-2">
-      <label
-        htmlFor={id}
-        data-testid={`${id}-drop`}
-        className={`flex min-h-[64px] cursor-pointer flex-col items-center justify-center gap-1 border border-dashed px-3 py-3 text-center text-body-s ${over ? 'border-ink bg-bone' : 'border-hairline'}`}
-        onDragOver={(event) => {
-          event.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setOver(false);
-          add(event.dataTransfer.files);
-        }}
-      >
-        <Paperclip aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
-        <span>Drop files here or click to choose</span>
-        <span className={TYPE.meta}>Up to {FILES_PER_REQUEST} files, 3 MB each</span>
-      </label>
-      <input id={id} type="file" multiple className="sr-only" onChange={(event) => { add(event.target.files); event.target.value = ''; }} />
-      {files.length ? (
-        <ul className="flex flex-col gap-1">
-          {files.map((file, index) => (
-            <li key={`${file.name}-${index}`} className={`flex items-center justify-between gap-2 ${TYPE.meta}`}>
-              <span className="truncate">{file.name} ({sizeLabel(file.size)})</span>
-              <button type="button" className={`${BTN_BASE} ${BTN_QUIET}`} onClick={() => onChange(files.filter((_, i) => i !== index))} aria-label={`Remove ${file.name}`}>
-                <X aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
-}
+type Listed = { id: string; kind: string; title: string; area: string | null; status: string };
 
 const field = 'flex min-h-[44px] w-full border border-hairline bg-clinical px-3 py-2 text-body-s text-primary';
 
 export function HelpChat({ email, isAdmin }: { email: string | null; isAdmin: boolean }) {
   const canRequest = canUseRequestTabs(email);
-  const canDrop = canDropFiles(email);
   const tabs = visibleHelpTabs(canRequest);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<HelpPanelTab>(tabs[0]);
@@ -105,8 +34,6 @@ export function HelpChat({ email, isAdmin }: { email: string | null; isAdmin: bo
   const [search, setSearch] = useState({ title: '', area: '', description: '' });
   const [upgrade, setUpgrade] = useState({ title: '', area: '', description: '' });
   const [question, setQuestion] = useState('');
-  const [searchFiles, setSearchFiles] = useState<File[]>([]);
-  const [upgradeFiles, setUpgradeFiles] = useState<File[]>([]);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [requests, setRequests] = useState<Listed[] | null>(null);
 
@@ -127,23 +54,6 @@ export function HelpChat({ email, isAdmin }: { email: string | null; isAdmin: bo
     };
   }, [open, isAdmin, notice]);
 
-  async function attach(requestId: string, files: File[]): Promise<string[]> {
-    const failed: string[] = [];
-    for (const file of files) {
-      try {
-        const res = await fetch('/api/sales/requests/files', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-cedargrowth-portal': '1' },
-          body: JSON.stringify({ requestId, name: file.name, type: file.type, data: await toBase64(file) }),
-        });
-        if (!res.ok) failed.push(file.name);
-      } catch {
-        failed.push(file.name);
-      }
-    }
-    return failed;
-  }
-
   async function send(kind: 'search' | 'upgrade', title: string, description: string, area: string) {
     setBusy(true);
     setNotice(null);
@@ -153,26 +63,11 @@ export function HelpChat({ email, isAdmin }: { email: string | null; isAdmin: bo
         headers: { 'content-type': 'application/json', 'x-cedargrowth-portal': '1' },
         body: JSON.stringify({ kind, title, description, area: area.trim() || null }),
       });
-      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; reason?: string; requestId?: string | null };
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; reason?: string };
       if (res.ok && body.ok) {
-        const files = kind === 'search' ? searchFiles : upgradeFiles;
-        let message = typeof body.message === 'string' ? body.message : 'Sent.';
-        if (canDrop && files.length) {
-          if (!body.requestId) message = `${message} The files were not attached. Send them again in a new request.`;
-          else {
-            const failed = await attach(body.requestId, files);
-            const done = files.length - failed.length;
-            message = `${message} ${done} of ${files.length} file${files.length === 1 ? '' : 's'} attached.${failed.length ? ` Not attached: ${failed.join(', ')}.` : ''}`;
-          }
-        }
-        setNotice(message);
-        if (kind === 'search') {
-          setSearch({ title: '', area: '', description: '' });
-          setSearchFiles([]);
-        } else {
-          setUpgrade({ title: '', area: '', description: '' });
-          setUpgradeFiles([]);
-        }
+        setNotice(typeof body.message === 'string' ? body.message : 'Sent.');
+        if (kind === 'search') setSearch({ title: '', area: '', description: '' });
+        else setUpgrade({ title: '', area: '', description: '' });
       } else {
         setNotice(typeof body.reason === 'string' ? body.reason : "Couldn't send, try again.");
       }
@@ -264,7 +159,6 @@ export function HelpChat({ email, isAdmin }: { email: string | null; isAdmin: bo
                 <input id="help-search-area" className={field} value={search.area} onChange={(event) => setSearch({ ...search, area: event.target.value })} />
                 <label className={TYPE.label} htmlFor="help-search-details">Details</label>
                 <textarea id="help-search-details" className={`${field} min-h-24`} value={search.description} onChange={(event) => setSearch({ ...search, description: event.target.value })} />
-                {canDrop ? <FileDrop id="help-search-files" files={searchFiles} onChange={setSearchFiles} onNotice={setNotice} /> : null}
                 <button type="submit" className={`${BTN_BASE} ${BTN_PRIMARY}`} disabled={busy}>Send</button>
               </form>
             ) : null}
@@ -285,7 +179,6 @@ export function HelpChat({ email, isAdmin }: { email: string | null; isAdmin: bo
                 </select>
                 <label className={TYPE.label} htmlFor="help-upgrade-body">Description</label>
                 <textarea id="help-upgrade-body" className={`${field} min-h-24`} value={upgrade.description} onChange={(event) => setUpgrade({ ...upgrade, description: event.target.value })} />
-                {canDrop ? <FileDrop id="help-upgrade-files" files={upgradeFiles} onChange={setUpgradeFiles} onNotice={setNotice} /> : null}
                 <button type="submit" className={`${BTN_BASE} ${BTN_PRIMARY}`} disabled={busy}>Send</button>
               </form>
             ) : null}
@@ -307,18 +200,7 @@ export function HelpChat({ email, isAdmin }: { email: string | null; isAdmin: bo
                 {requests.length === 0 ? <p className={TYPE.meta}>No requests yet.</p> : (
                   <ul className="mt-2 flex flex-col gap-2">
                     {requests.map((row) => (
-                      <li key={row.id} className={TYPE.meta}>
-                        {row.kind === 'search' ? 'Search' : 'Upgrade'}: {row.title}{row.area ? ` (${row.area})` : ''}, {row.status}
-                        {row.files?.length ? (
-                          <span className="mt-1 flex flex-col">
-                            {row.files.map((file) => (
-                              <a key={file.id} className="underline" href={`/api/sales/requests/files?id=${encodeURIComponent(file.id)}`} download>
-                                {file.name} ({sizeLabel(file.sizeBytes)})
-                              </a>
-                            ))}
-                          </span>
-                        ) : null}
-                      </li>
+                      <li key={row.id} className={TYPE.meta}>{row.kind === 'search' ? 'Search' : 'Upgrade'}: {row.title}{row.area ? ` (${row.area})` : ''}, {row.status}</li>
                     ))}
                   </ul>
                 )}

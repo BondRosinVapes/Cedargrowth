@@ -48,23 +48,6 @@ export function portalRequestStore(token: string | undefined): RequestStore {
       if (requestsTableMissing(error)) return 'absent';
       return 'failed';
     },
-    async insertWithId(row: PortalRequestInput) {
-      const { data, error } = await client
-        .from('crm_portal_requests')
-        .insert({
-          kind: row.kind,
-          area: row.area,
-          title: row.title,
-          body: row.description,
-          created_by_email: row.email,
-          status: 'new',
-        })
-        .select('id')
-        .single();
-      if (!error && data && typeof data.id === 'string') return { state: 'ok' as const, id: data.id };
-      if (error && requestsTableMissing(error)) return { state: 'absent' as const };
-      return { state: 'failed' as const };
-    },
     async list() {
       const { data, error } = await client
         .from('crm_portal_requests')

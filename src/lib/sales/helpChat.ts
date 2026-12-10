@@ -8,12 +8,8 @@ import { isResult, portalAuthGate, readJson, type SalesCtx, type SalesResult } f
 import { helpTools, userJwtHelpCrm, type HelpCrm } from './helpLookup';
 
 export const HELP_NOT_SET_UP = 'Help chat is not set up yet.';
-// No character limit for people typing (Gary, Dec 10 2026). This ceiling only
-// keeps one request under the host's 4.5 MB body cap; nobody types this much.
-export const HELP_TEXT_CEILING = 1_000_000;
-export const HELP_JSON_BYTES = 4_000_000;
-const MAX_USER = HELP_TEXT_CEILING;
-const MAX_ASSISTANT = HELP_TEXT_CEILING;
+const MAX_USER = 1500;
+const MAX_ASSISTANT = 4000;
 const MAX_MESSAGES = 8;
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 12;
@@ -118,7 +114,7 @@ export type PreparedHelp = { instructions: string; messages: HelpTurn[] };
 export async function prepareHelp(ctx: SalesCtx, now = Date.now()): Promise<PreparedHelp | SalesResult> {
   const gate = portalAuthGate(ctx);
   if (gate) return gate;
-  const body = await readJson(ctx.request, HELP_JSON_BYTES);
+  const body = await readJson(ctx.request);
   if (isResult(body)) return body;
   const parsed = turns(body.messages);
   if (isResult(parsed)) return parsed;
