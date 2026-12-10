@@ -165,7 +165,7 @@ resetHelpRateLimit();
 
 const assistantRoute = src('src/app/api/sales/assistant/route.ts');
 const helpSource = src('src/lib/sales/helpChat.ts');
-check(!assistantRoute.includes('crm_accounts') && !assistantRoute.includes('portalStore') && !assistantRoute.includes('metrc') && assistantRoute.includes('respondHelp'), 'the assistant route does not read CRM data');
+check(!assistantRoute.includes('crm_accounts') && !assistantRoute.includes('.from(') && !assistantRoute.includes('.rpc(') && !/metrc|genomic/i.test(assistantRoute) && !assistantRoute.includes('handlePortalWrite') && assistantRoute.includes('helpCrmFor(') && assistantRoute.includes('respondHelp'), 'the assistant route reads CRM data only through the scoped read-only helpCrmFor, never tables, writes, Metrc or genomics');
 check(helpSource.includes('gateway(') && helpSource.includes('x-vercel-oidc-token') && helpSource.includes("VERCEL === '1'"), 'help uses the AI SDK gateway and treats Vercel OIDC as configured');
 check(helpSource.includes(HELP_NOT_SET_UP), 'help chat has a not-set-up message');
 

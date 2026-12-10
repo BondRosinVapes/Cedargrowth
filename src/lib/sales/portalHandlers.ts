@@ -2,6 +2,7 @@
 // their own accounts. The sales manager and admins see every CedarGrowth
 // account. Purchasing and marketing are refused by salesGate (403, no rows).
 
+import { memoryHelpCrm, type HelpActivity, type HelpContact, type HelpCrm } from './helpLookup';
 import { randomUUID } from 'node:crypto';
 import { canSetTargets } from '@/lib/portals/access';
 import { parseAccountPhone, parseAccountWebsite } from '@/lib/crm/accountContact';
@@ -555,6 +556,46 @@ export async function handlePortalExport(ctx: PortalCtx): Promise<{ status: numb
   const priority = typeof ctx.request.url === 'string' ? new URL(ctx.request.url).searchParams.get('priority') : null;
   const rows = filterAccounts(loaded.rows, { priority: priority || null, sort: 'priority' });
   return { status: 200, csv: accountsCsv(rows) };
+}
+
+// CRM Questions reads the same rows the portal page shows: already scoped to
+// the signed-in person (own accounts for reps, all for managers and admins),
+// closed accounts left out. Read-only. Null when the portal data can't load.
+export async function helpCrmFor(ctx: PortalCtx): Promise<HelpCrm | null> {
+  const loaded = await load(ctx);
+  if (isLoad(loaded)) return null;
+  const contactsBy = new Map<string, HelpContact[]>();
+  for (const row of loaded.contacts) {
+    if (!row.accountId) continue;
+    const list = contactsBy.get(row.accountId) ?? [];
+    list.push({ id: row.id, name: row.name, title: row.title, phone: row.phone });
+    contactsBy.set(row.accountId, list);
+  }
+  const activityBy = new Map<string, HelpActivity[]>();
+  const recent = [...loaded.activity].sort((a, b) => (b.happenedOn || b.createdAt).localeCompare(a.happenedOn || a.createdAt));
+  for (const row of recent) {
+    if (!row.accountId) continue;
+    const list = activityBy.get(row.accountId) ?? [];
+    list.push({ id: row.id, kind: row.kind, summary: row.summary, when: row.happenedOn || row.createdAt });
+    activityBy.set(row.accountId, list);
+  }
+  return memoryHelpCrm({
+    scope: 'all',
+    email: me(ctx),
+    accounts: loaded.rows.map((row) => ({
+      id: row.id,
+      name: row.displayName,
+      city: row.city,
+      region: row.county,
+      status: row.stageLabel || null,
+      owner: row.assignedRep,
+      lastActivity: row.lastTouchAt,
+      phone: row.storePhone,
+      website: row.website,
+      contacts: contactsBy.get(row.id) ?? [],
+      activity: activityBy.get(row.id) ?? [],
+    })),
+  });
 }
 
 export { filterAccounts, priorityRows, pitchPoints };

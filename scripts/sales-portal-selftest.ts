@@ -2,6 +2,7 @@
 // Synthetic rows only. No database and no network.
 // Run: node --experimental-strip-types --import ./scripts/crm-ts-loader.mjs scripts/sales-portal-selftest.ts
 
+import { helpCrmFor } from '../src/lib/sales/portalHandlers.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolvePortalAccess, accountScopeFor } from '../src/lib/portals/access.ts';
@@ -170,6 +171,19 @@ const blankFill = fillBlankStoreContact({ phone: null, website: null }, { phone:
 const keepFill = fillBlankStoreContact({ phone: '7165550199', website: 'https://kept.example' }, { phone: '(716) 555-0101', website: 'https://store.example' });
 check(blankFill.phone === '(716) 555-0101' && blankFill.website === 'https://store.example' && keepFill.phone === '7165550199' && keepFill.website === 'https://kept.example', 'a blank phone or website can be filled and a stored value is kept');
 check(portalSrc.includes('tel:') && portalSrc.includes('rel="noopener noreferrer"') && portalSrc.includes('fieldReady ?') && portalSrc.includes('Phone, website, opening package and buyer fields need migration 0157'), 'phone and website stay hidden until 0157 and open as a call link and a new tab');
+
+// CRM Questions lookups read the portal's own scoped rows.
+const repHelp = await helpCrmFor(ctx(rep, new Request('https://cedargrowth.vercel.app/api/sales/assistant')));
+const nickHelp = await helpCrmFor(ctx(nick, new Request('https://cedargrowth.vercel.app/api/sales/assistant')));
+const repFound = (await repHelp?.searchAccounts('store', 20)) as { accounts: { name: string }[] } | undefined;
+const nickFound = (await nickHelp?.searchAccounts('store', 20)) as { accounts: { name: string }[] } | undefined;
+check(!!repFound && repFound.accounts.some((a) => a.name === 'Own Store') && !repFound.accounts.some((a) => a.name === 'Other Store'), 'help lookups show a rep only their own accounts');
+check(!!nickFound && nickFound.accounts.some((a) => a.name === 'Other Store'), 'help lookups show the sales manager every account');
+check(((await repHelp?.getAccount(B)) as { found: boolean }).found === false, 'a rep cannot open another rep\'s account in help');
+check((await helpCrmFor({ ...ctx(nobody, new Request('https://cedargrowth.vercel.app/api/sales/assistant')), signedIn: false })) === null, 'help lookups are off when signed out');
+const storeSrc = readFileSync('src/lib/sales/store.ts', 'utf8');
+const assistantSrc = readFileSync('src/app/api/sales/assistant/route.ts', 'utf8');
+check(storeSrc.includes(".neq('status', 'closed')") && assistantSrc.includes('helpCrmFor('), 'help lookups use the portal rows, which leave closed accounts out');
 
 if (failed > 0) {
   console.error(`${failed} sales portal self-test(s) failed.`);

@@ -6,6 +6,10 @@ import { NO_ACCESS } from '@/lib/portals/access';
 import { denyIfMustChange } from '@/lib/portals/mustChange';
 import { resolvePortalSession } from '@/lib/portals/session';
 import { prepareHelp, respondHelp } from '@/lib/sales/helpChat';
+import { helpCrmFor } from '@/lib/sales/portalHandlers';
+import { getPortalStore } from '@/lib/sales/portalStore';
+import { nyToday } from '@/lib/sales/route';
+import { getSalesStore } from '@/lib/sales/store';
 import type { SalesCtx } from '@/lib/sales/handlers';
 import type { SalesStore } from '@/lib/sales/store';
 
@@ -44,5 +48,17 @@ export async function POST(request: Request) {
   } catch {
     accessToken = undefined;
   }
-  return respondHelp(prepared, { request, accessToken });
+  // Lookups read the portal's own scoped rows (closed accounts left out). The
+  // signed-in user's token has no read policy on the accounts table, so it is only
+  // a fallback when the portal data can't load.
+  let crm: Awaited<ReturnType<typeof helpCrmFor>> = null;
+  if (session?.signedIn) {
+    try {
+      const base = ctxFor(request, enabled, session);
+      crm = await helpCrmFor({ ...base, store: getSalesStore(), today: nyToday(), portal: getPortalStore() });
+    } catch {
+      crm = null;
+    }
+  }
+  return respondHelp(prepared, { request, accessToken, crm: crm ?? undefined });
 }
