@@ -8,6 +8,7 @@ import { getSupabaseServerClient } from '@/lib/supabase';
 import { isMissingSchema } from '@/lib/crm/engine';
 import { allowlistEntitled, defaultInviteMail, membershipEntitled, type InviteOps } from './invite';
 import { inviteMailConfigured } from './inviteMail';
+export { SITE_OWNER_EMAIL, isSiteOwner } from './siteOwner';
 import type { StoredTempPassword } from './tempPassword';
 
 const ABSENT_CODES = new Set(['42P01', 'PGRST202', 'PGRST205']);

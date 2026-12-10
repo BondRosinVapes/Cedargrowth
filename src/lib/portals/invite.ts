@@ -3,6 +3,7 @@
 // person already chose, and does not put the temporary password in the reply.
 
 import { resolvePortalAccess } from './access';
+import { isSiteOwner } from './siteOwner';
 import type { SalesMembership } from './access';
 import { TEMP_PASSWORD_DAYS, generateTemporaryPassword, hashTemporaryPassword, tempPasswordExpiresAt, type StoredTempPassword } from './tempPassword';
 import { inviteMailConfigured, sendInviteEmail, type InviteMailInput } from './inviteMail';
@@ -96,6 +97,9 @@ export async function issueInvite(args: InviteIssue): Promise<InviteResult> {
   if (!parsed) return { status: 400, body: { ok: false, reason: 'Enter a work email.' } };
   const link = signInUrl(args.request);
   if (!link) return { status: 400, body: { ok: false, reason: 'The sign-in link could not be built.' } };
+  if (isSiteOwner(parsed.email)) {
+    return notSent(400, 'The site owner manages their own password and is never sent a temporary one. No email was sent.', { configured: true });
+  }
   if (!(await args.invites.entitled(parsed.email))) {
     return notSent(400, 'That address has no portal role. This invite does not grant roles or change permissions. No email was sent.', { configured: true });
   }
