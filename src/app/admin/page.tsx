@@ -8,6 +8,7 @@ import { PortalFrame } from '@/components/portals/PortalFrame';
 import { AdminDashboard } from '@/components/admin/AdminDashboard';
 import { BUILT_PORTALS } from '@/lib/portals/model';
 import { TYPE } from '@/components/sales/look';
+import { HelpChat } from '@/components/sales/HelpChat';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -34,6 +35,7 @@ export default async function AdminPortalPage({ searchParams }: { searchParams?:
         CedarGrowth at a glance, from data already in the CRM. The full CRM desk stays at <Link href="/admin/crm" prefetch={false} className="font-medium text-cedar underline underline-offset-2 hover:text-ink active:text-primary motion-safe:transition motion-safe:duration-hover">/admin/crm</Link> for staff with a desk grant; reporting, accounts, targets and manager tools are in the tabs below.
       </p>
       <AdminDashboard purchasingBuilt={BUILT_PORTALS.includes('purchasing')} />
+      <HelpChat email={access.email} isAdmin={access.isAdmin} portal="admin" />
     </PortalFrame>
   );
 }

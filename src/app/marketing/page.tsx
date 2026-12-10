@@ -6,6 +6,7 @@ import { googleViewFor } from '@/lib/google/route';
 import { PortalFrame } from '@/components/portals/PortalFrame';
 import { MarketingWorkspace } from '@/components/marketing/MarketingWorkspace';
 import { TYPE } from '@/components/sales/look';
+import { HelpChat } from '@/components/sales/HelpChat';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -31,6 +32,7 @@ export default async function MarketingPortalPage({ searchParams }: { searchPara
         Find stores to work with and keep contacts and notes in one place. You see every CedarGrowth store. Wave, priority, assigned rep and deals stay with Sales.
       </p>
       <MarketingWorkspace />
+      <HelpChat email={access.email} isAdmin={access.isAdmin} portal="marketing" />
     </PortalFrame>
   );
 }
