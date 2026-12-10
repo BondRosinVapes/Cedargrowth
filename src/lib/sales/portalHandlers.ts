@@ -6,7 +6,8 @@ import { memoryHelpCrm, type HelpActivity, type HelpContact, type HelpCrm } from
 import { randomUUID } from 'node:crypto';
 import { canSetTargets } from '@/lib/portals/access';
 import { parseAccountPhone, parseAccountWebsite } from '@/lib/crm/accountContact';
-import { parseCounty, regionForCounty } from '@/lib/crm/nyRegions';
+import { COUNTY_REGION, NY_REGIONS, parseCounty, regionForCounty } from '@/lib/crm/nyRegions';
+import { ADMIN_EMAILS, PURCHASING_EMAILS, SALES_MANAGER_EMAILS } from '@/lib/portals/model';
 import type { StoreResult } from '@/lib/crm/store';
 import { metricsByLicense, me, portalAuthGate, readJson, storeFail, visibleAccounts, writeCheck, isResult, type SalesCtx, type SalesResult } from './handlers';
 import { normalizeLicense } from './seedParsers';
@@ -134,6 +135,7 @@ export async function handlePortalRead(ctx: PortalCtx): Promise<SalesResult> {
   // Future contacts: only the sales manager and admins see or restore them.
   const futureRes = canSetTargets(ctx.access) && ctx.portal.listFuture ? await ctx.portal.listFuture() : null;
   const future = futureRes && futureRes.state === 'ok' ? futureRes.value : null;
+  const districts = canSetTargets(ctx.access) ? await districtsFor(ctx, loaded.rows) : null;
   const stats = todayStats(loaded.rows, ctx.today);
   const todayRoute = loaded.routes.find((row) => row.kind === 'day' && row.routeOn === ctx.today && row.status !== 'cleared' && row.status !== 'deleted') ?? null;
   const past = loaded.routes.filter((row) => row.status === 'finished' || row.routeOn < ctx.today).slice(0, 12);
@@ -173,6 +175,7 @@ export async function handlePortalRead(ctx: PortalCtx): Promise<SalesResult> {
       market: loaded.market,
       storesInState: loaded.storesInState,
       future,
+      districts,
       me: me(ctx),
     },
   };
@@ -211,6 +214,8 @@ export async function handlePortalWrite(ctx: PortalCtx): Promise<SalesResult> {
   if (action === 'delete_route') return deleteRoute(ctx, body);
   if (action === 'office_day') return officeDay(ctx, body);
   if (action === 'restore_future') return restoreFuture(ctx, body);
+  if (action === 'assign_district') return assignDistrict(ctx, body);
+  if (action === 'unassign_district') return unassignDistrict(ctx, body);
   return { status: 400, body: { ok: false, reason: 'Unknown action.' } };
 }
 
@@ -619,4 +624,82 @@ async function restoreFuture(ctx: PortalCtx, body: Record<string, unknown>): Pro
   if (res.state !== 'ok') return storeFail(res.state);
   if (!res.value) return { status: 404, body: { ok: false, reason: 'That store is not in Future contacts.' } };
   return { status: 200, body: { ok: true, persisted: true } };
+}
+
+// Sales districts (0164). The sales manager and admins give a salesperson a
+// region or counties; the open stores there become that rep's accounts, and
+// new stores there go to the rep. One rep per county.
+type DistrictRep = { email: string; counties: string[]; stores: number };
+type Districts = { ready: boolean; reps: DistrictRep[]; openCounties: { county: string; region: string; stores: number }[] };
+
+async function districtsFor(ctx: PortalCtx, rows: readonly PortalRow[]): Promise<Districts> {
+  const res = ctx.portal.listTerritories ? await ctx.portal.listTerritories() : null;
+  const territories = res && res.state === 'ok' ? res.value : [];
+  const storesByRep = new Map<string, number>();
+  const storesByCounty = new Map<string, number>();
+  for (const row of rows) {
+    if (row.assignedRep) storesByRep.set(row.assignedRep, (storesByRep.get(row.assignedRep) ?? 0) + 1);
+    if (row.county) storesByCounty.set(row.county, (storesByCounty.get(row.county) ?? 0) + 1);
+  }
+  const reps = new Map<string, DistrictRep>();
+  for (const row of territories) {
+    const rep = reps.get(row.repEmail) ?? { email: row.repEmail, counties: [], stores: storesByRep.get(row.repEmail) ?? 0 };
+    rep.counties.push(row.county);
+    reps.set(row.repEmail, rep);
+  }
+  const taken = new Set(territories.map((row) => row.county));
+  const openCounties = Object.keys(COUNTY_REGION).filter((county) => !taken.has(county) && (storesByCounty.get(county) ?? 0) > 0)
+    .map((county) => ({ county, region: COUNTY_REGION[county], stores: storesByCounty.get(county) ?? 0 }))
+    .sort((a, b) => NY_REGIONS.indexOf(a.region) - NY_REGIONS.indexOf(b.region) || a.county.localeCompare(b.county));
+  return { ready: !!res && res.state === 'ok', reps: [...reps.values()].sort((a, b) => a.email.localeCompare(b.email)), openCounties };
+}
+
+const NOT_A_REP = new Set([...ADMIN_EMAILS, ...SALES_MANAGER_EMAILS, ...PURCHASING_EMAILS].map((e) => e.toLowerCase()));
+
+export function parseRepEmail(value: unknown): { ok: true; email: string } | { ok: false; reason: string } {
+  const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (!/^[^@\s]+@cedargrowthco\.com$/.test(email) || email.length > 320) return { ok: false, reason: 'Use the salesperson\'s cedargrowthco.com email.' };
+  if (NOT_A_REP.has(email)) return { ok: false, reason: 'Admins, the sales manager and purchasing are not given districts.' };
+  return { ok: true, email };
+}
+
+export function districtCounties(body: Record<string, unknown>): { ok: true; counties: string[] } | { ok: false; reason: string } {
+  const out = new Set<string>();
+  if (body.region !== undefined && body.region !== '') {
+    if (typeof body.region !== 'string' || !(NY_REGIONS as readonly string[]).includes(body.region)) return { ok: false, reason: 'That region is not recognized.' };
+    for (const [county, region] of Object.entries(COUNTY_REGION)) if (region === body.region) out.add(county);
+  }
+  if (body.counties !== undefined) {
+    if (!Array.isArray(body.counties) || body.counties.length > 62) return { ok: false, reason: 'Pick counties from the list.' };
+    for (const item of body.counties) {
+      const parsed = parseCounty(item);
+      if (!parsed.ok || !parsed.county) return { ok: false, reason: 'County is not a New York county.' };
+      out.add(parsed.county);
+    }
+  }
+  if (out.size === 0) return { ok: false, reason: 'Pick a region or at least one county.' };
+  return { ok: true, counties: [...out].sort() };
+}
+
+async function assignDistrict(ctx: PortalCtx, body: Record<string, unknown>): Promise<SalesResult> {
+  if (!canSetTargets(ctx.access)) return { status: 403, body: { ok: false, reason: 'Only the sales manager or an admin can assign districts.' } };
+  const rep = parseRepEmail(body.repEmail);
+  if (!rep.ok) return { status: 400, body: { ok: false, reason: rep.reason } };
+  const counties = districtCounties(body);
+  if (!counties.ok) return { status: 400, body: { ok: false, reason: counties.reason } };
+  if (!ctx.portal.assignTerritory) return { status: 503, body: { ok: false, reason: 'Districts need migration 0164.' } };
+  const res = await ctx.portal.assignTerritory(rep.email, counties.counties, me(ctx));
+  if (res.state === 'rejected') return { status: 400, body: { ok: false, reason: 'That district could not be saved.' } };
+  if (res.state !== 'ok') return res.state === 'absent' ? { status: 503, body: { ok: false, reason: 'Districts need migration 0164.' } } : storeFail(res.state);
+  return { status: 200, body: { ok: true, persisted: true, counties: counties.counties, stores: res.value, message: `${res.value} stores moved to ${rep.email}.` } };
+}
+
+async function unassignDistrict(ctx: PortalCtx, body: Record<string, unknown>): Promise<SalesResult> {
+  if (!canSetTargets(ctx.access)) return { status: 403, body: { ok: false, reason: 'Only the sales manager or an admin can remove districts.' } };
+  const parsed = parseCounty(body.county);
+  if (!parsed.ok || !parsed.county) return { status: 400, body: { ok: false, reason: 'County is not a New York county.' } };
+  if (!ctx.portal.unassignTerritory) return { status: 503, body: { ok: false, reason: 'Districts need migration 0164.' } };
+  const res = await ctx.portal.unassignTerritory(parsed.county, me(ctx));
+  if (res.state !== 'ok') return res.state === 'absent' ? { status: 503, body: { ok: false, reason: 'Districts need migration 0164.' } } : storeFail(res.state);
+  return { status: 200, body: { ok: true, persisted: true, stores: res.value, message: `${res.value} stores no longer have a rep.` } };
 }

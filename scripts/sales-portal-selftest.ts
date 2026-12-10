@@ -11,7 +11,7 @@ import { adminPageStatus, ADMIN_PAGES } from '../src/lib/portals/adminOnly.ts';
 import { fillBlankStoreContact, parseAccountPhone, parseAccountWebsite } from '../src/lib/crm/accountContact.ts';
 import { formatThousands } from '../src/lib/sales/money.ts';
 import { PITCH_PRICE_NOTE } from '../src/lib/sales/pitch.ts';
-import { handlePortalExport, handlePortalRead, handlePortalWrite, type PortalCtx } from '../src/lib/sales/portalHandlers.ts';
+import { districtCounties, handlePortalExport, handlePortalRead, handlePortalWrite, parseRepEmail, type PortalCtx } from '../src/lib/sales/portalHandlers.ts';
 import { MemoryPortalStore } from '../src/lib/sales/portalStore.ts';
 import type { SalesStore } from '../src/lib/sales/store.ts';
 import type { PortalAccount } from '../src/lib/sales/today.ts';
@@ -207,7 +207,29 @@ check(nickRestore.status === 200 && portal.restored.length === 1 && portal.resto
 const portalStoreSrc = readFileSync('src/lib/sales/portalStore.ts', 'utf8');
 check(portalStoreSrc.includes(".eq('status', 'closed').ilike('notes', `%${FUTURE_TAG}%`)") && portalStoreSrc.includes("FUTURE_TAG = '[Future contacts]'"), 'Future contacts are closed stores tagged [Future contacts]');
 const uiSrc = readFileSync('src/components/sales/SalesPortal.tsx', 'utf8');
-check(uiSrc.includes("MANAGER_TABS: readonly PortalTab[] = ['future']") && uiSrc.includes("data.canSetPriority === true"), 'the Future contacts tab shows only for the sales manager and admins');
+check(uiSrc.includes("MANAGER_TABS: readonly PortalTab[] = ['future', 'salespeople']") && uiSrc.includes("data.canSetPriority === true"), 'the Future contacts and Salespeople tabs show only for the sales manager and admins');
+
+// Salespeople and districts (0164).
+check(parseRepEmail('Rep2@CedarGrowthCo.com').ok && (parseRepEmail('Rep2@CedarGrowthCo.com') as { email: string }).email === 'rep2@cedargrowthco.com', 'a rep email is lowercased');
+check(!parseRepEmail('rep@gmail.com').ok && !parseRepEmail('nick@cedargrowthco.com').ok && !parseRepEmail('gary@cedargrowthco.com').ok && !parseRepEmail('ben@cedargrowthco.com').ok, 'outside emails, Nick, admins and purchasing are not given districts');
+const capital = districtCounties({ region: 'Capital Region' });
+check(capital.ok && capital.counties.includes('Albany') && capital.counties.includes('Saratoga') && !capital.counties.includes('Erie'), 'a region expands to its counties');
+check(!districtCounties({}).ok && !districtCounties({ counties: ['Atlantis'] }).ok && !districtCounties({ region: 'Mars' }).ok, 'an empty, unknown county or unknown region district is refused');
+const repAssign = await post(rep, { action: 'assign_district', repEmail: 'rep2@cedargrowthco.com', counties: ['Erie'] });
+check(repAssign.status === 403 && portal.territories.length === 0, 'a salesperson cannot assign districts');
+const nickAssign = await post(nick, { action: 'assign_district', repEmail: 'Rep2@cedargrowthco.com', region: 'Western New York' });
+check(nickAssign.status === 200 && portal.territories.some((t) => t.county === 'Erie' && t.repEmail === 'rep2@cedargrowthco.com' && t.assignedBy === 'nick@cedargrowthco.com'), 'Nick assigns a region to a rep');
+const garyAssign = await post(gary, { action: 'assign_district', repEmail: 'rep3@cedargrowthco.com', counties: ['monroe'] });
+check(garyAssign.status === 200 && portal.territories.filter((t) => t.county === 'Monroe').length === 1 && portal.territories.find((t) => t.county === 'Monroe')?.repEmail === 'rep3@cedargrowthco.com', 'Gary assigns a county; one rep per county');
+const nickView = (await handlePortalRead(ctx(nick, new Request('https://cedargrowth.vercel.app/api/sales/portal')))).body as { districts: { reps: { email: string; counties: string[] }[]; openCounties: { county: string }[] } | null };
+const repView = (await handlePortalRead(ctx(rep, new Request('https://cedargrowth.vercel.app/api/sales/portal')))).body as { districts?: unknown };
+check(!!nickView.districts && nickView.districts.reps.some((r) => r.email === 'rep2@cedargrowthco.com' && r.counties.includes('Erie')) && !nickView.districts.openCounties.some((c) => c.county === 'Erie'), 'Nick sees the team and which counties are still open');
+check(repView.districts === null, 'a rep does not see the team or districts');
+check((await post(rep, { action: 'unassign_district', county: 'Monroe' })).status === 403, 'a salesperson cannot remove districts');
+const unassigned = await post(nick, { action: 'unassign_district', county: 'Monroe' });
+check(unassigned.status === 200 && !portal.territories.some((t) => t.county === 'Monroe'), 'Nick removes a district');
+const mig = readFileSync('supabase/migrations/0164_crm_rep_territories.sql', 'utf8');
+check(mig.includes('force row level security') && mig.includes("a.status <> 'closed'") && mig.includes('a.assigned_rep is null or a.assigned_rep = any (v_previous)') && !/grant[^;]*authenticated/i.test(mig.replace(/revoke[^;]*;/gi, '')), '0164: server only, never closed stores, hand-picked stores kept');
 
 if (failed > 0) {
   console.error(`${failed} sales portal self-test(s) failed.`);

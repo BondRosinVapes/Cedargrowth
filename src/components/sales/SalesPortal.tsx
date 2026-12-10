@@ -32,6 +32,7 @@ type Bundle = {
   vapeAll?: { gaps: string[] };
   market?: MarketSeries | null;
   future?: Future[] | null;
+  districts?: Districts | null;
 };
 
 const btn = MODERN_LOOK.btn;
@@ -39,10 +40,11 @@ const input = MODERN_LOOK.input;
 const TABS: { id: PortalTab; label: string }[] = [
   { id: 'today', label: 'Today' }, { id: 'pipeline', label: 'Pipeline' }, { id: 'accounts', label: 'Accounts' }, { id: 'contacts', label: 'Contacts' },
   { id: 'priority', label: 'Priority' }, { id: 'route', label: 'Route' }, { id: 'samples', label: 'Samples' }, { id: 'data', label: 'Vape data' }, { id: 'prerolls', label: 'Pre-roll data' },
-  { id: 'future', label: 'Future contacts' },
+  { id: 'future', label: 'Future contacts' }, { id: 'salespeople', label: 'Salespeople' },
 ];
 // Manager-only tabs are hidden from salespeople.
-const MANAGER_TABS: readonly PortalTab[] = ['future'];
+const MANAGER_TABS: readonly PortalTab[] = ['future', 'salespeople'];
+type Districts = { ready: boolean; reps: { email: string; counties: string[]; stores: number }[]; openCounties: { county: string; region: string; stores: number }[] };
 type Future = { id: string; displayName: string; city: string | null; county: string | null; licenseRef: string | null };
 
 async function post(body: Record<string, unknown>) {
@@ -149,6 +151,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
       {tab === 'data' ? <VapeData rows={rows} market={market} linked={linked} onOpen={openStore} /> : null}
       {tab === 'prerolls' ? <PrerollData rows={rows} market={market} onOpen={openStore} /> : null}
       {tab === 'future' && data.canSetPriority ? <FutureContacts future={data.future ?? null} run={run} /> : null}
+      {tab === 'salespeople' && data.canSetPriority ? <Salespeople districts={data.districts ?? null} run={run} /> : null}
 
       {drawer === 'update' ? <Drawer title="Update a store" onClose={() => setDrawer(null)}><UpdateSearch rows={rows} onPick={(id) => { setQuickId(id); setDrawer('quick'); }} /></Drawer> : null}
       {drawer === 'quick' && quickId ? <Drawer title="Quick update" onClose={() => setDrawer(null)}><Quick row={rows.find((item) => item.id === quickId) ?? null} onSave={async (body) => { const res = await run({ action: 'quick_update', accountId: quickId, ...body }, 'Update saved'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
@@ -402,6 +405,56 @@ function FutureContacts({ future, run }: { future: Future[] | null; run: (body: 
         ))}
       </ul>
       {page < list.length ? <button type="button" className={`${btn} ${BTN_OUTLINE}`} onClick={() => setPage(page + PAGE_SIZE)}>Show more</button> : null}
+    </section>
+  );
+}
+
+function Salespeople({ districts, run }: { districts: Districts | null; run: (body: Record<string, unknown>, done: string) => Promise<Record<string, unknown>> }) {
+  const [repEmail, setRepEmail] = useState('');
+  const [region, setRegion] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
+  if (!districts) return <EmptyState icon={Check}>Salespeople could not be read right now.</EmptyState>;
+  const open = districts.openCounties.filter((row) => !region || row.region === region);
+  const toggle = (county: string) => setPicked(picked.includes(county) ? picked.filter((c) => c !== county) : [...picked, county]);
+  const assign = async () => {
+    const body: Record<string, unknown> = { action: 'assign_district', repEmail };
+    if (picked.length > 0) body.counties = picked; else if (region) body.region = region;
+    const res = await run(body, 'District assigned.');
+    if (res.ok) { setPicked([]); setRegion(''); }
+  };
+  return (
+    <section className="flex flex-col gap-4" data-testid="cg-salespeople">
+      <h1 className={TYPE.title}>Salespeople</h1>
+      <p className={TYPE.meta}>Give a salesperson a district. Every open store in it becomes theirs, and new stores there go to them. One salesperson per county. Nick manages the team; Gary and Kevin oversee as admins. A salesperson sees their stores once Gary gives them a login.</p>
+      {districts.ready ? null : <FieldNote>Districts need migration 0164. Until it is applied, assigning a district does not save.</FieldNote>}
+      <div className="flex flex-col gap-3 border border-hairline bg-clinical p-4">
+        <p className={TYPE.bodyStrong}>New district</p>
+        <input data-testid="cg-rep-email" className={input} type="email" aria-label="Salesperson email" placeholder="name@cedargrowthco.com" value={repEmail} onChange={(e) => setRepEmail(e.target.value)} />
+        <Select testid="cg-district-region" label="Region" value={region} onChange={(value) => { setRegion(value); setPicked([]); }} options={[['', 'Pick a region'], ...NY_REGIONS.map((r) => [r, r] as const)]} />
+        {region ? <p className={TYPE.meta}>Assign the whole region, or tick counties to give only those.</p> : null}
+        <ul className="flex flex-wrap gap-2">
+          {open.map((row) => (
+            <li key={row.county}><label className={TYPE.meta}><input type="checkbox" data-testid={`cg-county-${row.county}`} checked={picked.includes(row.county)} onChange={() => toggle(row.county)} /> {row.county} ({row.stores})</label></li>
+          ))}
+        </ul>
+        <button type="button" data-testid="cg-assign-district" disabled={!repEmail || (!region && picked.length === 0)} className={`${btn} ${BTN_PRIMARY}`} onClick={() => void assign()}>{picked.length > 0 ? `Assign ${picked.length} counties` : region ? `Assign ${region}` : 'Assign district'}</button>
+      </div>
+      <SectionHeader title="Team" />
+      {districts.reps.length === 0 ? <p className={TYPE.meta}>No districts yet.</p> : (
+        <ul className="flex flex-col gap-2">
+          {districts.reps.map((rep) => (
+            <li key={rep.email} className="flex flex-col gap-2 border border-hairline bg-clinical p-3">
+              <p className={TYPE.bodyStrong}>{rep.email} <span className={TYPE.meta}>{rep.stores} stores</span></p>
+              <ul className="flex flex-wrap gap-2">
+                {rep.counties.map((county) => (
+                  <li key={county}><button type="button" data-testid={`cg-unassign-${county}`} className={`${btn} ${BTN_QUIET}`} onClick={() => void run({ action: 'unassign_district', county }, 'District removed.')}>{county} County, remove</button></li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className={TYPE.meta}>{districts.openCounties.length} counties with stores have no salesperson yet.</p>
     </section>
   );
 }
