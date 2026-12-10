@@ -187,11 +187,19 @@ function Today({ data, rows, market, linked, fieldReady, onOpen, onPitch, onOffi
   const stats = data.stats;
   const route = data.todayRoute;
   const listed = routeStops(data, rows);
-  const title = data.officeToday ? 'Office day' : route ? `${route.stops.length} stops planned` : 'No route planned';
-  const cardTitle = data.officeToday ? 'No route today: calls to make' : route ? 'Today route' : 'From your plan';
+  const t = data.today ?? '';
+  const visited = new Set((route?.stops ?? []).filter((s) => s.visited).map((s) => s.accountId));
+  const attention = (stats?.attention ?? []).map((row) => ({ row, tag: row.followUpOn && row.followUpOn < t ? 'Overdue' : row.followUpOn === t ? 'Due today' : 'Stale', msg: row.nextStep || 'Follow-up' }));
+  const dateStr = t ? new Date(`${t}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : '';
+  const head = data.officeToday ? `Office day${attention.length ? ` · ${attention.length} need attention` : ''}` : listed.length ? `${listed.length} stops planned${attention.length ? ` · ${attention.length} need attention` : ''}` : attention.length ? `${attention.length} accounts need attention` : "You're all caught up";
+  const cardTitle = data.officeToday ? 'No route today: calls to make' : route ? "Today's route" : 'Suggested route';
+  const tile = 'flex flex-col gap-2 border border-hairline bg-clinical p-4';
   return (
     <section className="flex flex-col gap-4">
-      <h1 className={TYPE.title}>{title}</h1>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-[240px] flex-1"><p className={TYPE.meta}>{dateStr}</p><h1 className={TYPE.title}>{head}</h1></div>
+        <a href="#route" className={`${btn} ${BTN_QUIET}`}>Plan routes</a>
+      </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi label="Follow-ups due" value={stats?.followUps ?? 0} />
         <Kpi label="Deals going stale" value={stats?.stale ?? 0} />
@@ -199,41 +207,57 @@ function Today({ data, rows, market, linked, fieldReady, onOpen, onPitch, onOffi
         <Kpi label="Stores ordering" value={stats?.ordering ?? 0} />
       </div>
       {fieldReady ? null : <FieldNote>Saved routes and office days need migration 0157. Follow-ups and priority below still come from your accounts.</FieldNote>}
-      <section className="flex flex-col gap-2 border border-hairline bg-clinical p-4">
-        <h2 className={TYPE.title}>{cardTitle}</h2>
-        {route && !data.officeToday ? <p className={TYPE.meta}>{route.startFrom}, {route.miles ?? 0} mi, {route.driveMinutes ?? 0} min drive, {route.stops.length} stops</p> : <p className={TYPE.body}>{data.officeToday ? 'Follow-ups and open deals you can move by phone.' : 'Plan a route when you are ready to be on the road.'}</p>}
-        <ul className="flex flex-col gap-1">
-          {listed.map((row) => (
-            <li key={row.id}><button type="button" className="text-left text-body-s text-primary underline" onClick={() => onOpen(row.id)}>{row.displayName}{row.city ? `, ${row.city}` : ''}</button></li>
-          ))}
-        </ul>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" data-testid="cg-pitch" className={`${btn} ${BTN_OUTLINE}`} onClick={onPitch}>Pitch sheet</button>
-          {data.officeToday ? <button type="button" data-testid="cg-route-after" className={`${btn} ${BTN_PRIMARY}`} onClick={() => onOffice(false)}>Route after all</button> : <button type="button" data-testid="cg-start-route" className={`${btn} ${BTN_PRIMARY}`} onClick={onStart}>{route ? 'Edit route' : 'Start today route'}</button>}
-          {!data.officeToday ? <button type="button" data-testid="cg-not-routing" className={`${btn} ${BTN_GHOST}`} onClick={() => onOffice(true)}>Not routing today</button> : null}
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <section className={tile}>
+          <div className="flex flex-wrap items-baseline gap-2"><h2 className={`${TYPE.title} flex-1`}>{cardTitle}</h2>{route && !data.officeToday ? <span className={TYPE.meta}>From {route.startFrom} · {route.miles ?? 0} mi · {route.driveMinutes ?? 0} min</span> : null}</div>
+          {listed.length ? listed.map((row, i) => (
+            <button key={row.id} type="button" className={`grid w-full grid-cols-[1.8em_minmax(0,1fr)_auto] items-center gap-2 border-b border-hairline py-2 text-left ${visited.has(row.id) ? 'opacity-60' : ''}`} onClick={() => onOpen(row.id)}>
+              <span className={`grid h-6 w-6 place-items-center rounded-pill text-caption font-medium ${visited.has(row.id) ? 'bg-pass text-inverse' : 'border border-hairline bg-parchment'}`}>{visited.has(row.id) ? <Check size={12} strokeWidth={1.5} /> : i + 1}</span>
+              <span><span className="block text-body-s font-medium text-primary">{row.displayName}</span><span className={TYPE.meta}>{row.city}{row.nextStep ? ` · ${row.nextStep}` : ''}</span></span>
+              <Chip tone={priorityTone(row.priority)}>{row.priority === 'verify_open' ? 'Verify open' : row.priority ?? 'No priority'}</Chip>
+            </button>
+          )) : <p className={TYPE.body}>{data.officeToday ? 'Follow-ups and open deals you can move by phone.' : 'Plan a route when you are ready to be on the road.'}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" data-testid="cg-pitch" className={`${btn} ${BTN_OUTLINE}`} onClick={onPitch}>Pitch sheet</button>
+            {data.officeToday ? <button type="button" data-testid="cg-route-after" className={`${btn} ${BTN_PRIMARY}`} onClick={() => onOffice(false)}>Route after all</button> : <button type="button" data-testid="cg-start-route" className={`${btn} ${BTN_PRIMARY}`} onClick={onStart}>{route ? 'Edit route' : 'Start today route'}</button>}
+          </div>
+          {!data.officeToday ? <button type="button" data-testid="cg-not-routing" className="self-start text-caption text-tertiary underline" onClick={() => onOffice(true)}>Not routing today</button> : null}
+        </section>
+        <div className="flex flex-col gap-4">
+          <section className={tile}>
+            <h2 className={TYPE.title}>Needs attention</h2>
+            {attention.length ? attention.slice(0, 6).map((x) => (
+              <button key={x.row.id} type="button" className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-hairline py-2 text-left" onClick={() => onOpen(x.row.id)}>
+                <span><span className="block text-body-s font-medium text-primary">{x.row.displayName}</span><span className={TYPE.meta}>{x.msg}</span></span>
+                <Chip tone={x.tag === 'Stale' ? 'neutral' : 'fail'}>{x.tag}</Chip>
+              </button>
+            )) : <p className={TYPE.meta}>Nothing overdue or stale.</p>}
+            {attention.length > 6 ? <p className={TYPE.meta}>+{attention.length - 6} more in Pipeline</p> : null}
+          </section>
+          <WorthKnowing rows={rows} market={market} linked={linked} today={t} onOpen={onOpen} />
         </div>
-      </section>
-      <section>
-        <h2 className={TYPE.title}>Needs attention</h2>
-        <NameList rows={stats?.attention ?? []} onOpen={onOpen} />
-      </section>
-      <div className="grid gap-4 md:grid-cols-2">
-        <WorthKnowing rows={rows} market={market} linked={linked} today={data.today ?? ''} onOpen={onOpen} />
-        <TopTargets rows={rows} onOpen={onOpen} />
       </div>
-      <ActivityList items={data.activity ?? []} />
+      <div className="grid gap-4 md:grid-cols-2">
+        <TopTargets rows={rows} onOpen={onOpen} />
+        <ActivityList items={data.activity ?? []} rows={rows} onOpen={onOpen} />
+      </div>
     </section>
   );
 }
 
-function ActivityList({ items }: { items: { id: string; summary: string; happenedOn: string; kind: string }[] }) {
-  if (items.length === 0) return <p className={TYPE.meta}>No activity logged yet.</p>;
+function ActivityList({ items, rows, onOpen }: { items: { id: string; summary: string; happenedOn: string; kind: string; accountId?: string | null }[]; rows: Row[]; onOpen: (id: string) => void }) {
   return (
-    <section>
+    <section className="flex flex-col gap-1">
       <h2 className={TYPE.title}>Recent activity</h2>
-      <ul>
-        {items.map((item) => <li key={item.id} className={TYPE.body}>{item.happenedOn} {item.kind}: {item.summary}</li>)}
-      </ul>
+      {items.length === 0 ? <p className={TYPE.meta}>Log a call or visit from any store.</p> : items.slice(0, 5).map((item) => {
+        const store = item.accountId ? rows.find((r) => r.id === item.accountId) : null;
+        return (
+          <button key={item.id} type="button" className="grid w-full grid-cols-[5.5em_minmax(0,1fr)] gap-2 border-b border-hairline py-2 text-left" onClick={() => store && onOpen(store.id)}>
+            <span className={TYPE.meta}>{item.happenedOn}</span>
+            <span><span className="block text-body-s text-primary"><b className="font-medium capitalize">{item.kind}</b>{store ? ` · ${store.displayName}` : ''}</span><span className={TYPE.meta}>{item.summary}</span></span>
+          </button>
+        );
+      })}
     </section>
   );
 }
@@ -241,22 +265,35 @@ function ActivityList({ items }: { items: { id: string; summary: string; happene
 function Kpi({ label, value }: { label: string; value: number }) {
   return <div className="border border-hairline bg-clinical p-3"><p className={TYPE.figure}>{value}</p><p className={TYPE.meta}>{label}</p></div>;
 }
-function NameList({ rows, onOpen }: { rows: Row[]; onOpen: (id: string) => void }) {
-  if (rows.length === 0) return <p className={TYPE.meta}>None yet.</p>;
-  return <ul className="flex flex-col gap-1">{rows.map((row) => <li key={row.id}><button type="button" className="text-left text-body-s underline" onClick={() => onOpen(row.id)}>{row.priority ? `${row.priority} ` : ''}{row.displayName}{row.city ? `, ${row.city}` : ''} {row.rosinK !== null ? formatThousands(row.rosinK) : ''}</button></li>)}</ul>;
-}
 
+const STAGE_BAR: Record<string, string> = {
+  target: 'bg-ink/35', buyer_identified: 'bg-ink/50', pitched: 'bg-ink/65', sampling: 'bg-ink/80', vendor_setup: 'bg-attention',
+  first_order: 'bg-pass/75', active_account: 'bg-pass', lapsed: 'bg-attention/70', not_now: 'bg-ink/25', not_a_fit: 'bg-fail',
+};
 function Pipeline({ columns, onOpen }: { columns: { stage: string; label: string; count: number; cards: Row[]; more: number }[]; onOpen: (id: string) => void }) {
+  const total = columns.reduce((t, c) => t + c.count, 0) || 1;
   return (
-    <div className="flex gap-3 overflow-x-auto pb-2">
-      {columns.map((column) => (
-        <section key={column.stage} className="flex w-64 shrink-0 flex-col gap-2 border border-hairline bg-bone p-3">
-          <h2 className={TYPE.label}>{column.label}, {column.count}</h2>
-          {column.cards.map((card) => <button key={card.id} type="button" data-testid={`cg-card-${card.id}`} className="border border-hairline bg-clinical p-2 text-left" onClick={() => onOpen(card.id)}><Chip tone={priorityTone(card.priority)}>{card.priority === 'verify_open' ? 'Verify open' : card.priority ?? 'No priority'}</Chip><span className="mt-1 block text-body-s">{card.displayName}</span><span className={TYPE.meta}>{card.city}</span></button>)}
-          {column.more > 0 ? <p className={TYPE.meta}>+{column.more} more in Accounts</p> : null}
-        </section>
-      ))}
-    </div>
+    <section className="flex flex-col gap-3">
+      <h1 className={TYPE.title}>Pipeline</h1>
+      <p className={TYPE.meta}>Open a store to move it to the next stage. Target shows the top 25 by priority. Not now and Not a fit sit at the end.</p>
+      <div className="flex h-11 overflow-hidden border border-hairline bg-bone" aria-label="Accounts by stage">
+        {columns.filter((c) => c.count).map((c) => <div key={c.stage} title={`${c.label}: ${c.count}`} className={`flex items-center overflow-hidden whitespace-nowrap px-2 text-caption font-medium text-inverse ${STAGE_BAR[c.stage] ?? 'bg-ink'}`} style={{ flex: Math.max(c.count, total * 0.06) }}>{c.label} · {c.count}</div>)}
+      </div>
+      <div className="flex gap-3 overflow-x-auto pb-2">
+        {columns.map((column) => (
+          <section key={column.stage} className="flex min-h-[200px] w-60 shrink-0 flex-col gap-2 border border-hairline bg-bone p-2.5">
+            <h2 className="flex items-center justify-between text-body-s font-medium"><span className="flex items-center gap-1.5"><i className={`inline-block h-2.5 w-2.5 ${STAGE_BAR[column.stage] ?? 'bg-ink'}`} />{column.label}</span><span className="tabular-nums text-secondary">{column.count}</span></h2>
+            {column.cards.map((card) => (
+              <button key={card.id} type="button" data-testid={`cg-card-${card.id}`} className="flex flex-col gap-1 border border-hairline bg-clinical p-2.5 text-left hover:border-ink/40" onClick={() => onOpen(card.id)}>
+                <span className="flex items-start gap-1.5"><Chip tone={priorityTone(card.priority)}>{card.priority === 'verify_open' ? 'Verify open' : card.priority ?? 'No priority'}</Chip><b className="text-body-s font-medium text-primary">{card.displayName}</b></span>
+                <span className={TYPE.meta}>{card.city}{card.openingPackage && card.openingPackage !== 'none' ? ` · ${card.packageLabel}` : ''}{card.followUpOn ? ` · next ${card.followUpOn}` : ''}</span>
+              </button>
+            ))}
+            {column.more > 0 ? <p className={TYPE.meta}>+{column.more} more in Accounts</p> : null}
+          </section>
+        ))}
+      </div>
+    </section>
   );
 }
 
