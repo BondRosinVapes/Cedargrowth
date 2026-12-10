@@ -1,0 +1,100 @@
+// Help questions for the signed-in Sales portal. The model sees the static
+// guide and the chat text only. No account, contact, Metrc, or genomics read.
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { isResult, portalAuthGate, readJson, type SalesCtx, type SalesResult } from './handlers';
+
+export const HELP_NOT_SET_UP = 'Help chat is not set up yet.';
+const MAX_USER = 1500;
+const MAX_ASSISTANT = 4000;
+const MAX_MESSAGES = 8;
+const WINDOW_MS = 10 * 60 * 1000;
+const MAX_PER_WINDOW = 12;
+
+export type HelpTurn = { role: 'user' | 'assistant'; text: string };
+
+const hits = new Map<string, number[]>();
+
+export function resetHelpRateLimit(): void {
+  hits.clear();
+}
+
+export function helpGatewayConfigured(env: Record<string, string | undefined> = process.env): boolean {
+  return Boolean(env.AI_GATEWAY_API_KEY || env.VERCEL_OIDC_TOKEN);
+}
+
+export function helpModel(env: Record<string, string | undefined> = process.env): string {
+  const named = env.AI_GATEWAY_MODEL?.trim();
+  return named || 'google/gemini-3.5-flash';
+}
+
+export function loadHelpGuide(): string | null {
+  try {
+    const text = readFileSync(join(process.cwd(), 'src/lib/portals/help-guide.md'), 'utf8').trim();
+    return text || null;
+  } catch {
+    return null;
+  }
+}
+
+export function helpInstructions(guide: string): string {
+  return [
+    'You are the CedarGrowth sales portal help assistant.',
+    'Answer only from the guide below.',
+    'If the guide does not say it, say you do not know.',
+    'Do not guess.',
+    'Do not use store names, account records, contacts, licenses, Metrc, or genomics.',
+    'Do not invent features.',
+    '',
+    guide,
+  ].join('\n');
+}
+
+function allow(email: string, now: number): boolean {
+  const prev = (hits.get(email) ?? []).filter((at) => now - at < WINDOW_MS);
+  if (prev.length >= MAX_PER_WINDOW) {
+    hits.set(email, prev);
+    return false;
+  }
+  prev.push(now);
+  hits.set(email, prev);
+  return true;
+}
+
+function turns(value: unknown): HelpTurn[] | SalesResult {
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_MESSAGES) {
+    return { status: 400, body: { ok: false, reason: 'Send one question at a time.' } };
+  }
+  const out: HelpTurn[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') return { status: 400, body: { ok: false, reason: 'Send one question at a time.' } };
+    const role = (item as { role?: unknown }).role;
+    const text = (item as { text?: unknown }).text;
+    if (role !== 'user' && role !== 'assistant') return { status: 400, body: { ok: false, reason: 'Send one question at a time.' } };
+    if (typeof text !== 'string') return { status: 400, body: { ok: false, reason: 'Send one question at a time.' } };
+    const clean = text.trim();
+    const cap = role === 'user' ? MAX_USER : MAX_ASSISTANT;
+    if (!clean || clean.length > cap) return { status: 400, body: { ok: false, reason: 'That message is too long.' } };
+    out.push({ role, text: clean });
+  }
+  if (out[out.length - 1]?.role !== 'user') return { status: 400, body: { ok: false, reason: 'Send one question at a time.' } };
+  return out;
+}
+
+export type PreparedHelp = { instructions: string; messages: HelpTurn[] };
+
+// Returns the exact model input, or a gate result. Extra JSON keys are dropped.
+export async function prepareHelp(ctx: SalesCtx, now = Date.now()): Promise<PreparedHelp | SalesResult> {
+  const gate = portalAuthGate(ctx);
+  if (gate) return gate;
+  const body = await readJson(ctx.request);
+  if (isResult(body)) return body;
+  const parsed = turns(body.messages);
+  if (isResult(parsed)) return parsed;
+  const guide = loadHelpGuide();
+  if (!guide) return { status: 503, body: { ok: false, reason: HELP_NOT_SET_UP } };
+  const email = (ctx.access.email ?? ctx.identity.email ?? '').trim().toLowerCase();
+  if (!allow(email, now)) return { status: 429, body: { ok: false, reason: 'Too many questions. Try again in a few minutes.' } };
+  return { instructions: helpInstructions(guide), messages: parsed };
+}

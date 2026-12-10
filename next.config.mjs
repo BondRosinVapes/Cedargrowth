@@ -1,6 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: {
+    outputFileTracingIncludes: {
+      '/api/sales/assistant': ['./src/lib/portals/help-guide.md'],
+    },
+  },
   // Marketing routes are statically generated. Imagery is local placeholder
   // only for now, so the image optimizer is left off until real assets land.
   images: {

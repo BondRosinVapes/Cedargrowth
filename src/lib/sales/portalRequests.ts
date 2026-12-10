@@ -1,0 +1,162 @@
+// Portal requests. The webhook is the live path. The 0160 table is best-effort
+// and is skipped when it is not applied. The email is always the session email.
+
+import { createHmac } from 'node:crypto';
+import { canUseRequestTabs, normalizeEmail } from '@/lib/portals/model';
+import { isResult, portalAuthGate, readJson, writeCheck, type SalesCtx, type SalesResult } from './handlers';
+
+export const SEND_FAILED = "Couldn't send, try again.";
+export const SENT = 'Sent.';
+export const WEBHOOK_SOURCE = 'cedargrowth-sales-portal';
+
+export type RequestKind = 'upgrade' | 'search';
+
+export type PortalRequestInput = {
+  kind: RequestKind;
+  title: string;
+  description: string;
+  area: string | null;
+  email: string;
+  createdAt: string;
+};
+
+export type StoredRequest = PortalRequestInput & {
+  id: string;
+  status: string;
+  createdByEmail: string;
+};
+
+export type RequestStore = {
+  insert(row: PortalRequestInput): Promise<'ok' | 'absent' | 'failed'>;
+  list(): Promise<{ state: 'ok'; rows: StoredRequest[] } | { state: 'absent' } | { state: 'failed' }>;
+};
+
+const TITLE_MAX = 160;
+const BODY_MAX = 4000;
+const AREA_MAX = 80;
+
+export function webhookType(kind: RequestKind): 'portal.update_request' | 'portal.search_request' {
+  return kind === 'search' ? 'portal.search_request' : 'portal.update_request';
+}
+
+export function webhookJson(input: PortalRequestInput): string {
+  return JSON.stringify({
+    source: WEBHOOK_SOURCE,
+    type: webhookType(input.kind),
+    requester_email: input.email,
+    area: input.area,
+    title: input.title,
+    description: input.description,
+    created_at: input.createdAt,
+  });
+}
+
+// Stripe-style: t=<unix seconds>,v1=<hex HMAC-SHA256 of `${t}.${rawBody}`>.
+export function signCrmWebhook(rawBody: string, secret: string, unixSeconds: number): string {
+  const mac = createHmac('sha256', secret).update(`${unixSeconds}.${rawBody}`).digest('hex');
+  return `t=${unixSeconds},v1=${mac}`;
+}
+
+function text(value: unknown, max: number): string | null | undefined {
+  if (value == null || value === '') return null;
+  if (typeof value !== 'string') return undefined;
+  const clean = value.trim();
+  if (!clean) return null;
+  if (clean.length > max) return undefined;
+  return clean;
+}
+
+export function parsePortalRequest(body: Record<string, unknown>, email: string, createdAt: string): PortalRequestInput | SalesResult {
+  const kind = body.kind === 'upgrade' || body.kind === 'search' ? body.kind : null;
+  if (!kind) return { status: 400, body: { ok: false, reason: 'Pick Search Requests or CRM Upgrade Requests.' } };
+  const title = text(body.title, TITLE_MAX);
+  if (title === undefined || title === null) return { status: 400, body: { ok: false, reason: title === undefined && typeof body.title === 'string' ? 'That is too long.' : 'Add a title.' } };
+  const description = text(body.description, BODY_MAX);
+  if (description === undefined || description === null) return { status: 400, body: { ok: false, reason: description === undefined && typeof body.description === 'string' ? 'That is too long.' : 'Add the details.' } };
+  const area = text(body.area, AREA_MAX);
+  if (area === undefined) return { status: 400, body: { ok: false, reason: 'That is too long.' } };
+  return { kind, title, description, area, email, createdAt };
+}
+
+function logStatus(status: number | 'unconfigured' | 'failed'): void {
+  console.info(`crm request webhook ${status}`);
+}
+
+export async function postCrmWebhook(
+  rawBody: string,
+  env: Record<string, string | undefined>,
+  unixSeconds: number,
+  fetchImpl: typeof fetch,
+): Promise<boolean> {
+  const url = env.CRM_REQUEST_WEBHOOK_URL;
+  const secret = env.CRM_REQUEST_WEBHOOK_SECRET;
+  if (!url || !secret) {
+    logStatus('unconfigured');
+    return false;
+  }
+  const signature = signCrmWebhook(rawBody, secret, unixSeconds);
+  try {
+    const response = await fetchImpl(url, {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+      headers: {
+        'content-type': 'application/json',
+        'X-CRM-Signature': signature,
+      },
+      body: rawBody,
+    });
+    logStatus(response.status);
+    return response.ok;
+  } catch {
+    logStatus('failed');
+    return false;
+  }
+}
+
+export async function handlePortalRequest(
+  ctx: SalesCtx,
+  store: RequestStore,
+  env: Record<string, string | undefined>,
+  fetchImpl: typeof fetch,
+  now = new Date(),
+): Promise<SalesResult> {
+  const gate = portalAuthGate(ctx);
+  if (gate) return gate;
+  const email = normalizeEmail(ctx.access.email ?? ctx.identity.email);
+  if (!email || !canUseRequestTabs(email)) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
+  const bad = writeCheck(ctx.request);
+  if (bad) return bad;
+  const body = await readJson(ctx.request);
+  if (isResult(body)) return body;
+  const input = parsePortalRequest(body, email, now.toISOString());
+  if (isResult(input)) return input;
+  await store.insert(input);
+  const sent = await postCrmWebhook(webhookJson(input), env, Math.floor(now.getTime() / 1000), fetchImpl);
+  if (!sent) return { status: 502, body: { ok: false, reason: SEND_FAILED } };
+  return { status: 200, body: { ok: true, sent: true, message: SENT } };
+}
+
+export async function handlePortalRequestList(ctx: SalesCtx, store: RequestStore): Promise<SalesResult> {
+  const gate = portalAuthGate(ctx);
+  if (gate) return gate;
+  if (!ctx.access.isAdmin) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
+  const listed = await store.list();
+  if (listed.state !== 'ok') return { status: 200, body: { ok: true, available: false, requests: [] } };
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      available: true,
+      requests: listed.rows.map((row) => ({
+        id: row.id,
+        kind: row.kind,
+        title: row.title,
+        area: row.area,
+        status: row.status,
+        createdAt: row.createdAt,
+        createdByEmail: row.createdByEmail,
+      })),
+    },
+  };
+}
