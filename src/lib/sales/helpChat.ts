@@ -20,8 +20,28 @@ export function resetHelpRateLimit(): void {
   hits.clear();
 }
 
-export function helpGatewayConfigured(env: Record<string, string | undefined> = process.env): boolean {
-  return Boolean(env.AI_GATEWAY_API_KEY || env.VERCEL_OIDC_TOKEN);
+// On Vercel functions the OIDC token is on the request (x-vercel-oidc-token),
+// not in the environment. The AI SDK gateway provider reads that header itself.
+export function helpGatewayConfigured(
+  env: Record<string, string | undefined> = process.env,
+  request?: { headers: { get(name: string): string | null } },
+): boolean {
+  if (env.AI_GATEWAY_API_KEY?.trim()) return true;
+  if (env.VERCEL === '1' || Boolean(env.VERCEL_ENV?.trim())) return true;
+  if (request?.headers.get('x-vercel-oidc-token')?.trim()) return true;
+  return Boolean(env.VERCEL_OIDC_TOKEN?.trim());
+}
+
+export function helpGatewayFailureLabel(error: unknown): string {
+  const record = error && typeof error === 'object' ? (error as Record<string, unknown>) : {};
+  const status = typeof record.statusCode === 'number' ? record.statusCode : typeof record.status === 'number' ? record.status : undefined;
+  const code = typeof record.code === 'string' ? record.code : undefined;
+  const name = error instanceof Error ? error.name : 'Error';
+  return [name, status, code].filter((part) => part !== undefined).join(' ');
+}
+
+function logGatewayFailure(error: unknown): void {
+  console.info(`help gateway ${helpGatewayFailureLabel(error)}`);
 }
 
 export function helpModel(env: Record<string, string | undefined> = process.env): string {
@@ -97,4 +117,68 @@ export async function prepareHelp(ctx: SalesCtx, now = Date.now()): Promise<Prep
   const email = (ctx.access.email ?? ctx.identity.email ?? '').trim().toLowerCase();
   if (!allow(email, now)) return { status: 429, body: { ok: false, reason: 'Too many questions. Try again in a few minutes.' } };
   return { instructions: helpInstructions(guide), messages: parsed };
+}
+
+export type HelpStreamer = (input: { model: string; instructions: string; messages: HelpTurn[] }) => AsyncIterable<string>;
+
+const HELP_HEADERS = {
+  'cache-control': 'private, no-store',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+};
+
+function notSetUp(): Response {
+  return Response.json({ ok: false, reason: HELP_NOT_SET_UP }, { status: 503, headers: HELP_HEADERS });
+}
+
+async function* gatewayText(input: { model: string; instructions: string; messages: HelpTurn[] }): AsyncIterable<string> {
+  const { streamText, gateway } = await import('ai');
+  const result = streamText({
+    model: gateway(input.model),
+    instructions: input.instructions,
+    messages: input.messages.map((turn) => ({ role: turn.role, content: turn.text })),
+    maxRetries: 0,
+  });
+  for await (const chunk of result.textStream) yield chunk;
+}
+
+// Calls the AI SDK gateway. A failure before any text (auth, credits) becomes
+// the friendly not-set-up response. The log line is only the status and code.
+export async function respondHelp(
+  prepared: PreparedHelp,
+  options: {
+    env?: Record<string, string | undefined>;
+    request?: { headers: { get(name: string): string | null } };
+    stream?: HelpStreamer;
+  } = {},
+): Promise<Response> {
+  const env = options.env ?? process.env;
+  if (!helpGatewayConfigured(env, options.request)) return notSetUp();
+  const stream = options.stream ?? gatewayText;
+  const iterator = stream({ model: helpModel(env), instructions: prepared.instructions, messages: prepared.messages })[Symbol.asyncIterator]();
+  let first: IteratorResult<string>;
+  try {
+    first = await iterator.next();
+  } catch (error) {
+    logGatewayFailure(error);
+    return notSetUp();
+  }
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      try {
+        if (!first.done && first.value) controller.enqueue(encoder.encode(first.value));
+        while (true) {
+          const next = await iterator.next();
+          if (next.done) break;
+          if (next.value) controller.enqueue(encoder.encode(next.value));
+        }
+        controller.close();
+      } catch (error) {
+        logGatewayFailure(error);
+        controller.error(error);
+      }
+    },
+  });
+  return new Response(body, { headers: { ...HELP_HEADERS, 'content-type': 'text/plain; charset=utf-8' } });
 }

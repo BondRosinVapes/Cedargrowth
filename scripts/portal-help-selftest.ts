@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolvePortalAccess, NO_ACCESS, type PortalAccess } from '../src/lib/portals/access.ts';
 import { REQUEST_TAB_EMAILS, canUseRequestTabs } from '../src/lib/portals/model.ts';
-import { HELP_NOT_SET_UP, prepareHelp, resetHelpRateLimit } from '../src/lib/sales/helpChat.ts';
+import { HELP_NOT_SET_UP, helpGatewayConfigured, prepareHelp, resetHelpRateLimit, respondHelp } from '../src/lib/sales/helpChat.ts';
 import { visibleHelpTabs } from '../src/lib/sales/helpPanel.ts';
 import { SEND_FAILED, SENT, handlePortalRequest, handlePortalRequestList, signCrmWebhook, webhookJson, type RequestStore } from '../src/lib/sales/portalRequests.ts';
 import type { SalesCtx } from '../src/lib/sales/handlers.ts';
@@ -163,8 +163,57 @@ resetHelpRateLimit();
 }
 
 const assistantRoute = src('src/app/api/sales/assistant/route.ts');
-check(!assistantRoute.includes('crm_accounts') && !assistantRoute.includes('portalStore') && !assistantRoute.includes('metrc') && assistantRoute.includes('helpGatewayConfigured'), 'the assistant route does not read CRM data');
-check(assistantRoute.includes(HELP_NOT_SET_UP) || src('src/lib/sales/helpChat.ts').includes(HELP_NOT_SET_UP), 'help chat has a not-set-up message');
+const helpSource = src('src/lib/sales/helpChat.ts');
+check(!assistantRoute.includes('crm_accounts') && !assistantRoute.includes('portalStore') && !assistantRoute.includes('metrc') && assistantRoute.includes('respondHelp'), 'the assistant route does not read CRM data');
+check(helpSource.includes('gateway(') && helpSource.includes('x-vercel-oidc-token') && helpSource.includes("VERCEL === '1'"), 'help uses the AI SDK gateway and treats Vercel OIDC as configured');
+check(helpSource.includes(HELP_NOT_SET_UP), 'help chat has a not-set-up message');
+
+{
+  const oidc = new Request('https://cedargrowth.vercel.app/api/sales/assistant', { headers: { 'x-vercel-oidc-token': 'runtime-token' } });
+  check(!helpGatewayConfigured({}), 'no key and no Vercel runtime is not configured');
+  check(!helpGatewayConfigured({ AI_GATEWAY_API_KEY: '   ', VERCEL: '0' }), 'a blank key and VERCEL=0 are not configured');
+  check(helpGatewayConfigured({ AI_GATEWAY_API_KEY: 'gw_test' }), 'an API key configures the gateway');
+  check(helpGatewayConfigured({ VERCEL: '1' }), 'VERCEL=1 configures the gateway without an env token');
+  check(helpGatewayConfigured({ VERCEL_ENV: 'preview' }), 'VERCEL_ENV configures the gateway');
+  check(helpGatewayConfigured({}, oidc), 'the x-vercel-oidc-token header configures the gateway');
+  check(helpGatewayConfigured({ VERCEL_OIDC_TOKEN: 'local-token' }), 'a local OIDC env token configures the gateway');
+
+  const prepared = { instructions: 'Answer from the guide.', messages: [{ role: 'user' as const, text: 'Where is Today?' }] };
+  let called = false;
+  const skipped = await respondHelp(prepared, { env: {}, stream: async function* () { called = true; yield 'no'; } });
+  check(!called && skipped.status === 503 && (await skipped.json()).reason === HELP_NOT_SET_UP, 'an unconfigured gateway is not called');
+
+  const logs: string[] = [];
+  const info = console.info;
+  console.info = (...args: unknown[]) => { logs.push(args.map(String).join(' ')); };
+  const failedCall = await respondHelp(prepared, {
+    env: { VERCEL: '1' },
+    stream: async function* () {
+      throw Object.assign(new Error('response body SECRET credits'), { name: 'GatewayResponseError', statusCode: 402, code: 'insufficient_credits' });
+    },
+  });
+  const authCall = await respondHelp(prepared, {
+    env: { VERCEL_ENV: 'production' },
+    request: oidc,
+    stream: async function* () {
+      throw Object.assign(new Error('token dump SECRET'), { name: 'GatewayAuthenticationError', statusCode: 401, code: 'unauthorized' });
+    },
+  });
+  console.info = info;
+  const failedBody = await failedCall.json() as { reason?: string };
+  const authBody = await authCall.json() as { reason?: string };
+  check(failedCall.status === 503 && failedBody.reason === HELP_NOT_SET_UP, 'a credits failure returns the not-set-up message');
+  check(authCall.status === 503 && authBody.reason === HELP_NOT_SET_UP, 'an auth failure returns the not-set-up message');
+  check(logs.some((line) => line.includes('402') && line.includes('insufficient_credits')) && logs.some((line) => line.includes('401') && line.includes('unauthorized')), 'gateway failures log status and code');
+  check(logs.every((line) => !line.includes('SECRET')), 'gateway failures do not log the response body');
+
+  const ok = await respondHelp(prepared, {
+    env: {},
+    request: oidc,
+    stream: async function* () { yield 'Today is the first tab.'; },
+  });
+  check(ok.status === 200 && (await ok.text()) === 'Today is the first tab.', 'a request OIDC header still streams the answer');
+}
 check(src('src/lib/sales/portalRequests.ts').includes('AbortSignal.timeout(5000)') && src('src/lib/sales/portalRequests.ts').includes("'X-CRM-Signature'"), 'webhook times out at 5s and sets X-CRM-Signature');
 
 const migration = src('supabase/migrations/0160_crm_portal_requests.sql');
