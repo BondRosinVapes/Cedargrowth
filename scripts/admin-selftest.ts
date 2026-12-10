@@ -128,7 +128,8 @@ const input = { today: TODAY, crm, portal, alerts: [{ delivery: 'queued_email_no
   };
   const { employees, membershipsRead } = await buildRoster(source, new Map([['rep1@cedargrowthco.com', 3], ['gone@cedargrowthco.com', 1]]));
   const by = (email: string) => employees.find((e) => e.email === email);
-  check(membershipsRead && employees.length === 9, 'roster: 4 admins, Nick, 1 purchasing, 1 rep, 1 rep without a readable address, 1 revoked rep; Bond rows excluded');
+  check(membershipsRead && employees.length === 11, 'roster: 4 admins, Nick, 1 purchasing, 2 marketing, 1 rep, 1 rep without a readable address, 1 revoked rep; Bond rows excluded');
+  check(by('robyn@cedargrowthco.com')?.portals.map((p) => p.portal).join() === 'marketing' && by('torrie@cedargrowthco.com')?.portals.map((p) => p.portal).join() === 'marketing', 'roster: Robyn and Torrie have Marketing only');
   check(by('gone@cedargrowthco.com')?.status === 'revoked' && by('gone@cedargrowthco.com')?.portals.length === 0 && by('gone@cedargrowthco.com')?.roles.join() === 'Salesperson (revoked)', 'roster: a revoked member is listed as revoked with no portal access');
   check(by('rep1@cedargrowthco.com')?.status === 'active' && by('rep1@cedargrowthco.com')?.lastSignInAt === '2026-12-01T15:00:00Z' && by('rep1@cedargrowthco.com')?.accounts === 3, 'roster: status, last sign-in and assigned account count');
   check(by('gary@cedargrowthco.com')?.status === 'active' && by('gary@cedargrowthco.com')?.lastSignInAt === null && by('gary@cedargrowthco.com')?.accounts === 0, 'roster: allowlist-only staff show no sign-in time (not recorded)');
@@ -144,7 +145,7 @@ const input = { today: TODAY, crm, portal, alerts: [{ delivery: 'queued_email_no
   check([...keys].sort().join() === 'accounts,email,lastSignInAt,name,portals,roles,source,status', 'roster: only name, email, role, portal access, status, last sign-in, account count (and where it came from)');
 
   const unreadable = await buildRoster({ listMemberships: async () => null, userFor: async () => null });
-  check(!unreadable.membershipsRead && unreadable.employees.length === 6 && unreadable.employees.every((e) => e.accounts === null), 'roster: when memberships cannot be read, allowlisted staff are still shown and the gap is flagged');
+  check(!unreadable.membershipsRead && unreadable.employees.length === 8 && unreadable.employees.every((e) => e.accounts === null), 'roster: when memberships cannot be read, allowlisted staff are still shown and the gap is flagged');
 
   const admin = resolvePortalAccess({ email: 'kevin@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
   const buyer = resolvePortalAccess({ email: 'ben@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });

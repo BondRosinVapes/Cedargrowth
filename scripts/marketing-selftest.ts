@@ -34,13 +34,18 @@ const code = (p: string) => src(p).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\
 // ---------------------------------------------------------------- access
 const ID = (email: string | null, extra: Partial<PortalIdentity> = {}): PortalIdentity => ({ email, emailConfirmed: true, userId: null, memberships: [], ...extra });
 const COORD = 'coordinator@cedargrowthco.com';
-// The real list is empty until Gary names her. Tests inject a fixture address.
+// Tests inject a fixture address; the shipped list is checked separately.
 const withCoordinator = { ...DEFAULT_PORTAL_CONFIG, marketingEmails: [COORD] };
 const REP_MEMBER = { brand: 'cedargrowth', deskRole: 'salesperson', revokedAt: null };
 
-check(MARKETING_COORDINATOR_EMAILS.length === 0, 'the coordinator allowlist ships empty: only admins open Marketing until she is named');
+check(MARKETING_COORDINATOR_EMAILS.slice().sort().join() === 'robyn@cedargrowthco.com,torrie@cedargrowthco.com', 'Marketing allowlist is Robyn and Torrie (Gary, Dec 10 2026)');
 check(DEFAULT_PORTAL_CONFIG.marketingEmails === MARKETING_COORDINATOR_EMAILS, 'the default config reads the one coordinator list (adding her is a one-line change)');
 check(!resolvePortalAccess(ID(COORD)).portals.includes('marketing'), 'with the shipped list, the fixture coordinator address gets nothing');
+for (const email of ['robyn@cedargrowthco.com', 'Torrie@CedarGrowthCo.com']) {
+  const a = resolvePortalAccess(ID(email));
+  check(a.portals.join() === 'marketing' && !a.isAdmin && !canOpenPortal(a, 'sales') && landingFor(a) === '/marketing', `${email.toLowerCase()} opens Marketing only and lands there`);
+}
+check(!resolvePortalAccess(ID('torrie@dedargrowthco.com')).portals.length, 'the misspelled dedargrowthco.com address gets nothing');
 
 const admins = ADMIN_EMAILS.map((e) => resolvePortalAccess(ID(e)));
 for (const a of admins) {
