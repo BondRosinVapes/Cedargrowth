@@ -156,5 +156,40 @@ STILL=$(run -tA -c "select pg_get_constraintdef(oid) from pg_constraint where co
 echo "$STILL" | grep -q '32' && echo "$STILL" | grep -qi 'not valid' || fail "a failed rollback changed the 0159 phone check (${STILL})"
 echo 'ok: a failed rollback leaves the 0159 checks in place'
 
+# A valid phone and an invalid website. 0157 allows notaurl.example (at most
+# 200 characters). The validate script must list it and leave both checks
+# NOT VALID. A 600 character website cannot be stored under 0157.
+DB2=crm_0159_validate_selftest
+sudo -u postgres psql -d postgres -v ON_ERROR_STOP=1 -q -c "drop database if exists ${DB2};" >/dev/null 2>&1
+sudo -u postgres psql -d postgres -v ON_ERROR_STOP=1 -q -c "create database ${DB2};" >/dev/null
+run2() { sudo -u postgres psql -d "$DB2" -v ON_ERROR_STOP=1 -q "$@"; }
+run2 -c "do \$\$ begin if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if; if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if; if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if; end \$\$;" >/dev/null
+run2 <<'SQL' >/dev/null
+create table public.crm_accounts (
+  id uuid primary key,
+  brand text not null,
+  display_name text not null
+);
+SQL
+run2 -f "${ROOT}/supabase/migrations/0157_crm_sales_portal_field.sql" >/tmp/crm-0159-mix-0157.log 2>&1 || { cat /tmp/crm-0159-mix-0157.log; fail '0157 did not apply for the mixed row'; }
+run2 <<'SQL' >/dev/null
+insert into public.crm_accounts (id, brand, display_name)
+values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1', 'cedargrowth', 'Mixed Store');
+insert into public.crm_account_field (account_id, updated_by, store_phone, website)
+values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1', 'rep1@cedargrowthco.com', '7165550100', 'notaurl.example');
+SQL
+run2 -f "${ROOT}/scripts/crm-apply-0159.sql" >/tmp/crm-0159-mix-apply.log 2>&1 || { cat /tmp/crm-0159-mix-apply.log; fail '0159 did not apply over the mixed row'; }
+set +e
+run2 -f "${ROOT}/scripts/crm-validate-0159.sql" >/tmp/crm-0159-validate-mixed.log 2>&1
+MIX=$?
+set -e
+if [ "$MIX" -eq 0 ]; then fail 'validate ran despite notaurl.example'; fi
+grep -q 'notaurl.example' /tmp/crm-0159-validate-mixed.log || { cat /tmp/crm-0159-validate-mixed.log; fail 'the mixed row was not listed'; }
+grep -q '0159 validate refused' /tmp/crm-0159-validate-mixed.log || { cat /tmp/crm-0159-validate-mixed.log; fail 'validate did not refuse before VALIDATE'; }
+MIXSTATE=$(run2 -tA -c "select string_agg(conname || '=' || convalidated::text, ',' order by conname) from pg_constraint where conrelid = 'public.crm_account_field'::regclass and conname in ('crm_account_field_store_phone_check', 'crm_account_field_website_check');")
+if [ "$MIXSTATE" != "crm_account_field_store_phone_check=false,crm_account_field_website_check=false" ]; then fail "mixed row changed validation state (${MIXSTATE})"; fi
+echo 'ok: a valid phone and notaurl.example leaves both checks not validated and lists the row'
+sudo -u postgres psql -d postgres -q -c "drop database if exists ${DB2};" >/dev/null
+
 sudo -u postgres psql -d postgres -q -c "drop database if exists ${DB};" >/dev/null
 echo 'All 0159 self-tests passed.'
