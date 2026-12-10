@@ -472,6 +472,24 @@ try {
     check(after.type === 'checkbox' && after.checked && after.top === before, `Space toggles the route checkbox and leaves the main at ${after.top}`);
   });
 
+  for (const width of [375, 1024]) {
+    await asRole('rep', async (page) => {
+      await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+      await page.goto(`${BASE}/sales#accounts`);
+      await page.getByRole('button', { name: 'Field Store 01' }).waitFor();
+      const phone = page.getByTestId('cg-phone-00000000-0000-4000-8000-000000000001');
+      const site = page.getByTestId('cg-site-00000000-0000-4000-8000-000000000001');
+      await phone.waitFor();
+      const rel = (await site.getAttribute('rel')) || '';
+      check(await phone.getAttribute('href') === 'tel:7165550101', `${width}px phone is a tel link`);
+      check(await site.getAttribute('href') === 'https://field-store-01.example' && await site.getAttribute('target') === '_blank' && rel.includes('noopener') && rel.includes('noreferrer'), `${width}px website opens in a new tab`);
+      check(await page.locator('a[href^="tel:"]').count() === 1, `${width}px a blank phone stays hidden`);
+      await page.getByRole('button', { name: 'Field Store 01' }).click();
+      await page.getByTestId('cg-phone').waitFor();
+      check(await page.getByTestId('cg-phone-panel').getAttribute('href') === 'tel:7165550101', `${width}px the store panel phone link calls the store`);
+    });
+  }
+
   await browser.close();
 } catch (error) {
   failed += 1;

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { resolvePortalAccess, accountScopeFor } from '../src/lib/portals/access.ts';
 import { ADMIN_EMAILS, SALES_MANAGER_EMAILS } from '../src/lib/portals/model.ts';
 import { adminPageStatus, ADMIN_PAGES } from '../src/lib/portals/adminOnly.ts';
+import { fillBlankStoreContact, parseAccountPhone, parseAccountWebsite } from '../src/lib/crm/accountContact.ts';
 import { formatThousands } from '../src/lib/sales/money.ts';
 import { PITCH_PRICE_NOTE } from '../src/lib/sales/pitch.ts';
 import { handlePortalExport, handlePortalRead, handlePortalWrite, type PortalCtx } from '../src/lib/sales/portalHandlers.ts';
@@ -156,6 +157,19 @@ check(salesPage.includes('<SalesPortal />') && !salesPage.includes('SalesWorkspa
 const portalSrc = src('src/components/sales/SalesPortal.tsx');
 check(portalSrc.includes("{ id: 'today', label: 'Today' }, { id: 'pipeline', label: 'Pipeline' }, { id: 'accounts', label: 'Accounts' }, { id: 'contacts', label: 'Contacts' },") && portalSrc.includes("{ id: 'priority', label: 'Priority' }, { id: 'route', label: 'Route' }, { id: 'samples', label: 'Samples' }, { id: 'data', label: 'Vape data' }"), 'portal tabs stay in mockup order');
 check(portalSrc.includes('Contacts need migration 0157') && portalSrc.includes('Routes and office days need migration 0157') && portalSrc.includes('Sample drops need migration 0157'), 'contacts, route and samples say when 0157 is missing');
+const goodPhone = parseAccountPhone('(716) 555-0100 x12');
+const badPhone = parseAccountPhone('call me');
+const longPhone = parseAccountPhone('1'.repeat(33));
+const goodSite = parseAccountWebsite('https://field-store.example/menu');
+const httpSite = parseAccountWebsite('http://field-store.example');
+const badSite = parseAccountWebsite('javascript:alert(1)');
+const blankSite = parseAccountWebsite('  ');
+check(goodPhone.ok && goodPhone.value === '(716) 555-0100 x12' && !badPhone.ok && !longPhone.ok && parseAccountPhone('').ok && parseAccountPhone('').value === null, 'phone allows digits, spaces, and + ( ) - . x up to 32 characters');
+check(goodSite.ok && goodSite.value === 'https://field-store.example/menu' && httpSite.ok && !badSite.ok && blankSite.ok && blankSite.value === null, 'website must be http or https and at most 500 characters');
+const blankFill = fillBlankStoreContact({ phone: null, website: null }, { phone: '(716) 555-0101', website: 'https://store.example' });
+const keepFill = fillBlankStoreContact({ phone: '7165550199', website: 'https://kept.example' }, { phone: '(716) 555-0101', website: 'https://store.example' });
+check(blankFill.phone === '(716) 555-0101' && blankFill.website === 'https://store.example' && keepFill.phone === '7165550199' && keepFill.website === 'https://kept.example', 'a blank phone or website can be filled and a stored value is kept');
+check(portalSrc.includes('tel:') && portalSrc.includes('rel="noopener noreferrer"') && portalSrc.includes('fieldReady ?') && portalSrc.includes('Phone, website, opening package and buyer fields need migration 0157'), 'phone and website stay hidden until 0157 and open as a call link and a new tab');
 
 if (failed > 0) {
   console.error(`${failed} sales portal self-test(s) failed.`);

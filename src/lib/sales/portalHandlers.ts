@@ -4,6 +4,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { canSetTargets } from '@/lib/portals/access';
+import { parseAccountPhone, parseAccountWebsite } from '@/lib/crm/accountContact';
 import { parseCounty, regionForCounty } from '@/lib/crm/nyRegions';
 import type { StoreResult } from '@/lib/crm/store';
 import { metricsByLicense, me, portalAuthGate, readJson, storeFail, visibleAccounts, writeCheck, isResult, type SalesCtx, type SalesResult } from './handlers';
@@ -240,12 +241,16 @@ async function saveAccount(ctx: PortalCtx, body: Record<string, unknown>): Promi
   if (saved.state !== 'ok') return storeFail(saved.state);
   const existingProfiles = await ctx.portal.listProfiles();
   const current = existingProfiles.state === 'ok' ? existingProfiles.value.find((row) => row.accountId === accountId) ?? null : null;
+  const phoneParsed = body.storePhone === undefined ? null : parseAccountPhone(body.storePhone);
+  if (phoneParsed && !phoneParsed.ok) return { status: 400, body: { ok: false, reason: 'Phone can use digits, spaces, and + ( ) - . x, up to 32 characters.' } };
+  const siteParsed = body.website === undefined ? null : parseAccountWebsite(body.website);
+  if (siteParsed && !siteParsed.ok) return { status: 400, body: { ok: false, reason: 'Website must start with http:// or https:// and be at most 500 characters.' } };
   const profile: FieldProfile = {
     accountId,
-    website: body.website === undefined ? current?.website ?? null : optionalText(body.website, 200) ?? null,
+    website: siteParsed ? siteParsed.value : current?.website ?? null,
     openingPackage: body.openingPackage === undefined ? current?.openingPackage ?? null : body.openingPackage === '' || body.openingPackage === null ? null : isOpeningPackage(body.openingPackage) ? body.openingPackage : null,
     buyerName: body.buyerName === undefined ? current?.buyerName ?? null : optionalText(body.buyerName, 160) ?? null,
-    storePhone: body.storePhone === undefined ? current?.storePhone ?? null : optionalText(body.storePhone, 40) ?? null,
+    storePhone: phoneParsed ? phoneParsed.value : current?.storePhone ?? null,
     storeEmail: body.storeEmail === undefined ? current?.storeEmail ?? null : optionalText(body.storeEmail, 200) ?? null,
     licenseName: body.licenseName === undefined ? current?.licenseName ?? null : optionalText(body.licenseName, 200) ?? null,
     isChain: body.isChain === undefined ? current?.isChain ?? false : body.isChain === true,

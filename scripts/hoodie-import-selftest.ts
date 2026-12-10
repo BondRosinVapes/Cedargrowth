@@ -12,6 +12,7 @@ import {
   NAME_TOWN_ONLY,
   licenseColumnIndex,
   licenseRefFor,
+  fillBlankStoreContact,
   matchStore,
   monthGap,
   naturalKey,
@@ -163,6 +164,10 @@ assert(wrongLicense.match_status === 'queued' && wrongLicense.account_id === nul
 assert(licenseColumnIndex(['Dispensary', 'Total $', 'License Number']) === 2 && licenseColumnIndex(['Dispensary', 'License #']) === 1 && licenseColumnIndex(['Dispensary', 'Total $']) === -1, 'a license column is found by its common header names');
 assert(licenseRefFor('Buffalo Dreams', ' OCM-7 ', new Map([['buffalodreams', 'OCM-1']])) === 'OCM-7' && licenseRefFor('Buffalo Dreams', '', new Map([['buffalodreams', 'OCM-1']])) === 'OCM-1' && licenseRefFor('Elsewhere', null, new Map()) === null, 'a license in the file wins over the name map');
 assert(licensed.match_status === 'auto' && licensed.account_id === accounts[0].id && licensed.createAccount === false, 'a license matches one account and still does not create one');
+const filled = fillBlankStoreContact({ phone: null, website: 'https://kept.example' }, { phone: '(716) 555-0100', website: 'https://new.example' });
+const kept = fillBlankStoreContact({ phone: '7165550199', website: null }, { phone: '999', website: 'https://added.example' });
+const refusedContact = fillBlankStoreContact({ phone: null, website: null }, { phone: 'call me', website: 'javascript:alert(1)' });
+assert(licensed.account_id === accounts[0].id && filled.phone === '(716) 555-0100' && filled.website === 'https://kept.example' && kept.phone === '7165550199' && kept.website === 'https://added.example' && refusedContact.phone === null && refusedContact.website === null, 'a license match can fill a blank phone or website and never overwrites');
 
 assert(rowCountCheck(100, null).status === 'no_prior' && rowCountCheck(100, 100).status === 'within' && rowCountCheck(70, 100).status === 'outside', 'row count warns outside 20 percent and skips a first file');
 assert(monthGap('2026-09-01', '2026-10-01') === 'next' && monthGap('2026-08-01', '2026-10-01') === 'gap' && monthGap(null, '2026-10-01') === 'none', 'month gap follows the prior month');
