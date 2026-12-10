@@ -269,12 +269,12 @@ export async function handleMarket(ctx: SalesCtx & { signoff?: SignoffStore }): 
   const accounts = visibleAccounts(ctx, accountsRes.value);
   const byLicense = metricsByLicense(metrics);
   if (scope !== 'all') {
-    // A rep sees their own accounts ranked, with the short reason only. No
-    // dollar figures, no other stores.
+    // A rep sees their own accounts ranked. Dollar figures are shown to
+    // everyone (Gary, 2026-12-10). Still no other reps' stores.
     const ranked = accounts
       .map((row) => {
         const m = row.licenseRef ? byLicense.get(normalizeLicense(row.licenseRef) ?? '') ?? null : null;
-        return { accountId: row.id, displayName: row.displayName, city: row.city, priority: row.priority, tier: tierFor(m), why: whyLine(m), trend: m ? momentum(m.rosinLast3K, m.rosinPrior3K).trend : 'unknown' };
+        return { accountId: row.id, displayName: row.displayName, city: row.city, priority: row.priority, tier: tierFor(m), why: whyLine(m), trend: m ? momentum(m.rosinLast3K, m.rosinPrior3K).trend : 'unknown', rosinK: m?.rosinLookbackK ?? null, vapeK: m?.vapeLookbackK ?? null, rosinRank: m?.rosinRank ?? null, vapeRank: m?.vapeRank ?? null };
       })
       .sort((a, b) => a.tier - b.tier || a.displayName.localeCompare(b.displayName));
     return { status: 200, body: { ok: true, scope, marketReviewed: metrics.length > 0, ranked } };

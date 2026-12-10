@@ -1,7 +1,7 @@
 -- Outstanding Sales Portal temporary passwords.
 -- Prepared only. Do not apply from CI. Apply by hand as one transaction:
---   psql --single-transaction -v ON_ERROR_STOP=1 -f scripts/crm-apply-0160.sql
--- Rollback: scripts/crm-rollback-0160.sql
+--   psql --single-transaction -v ON_ERROR_STOP=1 -f scripts/crm-apply-0162.sql
+-- Rollback: scripts/crm-rollback-0162.sql
 -- Needs auth.users. Does not create a person, grant a role, or seed a row.
 -- The row is the must-change-password flag. Only a scrypt hash is stored.
 -- Deleting the row clears the flag. The plaintext password is never a column.
@@ -15,10 +15,10 @@
 do $$
 begin
   if to_regclass('auth.users') is null then
-    raise exception '0160 needs auth.users.';
+    raise exception '0162 needs auth.users.';
   end if;
   if to_regclass('public.crm_portal_temp_passwords') is not null then
-    raise exception '0160 is already applied.';
+    raise exception '0162 is already applied.';
   end if;
 end $$;
 
@@ -140,6 +140,6 @@ begin
      or has_function_privilege('anon', 'public.crm_portal_temp_get(uuid)', 'execute')
      or has_function_privilege('authenticated', 'public.crm_portal_temp_put(uuid,text,text,timestamptz)', 'execute')
      or not has_function_privilege('service_role', 'public.crm_portal_temp_clear(uuid)', 'execute') then
-    raise exception '0160 grants are wrong.';
+    raise exception '0162 grants are wrong.';
   end if;
 end $$;

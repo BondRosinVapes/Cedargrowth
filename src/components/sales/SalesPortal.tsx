@@ -1,16 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { BTN_GHOST, BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, MODERN_LOOK, TYPE } from './look';
 import { Chip, EmptyState, SectionHeader, SkeletonBlock, priorityTone, stageTone } from './ui';
 import { ACCOUNT_STAGE_LABEL, ACCOUNT_STAGES, CHANNEL_LABEL, UPDATE_CHANNELS, UPDATE_OUTCOMES } from '@/lib/sales/stages';
 import { NY_REGIONS } from '@/lib/crm/nyRegions';
-import { SAMPLE_PRODUCTS, OPENING_PACKAGES, PAGE_SIZE, START_POINTS, STOP_CHOICES, RADIUS_CHOICES, filterAccounts, priorityRows, vapeSummary, mapsLinks, packageLabel, type PortalTab } from '@/lib/sales/portalModel';
+import { SAMPLE_PRODUCTS, OPENING_PACKAGES, PAGE_SIZE, START_POINTS, STOP_CHOICES, RADIUS_CHOICES, filterAccounts, mapsLinks, packageLabel, type PortalTab } from '@/lib/sales/portalModel';
 import { formatThousands } from '@/lib/sales/money';
 import { PITCH_PRICE_NOTE } from '@/lib/sales/pitch';
+import type { MarketSeries } from '@/lib/sales/market';
+import type { InsightRow } from '@/lib/sales/insights';
+import { PrerollData, PriorityTable, StoreInsights, TopTargets, VapeData, WorthKnowing } from './Insights';
 
-type Row = {
+type Row = InsightRow & {
   id: string; displayName: string; city: string | null; county: string | null; region: string; street: string | null; postalCode: string | null;
   licenseRef: string | null; licenseName: string | null; stage: string | null; stageLabel: string; nextStep: string; followUpOn: string | null;
   wave: number | null; priority: string | null; lastTouchAt: string | null; notes: string; website: string | null; openingPackage: string | null;
@@ -27,13 +30,14 @@ type Bundle = {
   contacts?: Contact[]; drops?: Drop[]; samples?: { units: number; drops: number; awaiting: number; stores: number };
   routes?: Route[]; todayRoute?: Route | null; pastRoutes?: Route[]; officeToday?: boolean; activity?: { id: string; summary: string; happenedOn: string; kind: string; accountId: string | null }[];
   vapeAll?: { gaps: string[] };
+  market?: MarketSeries | null;
 };
 
 const btn = MODERN_LOOK.btn;
 const input = MODERN_LOOK.input;
 const TABS: { id: PortalTab; label: string }[] = [
   { id: 'today', label: 'Today' }, { id: 'pipeline', label: 'Pipeline' }, { id: 'accounts', label: 'Accounts' }, { id: 'contacts', label: 'Contacts' },
-  { id: 'priority', label: 'Priority' }, { id: 'route', label: 'Route' }, { id: 'samples', label: 'Samples' }, { id: 'data', label: 'Vape data' },
+  { id: 'priority', label: 'Priority' }, { id: 'route', label: 'Route' }, { id: 'samples', label: 'Samples' }, { id: 'data', label: 'Vape data' }, { id: 'prerolls', label: 'Pre-roll data' },
 ];
 
 async function post(body: Record<string, unknown>) {
@@ -57,13 +61,9 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
   const [storeId, setStoreId] = useState<string | null>(null);
   const [quickId, setQuickId] = useState<string | null>(null);
   const [page, setPage] = useState(PAGE_SIZE);
-  const [priorityPage, setPriorityPage] = useState(PAGE_SIZE);
   const [contactPage, setContactPage] = useState(PAGE_SIZE);
   const [filters, setFilters] = useState({ q: '', priority: '', wave: '', region: '', stage: '', website: '', sort: 'priority' });
-  const [tier, setTier] = useState<number | null>(null);
-  const [priorityFilters, setPriorityFilters] = useState({ wave: '', region: '', chains: 'independents', ordering: 'not_yet' });
   const [contactFilter, setContactFilter] = useState<'all' | 'linked' | 'unlinked'>('all');
-  const [region, setRegion] = useState('all');
   const [routeKind, setRouteKind] = useState<'day' | 'week' | 'month'>('day');
   const [plan, setPlan] = useState({ startFrom: 'buffalo', stops: 8, radius: 40, routeOn: '', returnToStart: false });
   const load = useCallback(async () => {
@@ -114,6 +114,9 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
   const rows = data.rows ?? [];
   const store = rows.find((row) => row.id === storeId) ?? null;
   const openStore = (id: string) => { setStoreId(id); setDrawer('store'); };
+  const market = data.market ?? null;
+  const linked = new Set((data.contacts ?? []).flatMap((c) => (c.accountId ? [c.accountId] : [])));
+  const todayIso = data.today ?? '';
 
   return (
     <div className="flex flex-col gap-5">
@@ -130,21 +133,22 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
         </div>
       </div>
       {data.fieldReason ? <p className={TYPE.meta}>{data.fieldReason}</p> : null}
-      {tab === 'today' ? <Today data={data} rows={rows} fieldReady={fieldReady} onOpen={openStore} onPitch={() => setDrawer('pitch')} onOffice={(on) => run({ action: 'office_day', on }, on ? 'Office day saved' : 'Route restored')} onStart={() => { choose('route'); }} /> : null}
+      {tab === 'today' ? <Today data={data} rows={rows} market={market} linked={linked} fieldReady={fieldReady} onOpen={openStore} onPitch={() => setDrawer('pitch')} onOffice={(on) => run({ action: 'office_day', on }, on ? 'Office day saved' : 'Route restored')} onStart={() => { choose('route'); }} /> : null}
       {tab === 'pipeline' ? <Pipeline columns={data.pipeline ?? []} onOpen={openStore} /> : null}
       {tab === 'accounts' ? <Accounts rows={rows} fieldReady={fieldReady} filters={filters} setFilters={setFilters} page={page} setPage={setPage} onOpen={openStore} onAdd={() => setDrawer('add')} /> : null}
       {tab === 'contacts' ? <Contacts rows={rows} contacts={data.contacts ?? []} fieldReady={fieldReady} filter={contactFilter} setFilter={setContactFilter} page={contactPage} setPage={setContactPage} onOpen={openStore} onAdd={() => setDrawer('contact')} /> : null}
-      {tab === 'priority' ? <Priority rows={rows} tiers={data.tiers ?? {}} tier={tier} setTier={setTier} filters={priorityFilters} setFilters={setPriorityFilters} page={priorityPage} setPage={setPriorityPage} onOpen={openStore} /> : null}
+      {tab === 'priority' ? <PriorityTable rows={rows} market={market} linked={linked} today={todayIso} onOpen={openStore} /> : null}
       {tab === 'route' ? <RouteTab rows={rows} routes={data.routes ?? []} past={data.pastRoutes ?? []} fieldReady={fieldReady} kind={routeKind} setKind={setRouteKind} plan={plan} setPlan={setPlan} today={data.today ?? ''} onOpen={openStore} run={run} onContact={(id) => { setStoreId(id); setDrawer('contact'); }} onSamples={(id) => { setStoreId(id); setDrawer('samples'); }} /> : null}
       {tab === 'samples' ? <Samples data={data} rows={rows} fieldReady={fieldReady} onOpen={openStore} /> : null}
-      {tab === 'data' ? <Vape rows={rows} region={region} setRegion={setRegion} gaps={data.vapeAll?.gaps ?? []} onOpen={openStore} /> : null}
+      {tab === 'data' ? <VapeData rows={rows} market={market} linked={linked} onOpen={openStore} /> : null}
+      {tab === 'prerolls' ? <PrerollData rows={rows} market={market} onOpen={openStore} /> : null}
 
       {drawer === 'update' ? <Drawer title="Update a store" onClose={() => setDrawer(null)}><UpdateSearch rows={rows} onPick={(id) => { setQuickId(id); setDrawer('quick'); }} /></Drawer> : null}
       {drawer === 'quick' && quickId ? <Drawer title="Quick update" onClose={() => setDrawer(null)}><Quick row={rows.find((item) => item.id === quickId) ?? null} onSave={async (body) => { const res = await run({ action: 'quick_update', accountId: quickId, ...body }, 'Update saved'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
       {drawer === 'contact' ? <Drawer title="Add a contact" onClose={() => setDrawer(null)}><ContactForm rows={rows} accountId={storeId} onSave={async (body) => { const res = await run({ action: 'add_contact', ...body }, 'Contact saved'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
       {drawer === 'add' ? <Drawer title="Add a store" onClose={() => setDrawer(null)}><AddStore canPriority={!!data.canSetPriority} onSave={async (body) => { const res = await run({ action: 'add_store', ...body }, 'Store added'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
       {drawer === 'pitch' ? <Drawer title="Pitch sheet" onClose={() => setDrawer(null)}><Pitch rows={rows} route={data.todayRoute ?? null} /></Drawer> : null}
-      {drawer === 'store' && store ? <Drawer title={store.displayName} onClose={() => setDrawer(null)} wide><StorePanel row={store} canPriority={!!data.canSetPriority} fieldReady={fieldReady} drops={(data.drops ?? []).filter((item) => item.accountId === store.id)} contacts={(data.contacts ?? []).filter((item) => item.accountId === store.id)} onSave={(body) => run({ action: 'save_account', accountId: store.id, ...body }, 'Account saved')} onContact={() => setDrawer('contact')} onSamples={() => setDrawer('samples')} onActivity={() => setDrawer('activity')} onRoute={() => { setDrawer(null); choose('route'); }} /></Drawer> : null}
+      {drawer === 'store' && store ? <Drawer title={store.displayName} onClose={() => setDrawer(null)} wide><StorePanel row={store} rows={rows} market={market} linked={linked} today={todayIso} allContacts={data.contacts ?? []} lastActivity={(data.activity ?? []).find((a) => a.accountId === store.id) ?? null} canPriority={!!data.canSetPriority} fieldReady={fieldReady} drops={(data.drops ?? []).filter((item) => item.accountId === store.id)} contacts={(data.contacts ?? []).filter((item) => item.accountId === store.id)} onSave={(body) => run({ action: 'save_account', accountId: store.id, ...body }, 'Account saved')} onContact={() => setDrawer('contact')} onSamples={() => setDrawer('samples')} onActivity={() => setDrawer('activity')} onRoute={() => { setDrawer(null); choose('route'); }} /></Drawer> : null}
       {drawer === 'samples' && storeId ? <Drawer title="Drop samples" onClose={() => setDrawer('store')}><SampleForm onSave={async (body) => { const res = await run({ action: 'drop_samples', accountId: storeId, ...body }, 'Samples logged'); if (res.ok) setDrawer('store'); }} /></Drawer> : null}
       {drawer === 'activity' && storeId ? <Drawer title="Log activity" onClose={() => setDrawer('store')}><ActivityForm onSave={async (body) => { const res = await run({ action: 'log_activity', accountId: storeId, touch: true, ...body }, 'Activity logged'); if (res.ok) setDrawer('store'); }} /></Drawer> : null}
     </div>
@@ -179,7 +183,7 @@ function FieldNote({ children }: { children: string }) {
   return <EmptyState icon={Check}>{children}</EmptyState>;
 }
 
-function Today({ data, rows, fieldReady, onOpen, onPitch, onOffice, onStart }: { data: Bundle; rows: Row[]; fieldReady: boolean; onOpen: (id: string) => void; onPitch: () => void; onOffice: (on: boolean) => void; onStart: () => void }) {
+function Today({ data, rows, market, linked, fieldReady, onOpen, onPitch, onOffice, onStart }: { data: Bundle; rows: Row[]; market: MarketSeries | null; linked: Set<string>; fieldReady: boolean; onOpen: (id: string) => void; onPitch: () => void; onOffice: (on: boolean) => void; onStart: () => void }) {
   const stats = data.stats;
   const route = data.todayRoute;
   const listed = routeStops(data, rows);
@@ -213,15 +217,10 @@ function Today({ data, rows, fieldReady, onOpen, onPitch, onOffice, onStart }: {
         <h2 className={TYPE.title}>Needs attention</h2>
         <NameList rows={stats?.attention ?? []} onOpen={onOpen} />
       </section>
-      <section>
-        <h2 className={TYPE.title}>Worth knowing</h2>
-        <p className={TYPE.body}>{(data.vapeAll?.gaps ?? []).join(' ')}</p>
-      </section>
-      <section>
-        <h2 className={TYPE.title}>Top targets</h2>
-        <NameList rows={stats?.targets ?? []} onOpen={onOpen} />
-        <a className={`${btn} ${BTN_GHOST}`} href="#priority">See all priority accounts</a>
-      </section>
+      <div className="grid gap-4 md:grid-cols-2">
+        <WorthKnowing rows={rows} market={market} linked={linked} today={data.today ?? ''} onOpen={onOpen} />
+        <TopTargets rows={rows} onOpen={onOpen} />
+      </div>
       <ActivityList items={data.activity ?? []} />
     </section>
   );
@@ -287,13 +286,13 @@ function Accounts({ rows, fieldReady, filters, setFilters, page, setPage, onOpen
         <Select testid="cg-filter-region" label="Region" value={filters.region} onChange={(region) => setFilters({ ...filters, region })} options={[['', 'Any region'], ...NY_REGIONS.map((item) => [item, item] as [string, string]), ['Region unknown', 'Region unknown']]} />
         <Select testid="cg-filter-stage" label="Stage" value={filters.stage} onChange={(stage) => setFilters({ ...filters, stage })} options={[['', 'Any stage'], ...ACCOUNT_STAGES.map((item) => [item, ACCOUNT_STAGE_LABEL[item]] as [string, string])]} />
         {fieldReady ? <Select testid="cg-filter-website" label="Website" value={filters.website} onChange={(website) => setFilters({ ...filters, website })} options={[['', 'Any website'], ['has', 'Has website'], ['none', 'No website']]} /> : null}
-        <Select testid="cg-sort" label="Sort" value={filters.sort} onChange={(sort) => setFilters({ ...filters, sort })} options={[['priority', 'Priority'], ['rosin', 'Rosin vapes'], ['vape', 'Vape sales'], ['total', 'Total store sales'], ['name', 'Name']]} />
+        <Select testid="cg-sort" label="Sort" value={filters.sort} onChange={(sort) => setFilters({ ...filters, sort })} options={[['priority', 'Priority'], ['rosin', 'Rosin vapes'], ['vape', 'Vape sales'], ['preroll', 'Hash/rosin pre-rolls'], ['total', 'Total store sales'], ['name', 'Name']]} />
       </div>
       <p className={TYPE.meta}>{shown.length} stores</p>
       {fieldReady ? null : <FieldNote>Phone, website, opening package and buyer fields need migration 0157. Stage, priority, notes and follow-up still save.</FieldNote>}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-caption">
-          <thead><tr>{['Priority', 'Store', 'City', 'Stage', 'Next step', 'Rosin vapes', 'All vapes', 'Follow-up', 'Package', ...(fieldReady ? ['Phone', 'Website'] : [])].map((h) => <th key={h} className="border-b border-hairline p-2">{h}</th>)}</tr></thead>
+          <thead><tr>{['Priority', 'Store', 'City', 'Stage', 'Next step', 'Rosin vapes', 'All vapes', 'Pre-rolls', 'Follow-up', 'Package', ...(fieldReady ? ['Phone', 'Website'] : [])].map((h) => <th key={h} className="border-b border-hairline p-2">{h}</th>)}</tr></thead>
           <tbody>
             {slice.map((row) => (
               <tr key={row.id} className="border-b border-hairline">
@@ -304,6 +303,7 @@ function Accounts({ rows, fieldReady, filters, setFilters, page, setPage, onOpen
                 <td className="p-2">{row.nextStep}</td>
                 <td className="p-2 tabular-nums">{formatThousands(row.rosinK)}</td>
                 <td className="p-2 tabular-nums">{formatThousands(row.vapeK)}</td>
+                <td className="p-2 tabular-nums">{row.preroll ? (row.preroll.n ? <>{row.preroll.n} <span className={TYPE.meta}>{row.preroll.br[0]?.[0] ?? ''}</span></> : '0') : ''}</td>
                 <td className="p-2">{row.followUpOn ?? ''}</td>
                 <td className="p-2">{row.packageLabel}</td>
                 {fieldReady ? <td className="p-2">{storePhoneLink(row.storePhone, row.id)}</td> : null}
@@ -333,32 +333,6 @@ function Contacts({ rows, contacts, fieldReady, filter, setFilter, page, setPage
         })}
       </ul>
       {page < list.length ? <button type="button" data-testid="cg-contacts-more" className={`${btn} ${BTN_OUTLINE}`} onClick={() => setPage(page + PAGE_SIZE)}>Show more</button> : null}
-    </section>
-  );
-}
-
-function Priority({ rows, tiers, tier, setTier, filters, setFilters, page, setPage, onOpen }: { rows: Row[]; tiers: Record<string, { count: number; rosinK: number }>; tier: number | null; setTier: (n: number | null) => void; filters: { wave: string; region: string; chains: string; ordering: string }; setFilters: (f: typeof filters) => void; page: number; setPage: (n: number) => void; onOpen: (id: string) => void }) {
-  const list = priorityRows(rows as never, { wave: filters.wave ? Number(filters.wave) : null, region: filters.region || null, chains: filters.chains === 'all' ? 'all' : 'independents', ordering: filters.ordering === 'any' ? 'any' : 'not_yet', tier: tier as 1 | 2 | 3 | 4 | null });
-  return (
-    <section className="flex flex-col gap-3">
-      <h1 className={TYPE.title}>Priority accounts</h1>
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-        {([1, 2, 3, 4] as const).map((item) => (
-          <button key={item} type="button" data-testid={`cg-tier-${item}`} aria-pressed={tier === item} className={`border p-3 text-left ${tier === item ? 'border-ink bg-bone' : 'border-hairline bg-clinical'}`} onClick={() => setTier(tier === item ? null : item)}>
-            <span className={TYPE.figureS}>{tiers[String(item)]?.count ?? 0}</span>
-            <span className={`block ${TYPE.meta}`}>Tier {item}, {formatThousands(tiers[String(item)]?.rosinK ?? 0)} rosin</span>
-          </button>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Select testid="cg-priority-wave" label="Wave" value={filters.wave} onChange={(wave) => setFilters({ ...filters, wave })} options={[['', 'Any wave'], ['1', 'Wave 1'], ['2', 'Wave 2'], ['3', 'Wave 3']]} />
-        <Select testid="cg-priority-region" label="Region" value={filters.region} onChange={(region) => setFilters({ ...filters, region })} options={[['', 'Any region'], ...NY_REGIONS.map((item) => [item, item] as [string, string])]} />
-        <Select testid="cg-priority-chains" label="Chains" value={filters.chains} onChange={(chains) => setFilters({ ...filters, chains })} options={[['independents', 'Independents only'], ['all', 'Include chains']]} />
-        <Select testid="cg-priority-ordering" label="Ordering" value={filters.ordering} onChange={(ordering) => setFilters({ ...filters, ordering })} options={[['not_yet', 'Not yet ordering'], ['any', 'Any stage']]} />
-      </div>
-      <p className={TYPE.meta}>{list.length} stores. Tiers use the published Hoodie file. CRM priority is the launch plan.</p>
-      <ul>{list.slice(0, page).map((row, index) => <li key={row.id}><button type="button" className="text-left text-body-s" onClick={() => onOpen(row.id)}>{index + 1}. Tier {row.tier} {row.displayName} {row.city} {formatThousands(row.rosinK)} rosin, {formatThousands(row.vapeK)} vapes {row.trendPct !== null ? `${row.trendPct}%` : ''}</button></li>)}</ul>
-      {page < list.length ? <button type="button" data-testid="cg-priority-more" className={`${btn} ${BTN_OUTLINE}`} onClick={() => setPage(page + PAGE_SIZE)}>Show more</button> : null}
     </section>
   );
 }
@@ -454,30 +428,6 @@ function Samples({ data, rows, fieldReady, onOpen }: { data: Bundle; rows: Row[]
   );
 }
 
-function Vape({ rows, region, setRegion, gaps, onOpen }: { rows: Row[]; region: string; setRegion: (r: string) => void; gaps: string[]; onOpen: (id: string) => void }) {
-  const view = useMemo(() => vapeSummary(rows as never, region === 'all' ? null : region), [rows, region]);
-  return (
-    <section className="flex flex-col gap-3">
-      <h1 className={TYPE.title}>Vape and rosin sales</h1>
-      <Select testid="cg-data-region" label="Region" value={region} onChange={setRegion} options={[[ 'all', 'All of New York' ], ...NY_REGIONS.map((item) => [item, item] as [string, string])]} />
-      <p className={TYPE.body}>{view.matched === 0 ? 'No published store sales for this region.' : `${formatThousands(view.rosinK)} rosin, ${formatThousands(view.vapeK)} all vapes, across ${view.matched} matched stores.`}</p>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi label="Rosin" value={Math.round(view.rosinK)} />
-        <Kpi label="All vapes" value={Math.round(view.vapeK)} />
-        <Kpi label="Matched stores" value={view.matched} />
-        <Kpi label="Stores in view" value={view.stores} />
-      </div>
-      <h2 className={TYPE.title}>Top stores</h2>
-      <ul>{view.top.map((row) => <li key={row.id}><button type="button" className="underline" onClick={() => onOpen(row.id)}>{row.displayName} {formatThousands(row.rosinK)}</button></li>)}</ul>
-      <h2 className={TYPE.title}>By city</h2>
-      <table className="w-full text-left text-caption"><thead><tr><th>City</th><th>Stores</th><th>Selling rosin</th><th>Rosin</th><th>All vapes</th></tr></thead><tbody>{view.cities.slice(0, 20).map((city) => <tr key={city.city}><td>{city.city}</td><td>{city.stores}</td><td>{city.selling}</td><td>{formatThousands(city.rosinK)}</td><td>{formatThousands(city.vapeK)}</td></tr>)}</tbody></table>
-      <h2 className={TYPE.title}>Launch readiness, A stores</h2>
-      <p className={TYPE.body}>{view.launch.a} A-priority stores. {view.launch.contacted} contacted. {view.launch.withBuyer} with a buyer or contact. {view.launch.ordered} placed an order.</p>
-      {gaps.map((gap) => <p key={gap} className={TYPE.meta}>{gap}</p>)}
-    </section>
-  );
-}
-
 function UpdateSearch({ rows, onPick }: { rows: Row[]; onPick: (id: string) => void }) {
   const [q, setQ] = useState('');
   const matches = rows.filter((row) => row.displayName.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 12);
@@ -536,7 +486,7 @@ function AddStore({ canPriority, onSave }: { canPriority: boolean; onSave: (body
   );
 }
 
-function StorePanel({ row, canPriority, fieldReady, drops, contacts, onSave, onContact, onSamples, onActivity, onRoute }: { row: Row; canPriority: boolean; fieldReady: boolean; drops: Drop[]; contacts: Contact[]; onSave: (body: Record<string, unknown>) => void; onContact: () => void; onSamples: () => void; onActivity: () => void; onRoute: () => void }) {
+function StorePanel({ row, rows, market, linked, today, allContacts, lastActivity, canPriority, fieldReady, drops, contacts, onSave, onContact, onSamples, onActivity, onRoute }: { row: Row; rows: Row[]; market: MarketSeries | null; linked: Set<string>; today: string; allContacts: Contact[]; lastActivity: { happenedOn: string; kind: string; summary: string } | null; canPriority: boolean; fieldReady: boolean; drops: Drop[]; contacts: Contact[]; onSave: (body: Record<string, unknown>) => void; onContact: () => void; onSamples: () => void; onActivity: () => void; onRoute: () => void }) {
   const [form, setForm] = useState({ accountStage: row.stage ?? 'target', priority: row.priority ?? '', wave: row.wave ? String(row.wave) : '', followUpOn: row.followUpOn ?? '', openingPackage: row.openingPackage ?? '', nextStep: row.nextStep, buyerName: row.buyerName ?? '', storePhone: row.storePhone ?? '', storeEmail: row.storeEmail ?? '', notes: row.notes, website: row.website ?? '' });
   return (
     <div className="flex flex-col gap-3">
@@ -549,8 +499,7 @@ function StorePanel({ row, canPriority, fieldReady, drops, contacts, onSave, onC
         <button type="button" data-testid="cg-drop-open" className={`${btn} ${BTN_OUTLINE}`} onClick={onSamples}>Drop samples</button>
         <button type="button" data-testid="cg-activity-open" className={`${btn} ${BTN_OUTLINE}`} onClick={onActivity}>Log activity</button>
       </div>
-      <div className="border border-hairline bg-bone p-3"><h3 className={TYPE.label}>Why this account</h3><p className={TYPE.body}>{row.why}</p></div>
-      <div className="border border-hairline p-3"><h3 className={TYPE.label}>Pitch points</h3><p className={TYPE.body}>{PITCH_PRICE_NOTE}</p><p className={TYPE.meta}>Ask: {row.nextStep}</p></div>
+      <StoreInsights row={row} rows={rows} market={market} contacts={allContacts} linked={linked} today={today} lastActivity={lastActivity} priceLine={PITCH_PRICE_NOTE} />
       <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const { storePhone, website, ...rest } = form; onSave({ ...rest, wave: form.wave ? Number(form.wave) : null, priority: form.priority || null, openingPackage: form.openingPackage || null, ...(fieldReady ? { storePhone, website } : {}) }); }}>
         <Select testid="cg-stage" label="Stage" value={form.accountStage} onChange={(accountStage) => setForm({ ...form, accountStage })} options={ACCOUNT_STAGES.map((item) => [item, ACCOUNT_STAGE_LABEL[item]])} />
         <Select testid="cg-priority" label="Priority" value={form.priority} onChange={(priority) => setForm({ ...form, priority })} options={[['', 'Not set'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['verify_open', 'Verify open']]} />

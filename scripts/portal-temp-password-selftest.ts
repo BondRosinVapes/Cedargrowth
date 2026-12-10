@@ -263,7 +263,7 @@ check(/createUser\(/.test(authSrc) && /updateUserById\(/.test(authSrc) && /delet
 check(!/signUp|inviteUserByEmail|generateLink|resetPasswordForEmail/.test(authSrc), 'invites do not use Supabase invite mail, sign-up or reset mail');
 check(!/console\.(log|info|debug|warn|error)/.test(code('src/lib/portals/invite.ts') + code('src/lib/portals/inviteAuth.ts') + code('src/lib/portals/tempPassword.ts')), 'the invite logic does not log');
 check(/console\.error\('Portal invite email failed'\)/.test(src('src/lib/portals/inviteMail.ts')) && !/console\.error\([^)]*password/.test(src('src/lib/portals/inviteMail.ts')), 'a failed invite email logs a fixed sentence, not the password');
-const migration = src('supabase/migrations/0160_crm_portal_temp_passwords.sql');
+const migration = src('supabase/migrations/0162_crm_portal_temp_passwords.sql');
 check(migration.includes('password_hash') && !/temporary_password text|password text/.test(migration) && migration.includes('revoke all on table public.crm_portal_temp_passwords from public, anon, authenticated, service_role'), 'the table stores a hash, is closed to the API roles, and has no plaintext column');
 check(migration.includes("grant execute on function public.crm_portal_temp_get(uuid) to service_role") && migration.includes('must_change boolean not null default true check (must_change)'), 'service_role is the only caller, and the row is the must-change flag');
 

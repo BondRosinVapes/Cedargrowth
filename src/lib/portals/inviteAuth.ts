@@ -1,6 +1,6 @@
 // Supabase wiring for portal invites. The service client already used by the
 // server sets the Auth password (GoTrue stores its own hash) and calls the
-// 0160 functions, which store only our scrypt hash. The plaintext is never
+// 0162 functions, which store only our scrypt hash. The plaintext is never
 // logged. No role row is written.
 
 import type { SupabaseClient } from '@supabase/supabase-js';

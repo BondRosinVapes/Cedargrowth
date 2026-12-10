@@ -28,7 +28,7 @@ No invites, no sends, no Gmail or Calendar OAuth, no logins created.
 - Update: one call (`crm_sales_update`) writes the activity row, stage, next step, follow-up date, last touch, closes the earlier "Follow up:" task and opens the new one, and checks crossover.
 - Two reps on one account: when a rep updates an account another rep touched in the last 30 days, or records contact with a store another rep owns, an alert row is queued for Nick and Gary (`crm_crossover_alerts`, delivery `queued_email_not_configured`). Nothing is emailed: outbound email for alerts is not configured. Recipients are gary@ and nick@cedargrowthco.com (`SALES_ALERT_NICK_EMAIL` overrides Nick's address).
 - Wave and priority: set by hand by the sales manager or an admin (`crm_set_priority`, source `manual`). Suggestions use one set of cut points: the version recorded on the Threshold sign-off screen when there is one (`src/lib/sales/cuts.ts`), otherwise the built-in proposal in `src/lib/sales/thresholds.ts`. The Market ranking and the opportunity alerts both read that same set. Auto-approval is OFF in code and locked off in the database until Gary and Nick confirm the thresholds.
-- Market data: reps see only their own accounts and a short reason (rank and trend, no dollar figures). Admins see figures for every store. Only published data (after provenance confirmation and a named approver) is read.
+- Market data: everyone in Sales sees dollar figures (Gary, 2026-12-10). Reps still see only their own accounts. Only published data (after provenance confirmation and a named approver) is read.
 
 ## Hoodie import fixes (Sales tabs PR)
 - Territory label: the hard-coded "Needs Hoodie" is replaced for CedarGrowth by the actual state (`src/lib/crm/marketState.ts`): "Needs Hoodie data", "Hoodie file staged, not yet reviewed", or "Hoodie data published YYYY-MM-DD; regional share not computed yet". If the state cannot be read it says so. No share number is invented. Bond keeps its existing label.
@@ -82,3 +82,9 @@ Stage, then review, then a named approver who is not the uploader, with a source
 
 ## Design only (not built)
 - Invites from info@, Gmail and Calendar at sign-up, emailing the crossover alerts, the scored week/month route planner, packaging, Purchasing orders or Canix inventory.
+
+## BOND CRM parity, phase 1 (Gary, 2026-12-10)
+- Gary asked for the Sales portal to work exactly like Nick's BOND CRM prototype, keeping CedarGrowth's design, tabs and wording. Dollar figures for everyone, competitor brand names and pitch talk tracks are now allowed in Sales. Prices stay "not on file" until CedarGrowth prices are set. No Bond data, SKUs or branding is copied.
+- New Pre-roll data tab; Vape data, Priority, Today (Worth knowing, Top targets) and the store drawer (Why this account, pitch points, market lines, find-online links) follow the prototype's logic (`src/lib/sales/insights.ts`, `src/components/sales/Insights.tsx`).
+- 0161 adds `market_intel.store_prerolls` (Hoodie menu listings per store) attached to a staged store_sales run, and reads the market series from the published run's `stats.market`. Same stage, confirm, publish path; nothing is readable before a non-uploader publishes. Test: `scripts/crm-0161-selftest.sh`.
+- Phase 2 (next PR): Route (saved starting points, route sketch, week and month day editing, add a past route), Update outcomes and chips, paste-a-signature contacts, sample feedback tracking.

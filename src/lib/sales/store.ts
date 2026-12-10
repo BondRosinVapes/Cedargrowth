@@ -13,7 +13,7 @@ import { e2eEnabled, e2eSalesStore } from './e2eWorld';
 
 const ACCOUNT_LIST_BOUND = 20_000;
 import type { PortalAccount } from './today';
-import type { StoreMetrics } from './market';
+import type { MarketSeries, StoreMetrics, StorePreroll } from './market';
 import type { CrossoverAlert } from './crossover';
 import type { SeedKind } from './seedParsers';
 
@@ -70,6 +70,9 @@ export interface SalesStore {
   ackAlert(id: string, actor: string): Promise<StoreResult<boolean>>;
   setPriority(accountId: string, wave: 1 | 2 | 3 | null, priority: string | null, actor: string): Promise<StoreResult<boolean>>;
   latestMetrics(): Promise<StoreResult<StoreMetrics[]>>;
+  // 0161. Optional so older stores and test fakes keep working without them.
+  latestPrerolls?(): Promise<StoreResult<StorePreroll[]>>;
+  latestMarket?(): Promise<StoreResult<MarketSeries | null>>;
   stageSeed(input: { kind: SeedKind; sourceTag: string; provenance: string; sha256: string; fileName: string; uploadedBy: string; stats: Record<string, unknown>; rows: Record<string, unknown>[] }): Promise<StoreResult<string>>;
   confirmProvenance(runId: string, provenance: 'hoodie_share' | 'hoodie_mcp', actor: string): Promise<StoreResult<boolean>>;
   publishSeed(runId: string, approver: string): Promise<StoreResult<{ applied: number; queued: number; skipped: number }>>;
@@ -157,6 +160,57 @@ export function mapMetrics(row: Record<string, unknown>): StoreMetrics | null {
     rosinLastMonthK: numOrNull(row.rosin_last_month_k),
     rosinLast3K: numOrNull(row.rosin_last3_k),
     rosinPrior3K: numOrNull(row.rosin_prior3_k),
+    topBrands: brandPairs(row.top_brands),
+  };
+}
+
+// [[name, value], ...] or [{brand|b, k|v|t}, ...] -> [name, value][]
+export function brandPairs(value: unknown): [string, number][] {
+  if (!Array.isArray(value)) return [];
+  const out: [string, number][] = [];
+  for (const item of value) {
+    if (Array.isArray(item) && typeof item[0] === 'string') {
+      const n = Number(item[1]);
+      out.push([item[0], Number.isFinite(n) ? n : 0]);
+    } else if (item && typeof item === 'object') {
+      const o = item as Record<string, unknown>;
+      const name = typeof o.brand === 'string' ? o.brand : typeof o.b === 'string' ? o.b : null;
+      const n = Number(o.k ?? o.v ?? o.t ?? o.skus ?? 0);
+      if (name) out.push([name, Number.isFinite(n) ? n : 0]);
+    }
+  }
+  return out;
+}
+
+export function mapPreroll(row: Record<string, unknown>): StorePreroll | null {
+  if (typeof row.license !== 'string') return null;
+  return { license: row.license, menuWeek: String(row.menu_week ?? ''), skus: numOrNull(row.skus) ?? 0, brands: brandPairs(row.brands) };
+}
+
+function numArr(value: unknown): number[] {
+  return Array.isArray(value) ? value.map((n) => (Number.isFinite(Number(n)) ? Number(n) : 0)) : [];
+}
+
+export function mapMarket(value: unknown): MarketSeries | null {
+  if (!value || typeof value !== 'object') return null;
+  const wrap = value as Record<string, unknown>;
+  const m = wrap.market as Record<string, unknown> | null | undefined;
+  if (!m || typeof m !== 'object') return null;
+  const months = Array.isArray(m.months) ? m.months.map(String) : [];
+  const monthly = (m.monthly ?? {}) as Record<string, Record<string, unknown>>;
+  const series = (key: string): Record<string, number[]> => Object.fromEntries(Object.entries(monthly[key] ?? {}).map(([k, v]) => [k, numArr(v)]));
+  const brandsIn = (m.brands ?? {}) as Record<string, unknown>;
+  const brands = Object.fromEntries(Object.entries(brandsIn).map(([k, list]) => [k, Array.isArray(list) ? list.map((b) => {
+    const o = (b ?? {}) as Record<string, unknown>;
+    return { b: String(o.b ?? ''), t: Number(o.t ?? 0) || 0, o: Number(o.o ?? 0) || 0, l3: Number(o.l3 ?? 0) || 0, p3: Number(o.p3 ?? 0) || 0, n: Number(o.n ?? 0) || 0 };
+  }).filter((b) => b.b) : []]));
+  return {
+    months,
+    monthly: { rosin: series('rosin'), vape: series('vape') },
+    brands,
+    prerollBrands: Array.isArray(m.prerollBrands) ? m.prerollBrands.map(String) : [],
+    prerollKief: Array.isArray(m.prerollKief) ? m.prerollKief.map(String) : [],
+    updated: typeof wrap.approvedAt === 'string' ? wrap.approvedAt : null,
   };
 }
 
@@ -286,6 +340,18 @@ export class SupabaseSalesStore implements SalesStore {
     const { data, error } = await this.db.rpc('crm_store_metrics_latest');
     if (error || !Array.isArray(data)) return failed(error);
     return { state: 'ok', value: (data as Record<string, unknown>[]).map(mapMetrics).filter((row): row is StoreMetrics => row !== null) };
+  }
+
+  async latestPrerolls(): Promise<StoreResult<StorePreroll[]>> {
+    const { data, error } = await this.db.rpc('crm_store_prerolls_latest');
+    if (error || !Array.isArray(data)) return failed(error);
+    return { state: 'ok', value: (data as Record<string, unknown>[]).map(mapPreroll).filter((row): row is StorePreroll => row !== null) };
+  }
+
+  async latestMarket(): Promise<StoreResult<MarketSeries | null>> {
+    const { data, error } = await this.db.rpc('crm_store_market_latest');
+    if (error) return failed(error);
+    return { state: 'ok', value: mapMarket(data) };
   }
 
   async stageSeed(input: { kind: SeedKind; sourceTag: string; provenance: string; sha256: string; fileName: string; uploadedBy: string; stats: Record<string, unknown>; rows: Record<string, unknown>[] }): Promise<StoreResult<string>> {

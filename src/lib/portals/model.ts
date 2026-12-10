@@ -62,6 +62,22 @@ export const SALES_MANAGER_EMAILS: readonly string[] = [
   'nick@cedargrowthco.com',
 ];
 
+// Search Requests and CRM Upgrade Requests. CRM Questions stays open to every
+// signed-in Sales user. Admins plus the sales manager. Case-insensitive via
+// normalizeEmail. The 0160 insert policy repeats this list.
+export const REQUEST_TAB_EMAILS: readonly string[] = [
+  'gary@cedargrowthco.com',
+  'nick@cedargrowthco.com',
+  'thomas@cedargrowthco.com',
+  'kevin@cedargrowthco.com',
+  'ops@cedargrowthco.com',
+];
+
+export function canUseRequestTabs(email: unknown): boolean {
+  const normalized = normalizeEmail(email);
+  return normalized !== null && REQUEST_TAB_EMAILS.includes(normalized);
+}
+
 // Marketing coordinator (Gary, Dec 3 2026: opens Marketing only; admins open it
 // too). Her address is not known yet, so the list is empty and only admins can
 // open /marketing. To add her, put her lowercase cedargrowthco.com address in
