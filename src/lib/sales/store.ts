@@ -100,6 +100,8 @@ export function refusalMessage(error: DbError): string | null {
   return error && error.code === 'P0001' && typeof error.message === 'string' ? error.message.slice(0, 200) : null;
 }
 
+// Closed accounts (status 'closed') are left out of Sales: duplicates and
+// stores the team is not targeting. Set status back to 'prospect' to restore.
 const ACCOUNT_COLS = 'id,brand,display_name,city,county,street,postal_code,latitude,longitude,notes,license_ref,assigned_rep,account_stage,wave,priority,priority_source,next_step,follow_up_on,stage_changed_at,last_touch_at,last_touch_by';
 
 function str(v: unknown): string | null {
@@ -259,7 +261,7 @@ export class SupabaseSalesStore implements SalesStore {
   // current book; if it is ever hit, that is logged rather than hidden.
   async listAccounts(): Promise<StoreResult<PortalAccount[]>> {
     const paged = await pageAll<Record<string, unknown>>(async (from, to) => {
-      const { data, error, count } = await this.db.from('crm_accounts').select(ACCOUNT_COLS, { count: 'exact' }).eq('brand', 'cedargrowth').order('display_name').order('id').range(from, to);
+      const { data, error, count } = await this.db.from('crm_accounts').select(ACCOUNT_COLS, { count: 'exact' }).eq('brand', 'cedargrowth').neq('status', 'closed').order('display_name').order('id').range(from, to);
       if (error && error.code === 'PGRST103') return { rows: [], count: null, error: null };
       return { rows: Array.isArray(data) ? (data as unknown as Record<string, unknown>[]) : [], count: typeof count === 'number' ? count : null, error };
     }, ACCOUNT_LIST_BOUND, PAGE_SIZE);
