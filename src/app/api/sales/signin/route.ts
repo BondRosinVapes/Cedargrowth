@@ -10,7 +10,7 @@ import {
 } from '@/lib/crm/engine';
 import { isPortalsEnabled } from '@/lib/flags';
 import { builtPortals, postSignInPath, resolvePortalAccess, type PortalAccess } from '@/lib/portals/access';
-import { readTempPassword } from '@/lib/portals/inviteAuth';
+import { isSiteOwner, readTempPassword } from '@/lib/portals/inviteAuth';
 import { decidePortalSignIn } from '@/lib/portals/tempPassword';
 import { SigninLimiter, supabaseRateHit } from '@/lib/portals/signinRate';
 
@@ -122,7 +122,7 @@ export async function POST(request: Request) {
 
   const requestedNext = safeSalesReturnPath(body.next);
   const next = portalAccess ? postSignInPath(portalAccess, requestedNext, safeSalesReturnPath(undefined)) : requestedNext;
-  const tempRead = isPortalsEnabled() ? await readTempPassword(data.user.id, svc) : { state: 'absent' as const };
+  const tempRead = isPortalsEnabled() && !isSiteOwner(data.user.email) ? await readTempPassword(data.user.id, svc) : { state: 'absent' as const };
   if (tempRead.state === 'error') {
     return NextResponse.json({ error: 'Sign-in could not be checked. Try again.' }, { status: 503, headers: { 'cache-control': 'private, no-store' } });
   }

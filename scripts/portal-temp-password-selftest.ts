@@ -10,6 +10,7 @@ import { denyIfMustChange, MUST_CHANGE_REASON } from '../src/lib/portals/mustCha
 import { handleInviteRequest, handleSetPassword, type PasswordAuth, type PasswordCtx } from '../src/lib/portals/password.ts';
 import { allowlistEntitled, type InviteOps } from '../src/lib/portals/invite.ts';
 import { renderInviteEmail, sendInviteEmail } from '../src/lib/portals/inviteMail.ts';
+import { isSiteOwner } from '../src/lib/portals/siteOwner.ts';
 import {
   SET_OWN_PASSWORD_PATH,
   TEMP_PASSWORD_DAYS,
@@ -154,9 +155,15 @@ const nickMail = renderInviteEmail(nickMem.sent[0]!);
 check(nickMail.text.includes(nickPassword) && nickMail.text.includes('https://cedargrowth.vercel.app/sales/signin') && /temporary/i.test(nickMail.text) && nickMail.text.includes('first time you sign in') && nickMail.text.includes('7 days') && nickMail.html.includes(nickPassword), 'the invite email has the password, the sign-in link, the first-sign-in note and the 7 day expiry');
 
 const settled = memory();
-settled.users.set('gary@cedargrowthco.com', { id: 'user-gary', password: 'already-chosen-password' });
-const settledInvite = await handleInviteRequest(ictx({ email: 'gary@cedargrowthco.com' }, ops(settled, allowlistEntitled)));
-check(settledInvite.status === 409 && settled.sent.length === 0 && settled.users.get('gary@cedargrowthco.com')?.password === 'already-chosen-password', 'an existing sign-in is not replaced and no email is sent');
+settled.users.set('thomas@cedargrowthco.com', { id: 'user-thomas', password: 'already-chosen-password' });
+const settledInvite = await handleInviteRequest(ictx({ email: 'thomas@cedargrowthco.com' }, ops(settled, allowlistEntitled)));
+check(settledInvite.status === 409 && settled.sent.length === 0 && settled.users.get('thomas@cedargrowthco.com')?.password === 'already-chosen-password', 'an existing sign-in is not replaced and no email is sent');
+
+const owner = memory();
+owner.users.set('gary@cedargrowthco.com', { id: 'user-gary', password: 'owner-chosen-password' });
+const ownerInvite = await handleInviteRequest(ictx({ email: ' Gary@CedarGrowthCo.com ' }, ops(owner, allowlistEntitled)));
+check(ownerInvite.status === 400 && owner.sent.length === 0 && owner.users.get('gary@cedargrowthco.com')?.password === 'owner-chosen-password', 'the site owner is never sent a temporary password, in any letter case');
+check(isSiteOwner('GARY@cedargrowthco.com ') && !isSiteOwner('nick@cedargrowthco.com') && !isSiteOwner(null), 'only gary@ is exempt from the must-change-password gate');
 
 const stranger = memory();
 const strangerInvite = await handleInviteRequest(ictx({ email: 'new-rep@cedargrowthco.com' }, ops(stranger, allowlistEntitled)));
@@ -185,7 +192,7 @@ check(fresh.status === 200 && fresh.body.fresh === true && newPassword !== oldPa
 check(!(await temporaryPasswordMatches(oldPassword, newHash)) && (await temporaryPasswordMatches(newPassword, oldHash)) === false && (await temporaryPasswordMatches(newPassword, newHash)), 'the stored hash matches only the new temporary password');
 const freshMail = renderInviteEmail(freshMem.sent[1]!);
 check(freshMail.text.includes(newPassword) && !freshMail.text.includes(oldPassword) && !JSON.stringify(fresh.body).includes(newPassword), 'the new email has the new password only, and the reply still hides it');
-check((await handleInviteRequest(ictx({ email: 'gary@cedargrowthco.com', fresh: true }, ops(settled, allowlistEntitled)))).status === 409, 'a fresh invite does not reset someone who already set their own password');
+check((await handleInviteRequest(ictx({ email: 'thomas@cedargrowthco.com', fresh: true }, ops(settled, allowlistEntitled)))).status === 409, 'a fresh invite does not reset someone who already set their own password');
 
 freshMem.rows.get('user-1')!.expiresAt = new Date(NOW.getTime() - 60_000).toISOString();
 const expiredDecision = decidePortalSignIn({ row: [...freshMem.rows.values()][0] ?? null, now: NOW, next: '/admin' });

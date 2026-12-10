@@ -7,7 +7,7 @@ import { isPortalsEnabled } from '@/lib/flags';
 import { currentAdmin } from '@/lib/kelvinSession';
 import { resolveSalesAccess } from '@/lib/crm/salesSession';
 import { mergeAccess, resolvePortalAccess, NO_ACCESS, type PortalAccess } from './access';
-import { readMustChangePassword } from './inviteAuth';
+import { isSiteOwner, readMustChangePassword } from './inviteAuth';
 import { E2E_COOKIE, e2eSession } from '@/lib/sales/e2eWorld';
 import type { RepIdentity } from './ownership';
 
@@ -52,7 +52,7 @@ export async function resolvePortalSession(): Promise<PortalSession> {
     );
   }
   const email = kelvinEmail ?? sales.email;
-  const mustChangePassword = isPortalsEnabled() && sales.userId ? await readMustChangePassword(sales.userId) : false;
+  const mustChangePassword = isPortalsEnabled() && sales.userId && !isSiteOwner(sales.email) ? await readMustChangePassword(sales.userId) : false;
   return {
     access,
     identity: { email: email ?? null, userId: sales.userId },
