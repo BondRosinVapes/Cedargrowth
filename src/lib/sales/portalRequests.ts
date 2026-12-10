@@ -4,8 +4,8 @@
 // always the session email.
 
 import { createHmac } from 'node:crypto';
-import { canUseRequestTabs, normalizeEmail } from '@/lib/portals/model';
-import { isResult, portalAuthGate, readJson, writeCheck, type SalesCtx, type SalesResult } from './handlers';
+import { canRequestUpgrade, canUseRequestTabs, normalizeEmail, type RequestPortal } from '@/lib/portals/model';
+import { chatGate, isResult, portalAuthGate, readJson, writeCheck, type SalesCtx, type SalesResult } from './handlers';
 
 export const SEND_FAILED = "Couldn't send, try again.";
 export const SENT = 'Sent.';
@@ -18,6 +18,8 @@ export type PortalRequestInput = {
   title: string;
   description: string;
   area: string | null;
+  // Which portal an upgrade is for. Null for search requests.
+  portal: RequestPortal | null;
   email: string;
   createdAt: string;
 };
@@ -53,6 +55,7 @@ export function webhookJson(input: PortalRequestInput): string {
     type: webhookType(input.kind),
     requester_email: input.email,
     area: input.area,
+    ...(input.portal ? { portal: input.portal } : {}),
     title: input.title,
     description: input.description,
     created_at: input.createdAt,
@@ -83,7 +86,7 @@ export function parsePortalRequest(body: Record<string, unknown>, email: string,
   if (description === undefined || description === null) return { status: 400, body: { ok: false, reason: description === undefined && typeof body.description === 'string' ? 'That is too long.' : 'Add the details.' } };
   const area = text(body.area, AREA_MAX);
   if (area === undefined) return { status: 400, body: { ok: false, reason: 'That is too long.' } };
-  return { kind, title, description, area, email, createdAt };
+  return { kind, title, description, area, portal: null, email, createdAt };
 }
 
 function logStatus(status: number | 'unconfigured' | 'failed'): void {
@@ -129,16 +132,27 @@ export async function handlePortalRequest(
   fetchImpl: typeof fetch,
   now = new Date(),
 ): Promise<SalesResult> {
-  const gate = portalAuthGate(ctx);
+  const gate = chatGate(ctx);
   if (gate) return gate;
   const email = normalizeEmail(ctx.access.email ?? ctx.identity.email);
-  if (!email || !canUseRequestTabs(email)) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
+  if (!email) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
   const bad = writeCheck(ctx.request);
   if (bad) return bad;
   const body = await readJson(ctx.request, REQUEST_JSON_BYTES);
   if (isResult(body)) return body;
-  const input = parsePortalRequest(body, email, now.toISOString());
-  if (isResult(input)) return input;
+  const parsed = parsePortalRequest(body, email, now.toISOString());
+  if (isResult(parsed)) return parsed;
+  let input: PortalRequestInput = parsed;
+  if (parsed.kind === 'search') {
+    if (!canUseRequestTabs(email)) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
+  } else {
+    // An upgrade is for one portal. Employees ask for their own portal only;
+    // admins for any. Older clients that send no portal: allowlisted
+    // people default to Sales, everyone else must name it.
+    const asked = body.portal === undefined && canUseRequestTabs(email) ? 'sales' : body.portal;
+    if (!canRequestUpgrade(ctx.access, asked)) return { status: 403, body: { ok: false, reason: 'You can ask for upgrades to your own portal only.' } };
+    input = { ...parsed, portal: asked };
+  }
   let saved = false;
   let requestId: string | null = null;
   if (store.insertWithId) {
@@ -171,6 +185,7 @@ export async function handlePortalRequestList(ctx: SalesCtx, store: RequestStore
         kind: row.kind,
         title: row.title,
         area: row.area,
+        portal: row.portal,
         status: row.status,
         createdAt: row.createdAt,
         createdByEmail: row.createdByEmail,

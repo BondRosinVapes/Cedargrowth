@@ -123,6 +123,31 @@ for (const email of REQUEST_TAB_EMAILS) {
   check(idSent.status === 200 && idSent.body.requestId === '11111111-1111-4111-8111-111111111111', 'a saved request returns its id so files can be attached');
 }
 
+// CRM Upgrade Requests per portal (Gary, Dec 10 2026).
+{
+  const saved: { portal: string | null; email: string }[] = [];
+  const keep: RequestStore = { insert: async () => 'ok', insertWithId: async (row) => { saved.push({ portal: row.portal, email: row.email }); return { state: 'ok', id: '22222222-2222-4222-8222-222222222222' }; }, list: async () => ({ state: 'absent' }) };
+  const up = (access: PortalAccess, portal?: string) => handlePortalRequest(ctx(access, { kind: 'upgrade', title: 'X', description: 'Y', ...(portal === undefined ? {} : { portal }) }), keep, {}, fetchOk, now);
+  const robyn = accessFor('robyn@cedargrowthco.com');
+  check((await up(ben, 'purchasing')).status === 200, 'Ben can ask for a Purchasing upgrade');
+  check((await up(ben, 'sales')).status === 403 && (await up(ben, 'marketing')).status === 403 && (await up(ben)).status === 403, 'Ben cannot ask for Sales or Marketing upgrades, or leave the portal out');
+  check((await up(robyn, 'marketing')).status === 200 && (await up(robyn, 'purchasing')).status === 403 && (await up(robyn, 'admin')).status === 403, 'Robyn asks for Marketing upgrades only');
+  check((await up(rep, 'sales')).status === 200 && (await up(rep, 'marketing')).status === 403, 'a rep asks for Sales upgrades only');
+  const nick = accessFor('nick@cedargrowthco.com');
+  check((await up(nick, 'sales')).status === 200 && (await up(nick, 'purchasing')).status === 403 && (await up(nick, 'admin')).status === 403, 'Nick asks for Sales upgrades only');
+  check((await up(nick)).status === 200 && saved[saved.length - 1].portal === 'sales', 'an older client without a portal files Nick under Sales');
+  const gary = accessFor('gary@cedargrowthco.com');
+  let all = true;
+  for (const portal of ['sales', 'purchasing', 'marketing', 'admin']) all = all && (await up(gary, portal)).status === 200;
+  check(all && (await up(gary, 'bond')).status === 403, 'an admin can ask for any of the four portals, nothing else');
+  check(saved.some((row) => row.email === 'ben@cedargrowthco.com' && row.portal === 'purchasing'), 'the request is saved with its portal');
+  const benSearch = await handlePortalRequest(ctx(ben, { kind: 'search', title: 'X', description: 'Y' }), keep, {}, fetchOk, now);
+  check(benSearch.status === 403, 'Search Requests keep the allowlist');
+  const hooked = JSON.parse(webhookJson({ kind: 'upgrade', title: 'X', description: 'Y', area: null, portal: 'marketing', email: 'robyn@cedargrowthco.com', createdAt: '2026-12-10T15:00:00.000Z' }));
+  check(hooked.portal === 'marketing', 'the webhook carries the portal');
+}
+check(visibleHelpTabs(false, true).join('|') === 'CRM Upgrade Requests|CRM Questions', 'employees off the allowlist see CRM Upgrade Requests and CRM Questions');
+
 {
   const absent = await handlePortalRequestList(ctx(accessFor('gary@cedargrowthco.com'), {}), store);
   check(absent.status === 200 && absent.body.available === false, 'the admin list is hidden when the table is absent');
@@ -130,7 +155,7 @@ for (const email of REQUEST_TAB_EMAILS) {
   check((await handlePortalRequestList(ctx(accessFor('nick@cedargrowthco.com'), {}), store)).status === 403, 'the sales manager does not get the admin list');
 }
 
-const nickJson = webhookJson({ kind: 'upgrade', title: 'Add a filter', description: 'Filter by county.', area: 'today', email: 'nick@cedargrowthco.com', createdAt: '2026-12-10T15:00:00.000Z' });
+const nickJson = webhookJson({ kind: 'upgrade', title: 'Add a filter', description: 'Filter by county.', area: 'today', portal: null, email: 'nick@cedargrowthco.com', createdAt: '2026-12-10T15:00:00.000Z' });
 check(nickJson === VECTOR_BODY, 'webhook JSON field order matches the signed vector');
 
 resetHelpRateLimit();

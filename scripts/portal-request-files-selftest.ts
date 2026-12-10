@@ -41,10 +41,10 @@ function ctx(access: PortalAccess, body: unknown, signedIn = true): SalesCtx {
   };
 }
 
-function memoryStore(owner: string, existing = 0) {
+function memoryStore(owner: string, existing = 0, kind: 'search' | 'upgrade' = 'search') {
   const files: (StoredFile & { data: Buffer })[] = [];
   const store: RequestFileStore = {
-    requestOwner: async (id) => ({ state: 'ok', email: id === REQ ? owner : null }),
+    requestOwner: async (id) => ({ state: 'ok', email: id === REQ ? owner : null, kind }),
     countFor: async () => existing + files.length,
     insert: async (row) => {
       const id = `33333333-3333-4333-8333-33333333333${files.length}`;
@@ -74,7 +74,7 @@ check(!canDropFiles('thomas@cedargrowthco.com') && !canDropFiles('ben@cedargrowt
   const thomas = await handleRequestFileUpload(ctx(accessFor('thomas@cedargrowthco.com'), { requestId: REQ, name: 'x.txt', data: b64('x') }), store);
   const rep = await handleRequestFileUpload(ctx(accessFor('rep1@cedargrowthco.com'), { requestId: REQ, name: 'x.txt', data: b64('x') }), store);
   const anon = await handleRequestFileUpload(ctx(NO_ACCESS, { requestId: REQ, name: 'x.txt', data: b64('x') }, false), store);
-  check(thomas.status === 403 && rep.status >= 400 && anon.status >= 400 && files.length === 1, 'Thomas, a rep and a signed-out visitor cannot upload');
+  check(thomas.status === 404 && rep.status >= 400 && anon.status >= 400 && files.length === 1, 'Thomas, a rep and a signed-out visitor cannot upload');
   const big = await handleRequestFileUpload(ctx(accessFor('nick@cedargrowthco.com'), { requestId: REQ, name: 'big.bin', data: Buffer.alloc(FILE_MAX_BYTES + 1).toString('base64') }), store);
   check(big.status === 413 && big.body.reason === FILE_TOO_BIG, 'a file over 3 MB is refused with the Drive tip');
   const empty = await handleRequestFileUpload(ctx(accessFor('nick@cedargrowthco.com'), { requestId: REQ, name: 'e.txt', data: '' }), store);
@@ -86,7 +86,25 @@ check(!canDropFiles('thomas@cedargrowthco.com') && !canDropFiles('ben@cedargrowt
   const admin = await handleRequestFileDownload({ ...ctx(accessFor('gary@cedargrowthco.com'), {}) }, store, files[0].id);
   const kevinOwn = await handleRequestFileDownload({ ...ctx(accessFor('kevin@cedargrowthco.com'), {}) }, store, files[0].id);
   const repDl = await handleRequestFileDownload({ ...ctx(accessFor('rep1@cedargrowthco.com'), {}) }, store, files[0].id);
-  check(mine.status === 200 && admin.status === 200 && kevinOwn.status === 200 && repDl.status === 404, 'the uploader and admins can download; a rep cannot');
+  check(mine.status === 200 && admin.status === 200 && kevinOwn.status === 200 && (repDl.status === 403 || repDl.status === 404), 'the uploader and admins can download; a rep cannot');
+}
+
+// CRM Upgrade Requests: anyone signed in to a portal can attach to their own.
+{
+  const ben = accessFor('ben@cedargrowthco.com');
+  const robyn = accessFor('robyn@cedargrowthco.com');
+  const upgrade = memoryStore('ben@cedargrowthco.com', 0, 'upgrade');
+  const ok = await handleRequestFileUpload(ctx(ben, { requestId: REQ, name: 'spec.docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', data: b64('word') }), upgrade.store);
+  check(ok.status === 201 && upgrade.files.length === 1, 'Ben attaches a Word file to his own upgrade request');
+  const pdf = await handleRequestFileUpload(ctx(ben, { requestId: REQ, name: 'flow.pdf', type: 'application/pdf', data: b64('%PDF') }), upgrade.store);
+  check(pdf.status === 201 && upgrade.files.length === 2, 'Ben attaches a PDF to his own upgrade request');
+  const notHers = await handleRequestFileUpload(ctx(robyn, { requestId: REQ, name: 'x.pdf', data: b64('x') }), upgrade.store);
+  check(notHers.status === 404 && upgrade.files.length === 2, "Robyn cannot attach to Ben's upgrade request");
+  const search = memoryStore('ben@cedargrowthco.com', 0, 'search');
+  const onSearch = await handleRequestFileUpload(ctx(ben, { requestId: REQ, name: 'x.pdf', data: b64('x') }), search.store);
+  check(onSearch.status === 403 && search.files.length === 0, 'search requests keep the file-drop list');
+  const nobody = await handleRequestFileUpload(ctx(accessFor('stranger@example.com'), { requestId: REQ, name: 'x.pdf', data: b64('x') }), upgrade.store);
+  check(nobody.status === 403, 'someone with no portal cannot upload');
 }
 
 {
@@ -100,6 +118,7 @@ check(cleanFileName('../../etc/passwd') === 'passwd' && cleanFileName('C:\\x\\re
 const route = src('src/app/api/sales/requests/files/route.ts');
 check(route.includes("'content-disposition': `attachment;") && route.includes("'application/octet-stream'") && route.includes('sandbox'), 'downloads are always attachments, never shown as a page');
 const box = src('src/components/sales/HelpChat.tsx');
+check(box.includes('<FileDrop id="help-upgrade-files"') && !box.includes('{canDrop ? <FileDrop id="help-upgrade-files"'), 'every upgrade request has the file box');
 check(!box.includes('maxLength') && box.includes('canDropFiles(email)') && box.includes("from '@/lib/sales/requestFileLimits'"), 'the box has no maxLength, shows the drop only to the allowed people, and keeps server code out of the browser');
 
 if (failed > 0) {

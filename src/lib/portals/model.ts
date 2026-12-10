@@ -88,6 +88,21 @@ export function canDropFiles(email: unknown): boolean {
   return normalized !== null && FILE_DROP_EMAILS.includes(normalized);
 }
 
+// CRM Upgrade Requests (Gary, Dec 10 2026): every employee may ask for upgrades
+// to their own portal; admins may ask for any portal. The Admin portal is
+// admins only. The 0165 insert policy repeats this rule.
+export const REQUEST_PORTALS = ['sales', 'purchasing', 'marketing', 'admin'] as const;
+export type RequestPortal = (typeof REQUEST_PORTALS)[number];
+
+export function upgradePortalsFor(access: { isAdmin: boolean; portals: readonly string[] }): RequestPortal[] {
+  if (access.isAdmin) return [...REQUEST_PORTALS];
+  return REQUEST_PORTALS.filter((p) => p !== 'admin' && access.portals.includes(p));
+}
+
+export function canRequestUpgrade(access: { isAdmin: boolean; portals: readonly string[] }, portal: unknown): portal is RequestPortal {
+  return typeof portal === 'string' && (upgradePortalsFor(access) as string[]).includes(portal);
+}
+
 export function canUseRequestTabs(email: unknown): boolean {
   const normalized = normalizeEmail(email);
   return normalized !== null && REQUEST_TAB_EMAILS.includes(normalized);

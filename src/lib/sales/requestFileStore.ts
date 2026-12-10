@@ -32,9 +32,10 @@ export function requestFileStore(): RequestFileStore {
   }
   return {
     async requestOwner(requestId) {
-      const { data, error } = await client.from('crm_portal_requests').select('created_by_email').eq('id', requestId).maybeSingle();
+      const { data, error } = await client.from('crm_portal_requests').select('created_by_email, kind').eq('id', requestId).maybeSingle();
       if (error) return { state: 'failed' };
-      return { state: 'ok', email: data && typeof data.created_by_email === 'string' ? data.created_by_email : null };
+      const kind = data?.kind === 'upgrade' || data?.kind === 'search' ? data.kind : null;
+      return { state: 'ok', email: data && typeof data.created_by_email === 'string' ? data.created_by_email : null, kind };
     },
     async countFor(requestId) {
       const { count, error } = await client.from('crm_portal_request_files').select('id', { count: 'exact', head: true }).eq('request_id', requestId);

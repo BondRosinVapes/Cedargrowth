@@ -4,7 +4,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isResult, readJson, type SalesCtx, type SalesResult } from './handlers';
+import { chatGate, isResult, readJson, type SalesCtx, type SalesResult } from './handlers';
 import { helpTools, userJwtHelpCrm, type HelpCrm } from './helpLookup';
 
 export const HELP_NOT_SET_UP = 'Chat is not set up yet.';
@@ -125,17 +125,6 @@ function turns(value: unknown): HelpTurn[] | SalesResult {
 export type PreparedHelp = { instructions: string; messages: HelpTurn[] };
 
 // Returns the exact model input, or a gate result. Extra JSON keys are dropped.
-// Anyone signed in to a portal may chat. Unknown or anonymous: 401; a signed-in
-// person with no portal: 403. Flag off: 404.
-export function chatGate(ctx: SalesCtx): SalesResult | null {
-  if (!ctx.enabled) return { status: 404, body: { ok: false, reason: 'Not found' } };
-  const email = (ctx.access.email ?? ctx.identity.email ?? '').trim();
-  const identified = ctx.signedIn === true || !!email || ctx.access.portals.length > 0 || ctx.access.isAdmin;
-  if (!identified) return { status: 401, body: { ok: false, reason: 'Sign in required.' } };
-  if (ctx.access.portals.length === 0 && !ctx.access.isAdmin) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
-  return null;
-}
-
 function chatPortal(ctx: SalesCtx, value: unknown): ChatPortal {
   const asked = typeof value === 'string' && (CHAT_PORTALS as readonly string[]).includes(value) ? (value as ChatPortal) : null;
   if (asked && (ctx.access.isAdmin || (ctx.access.portals as readonly string[]).includes(asked))) return asked;
