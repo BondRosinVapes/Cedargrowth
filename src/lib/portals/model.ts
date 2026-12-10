@@ -93,12 +93,14 @@ export function canUseRequestTabs(email: unknown): boolean {
   return normalized !== null && REQUEST_TAB_EMAILS.includes(normalized);
 }
 
-// Marketing coordinator (Gary, Dec 3 2026: opens Marketing only; admins open it
-// too). Her address is not known yet, so the list is empty and only admins can
-// open /marketing. To add her, put her lowercase cedargrowthco.com address in
-// this array: a one-line, reviewed change. Nobody else (Nick, reps, Purchasing)
-// gets the portal through this list.
-export const MARKETING_COORDINATOR_EMAILS: readonly string[] = [];
+// Marketing portal (Gary, Dec 3 2026: opens Marketing only; admins open it
+// too). Gary, Dec 10 2026: Robyn and Torrie. Lowercase cedargrowthco.com
+// addresses; adding someone is a one-line, reviewed change. Nobody else (Nick,
+// reps, Purchasing) gets the portal through this list.
+export const MARKETING_COORDINATOR_EMAILS: readonly string[] = [
+  'robyn@cedargrowthco.com',
+  'torrie@cedargrowthco.com',
+];
 
 export type PortalConfig = {
   adminEmails: readonly string[];
