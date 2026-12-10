@@ -4,12 +4,12 @@
 
 import { regionForCounty, NY_REGIONS, type NyRegion } from '@/lib/crm/nyRegions';
 import { PRODUCTS } from '@/lib/products';
-import { momentum, tierFor, whyLine, type StoreMetrics, type Tier } from './market';
+import { momentum, tierFor, whyLine, type StoreMetrics, type StorePreroll, type Tier } from './market';
 import { formatThousands } from './money';
 import { ACCOUNT_STAGE_LABEL, ACCOUNT_STAGES, STALE_DAYS, isAccountStage, nextActionFor, type AccountStage } from './stages';
 import type { PortalAccount } from './today';
 
-export const PORTAL_TABS = ['today', 'pipeline', 'accounts', 'contacts', 'priority', 'route', 'samples', 'data'] as const;
+export const PORTAL_TABS = ['today', 'pipeline', 'accounts', 'contacts', 'priority', 'route', 'samples', 'data', 'prerolls'] as const;
 export type PortalTab = (typeof PORTAL_TABS)[number];
 
 export const OPENING_PACKAGES = [
@@ -99,13 +99,26 @@ export type PortalRow = {
   vapeK: number | null;
   totalK: number | null;
   rosinLastK: number | null;
+  vapeLastK: number | null;
+  vapeRank: number | null;
+  rosinRank: number | null;
+  totalRank: number | null;
+  storesInState: number | null;
+  vapeSharePct: number | null;
+  vapeL3: number | null;
+  vapeP3: number | null;
+  rosinL3: number | null;
+  rosinP3: number | null;
+  hoodieName: string | null;
+  brands: [string, number][];
+  preroll: { n: number; br: [string, number][]; week: string } | null;
   trend: string;
   trendPct: number | null;
 };
 
 const PRIORITY_ORDER: Record<string, number> = { A: 0, B: 1, C: 2, verify_open: 3 };
 
-export function enrichAccount(account: PortalAccount & PortalExtras, profile: FieldProfile | null, metrics: StoreMetrics | null): PortalRow {
+export function enrichAccount(account: PortalAccount & PortalExtras, profile: FieldProfile | null, metrics: StoreMetrics | null, preroll: StorePreroll | null = null): PortalRow {
   const trend = metrics ? momentum(metrics.rosinLast3K, metrics.rosinPrior3K) : { trend: 'unknown' as const, pct: null };
   return {
     id: account.id,
@@ -141,6 +154,19 @@ export function enrichAccount(account: PortalAccount & PortalExtras, profile: Fi
     vapeK: metrics?.vapeLookbackK ?? null,
     totalK: metrics?.totalLookbackK ?? null,
     rosinLastK: metrics?.rosinLastMonthK ?? null,
+    vapeLastK: metrics?.vapeLastMonthK ?? null,
+    vapeRank: metrics?.vapeRank ?? null,
+    rosinRank: metrics?.rosinRank ?? null,
+    totalRank: metrics?.totalRank ?? null,
+    storesInState: metrics?.storesInState ?? null,
+    vapeSharePct: metrics?.vapeSharePct ?? null,
+    vapeL3: metrics?.vapeLast3K ?? null,
+    vapeP3: metrics?.vapePrior3K ?? null,
+    rosinL3: metrics?.rosinLast3K ?? null,
+    rosinP3: metrics?.rosinPrior3K ?? null,
+    hoodieName: metrics?.storeName ?? null,
+    brands: metrics?.topBrands ?? [],
+    preroll: preroll ? { n: preroll.skus, br: preroll.brands, week: preroll.menuWeek } : null,
     trend: trend.trend,
     trendPct: trend.pct,
   };
@@ -153,7 +179,7 @@ export type AccountQuery = {
   region?: string | null;
   stage?: string | null;
   website?: 'has' | 'none' | null;
-  sort?: 'priority' | 'rosin' | 'vape' | 'total' | 'name';
+  sort?: 'priority' | 'rosin' | 'vape' | 'total' | 'name' | 'preroll';
 };
 
 export function filterAccounts(rows: readonly PortalRow[], query: AccountQuery): PortalRow[] {
@@ -172,6 +198,7 @@ export function filterAccounts(rows: readonly PortalRow[], query: AccountQuery):
   const sort = query.sort ?? 'priority';
   return [...filtered].sort((a, b) => {
     if (sort === 'name') return a.displayName.localeCompare(b.displayName);
+    if (sort === 'preroll') return (b.preroll?.n ?? -1) - (a.preroll?.n ?? -1) || a.displayName.localeCompare(b.displayName);
     if (sort === 'rosin') return (b.rosinK ?? -1) - (a.rosinK ?? -1) || a.displayName.localeCompare(b.displayName);
     if (sort === 'vape') return (b.vapeK ?? -1) - (a.vapeK ?? -1) || a.displayName.localeCompare(b.displayName);
     if (sort === 'total') return (b.totalK ?? -1) - (a.totalK ?? -1) || a.displayName.localeCompare(b.displayName);
