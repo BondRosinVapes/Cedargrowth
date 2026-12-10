@@ -1,5 +1,7 @@
-// Portal requests. The webhook is the live path. The 0160 table is best-effort
-// and is skipped when it is not applied. The email is always the session email.
+// Portal requests. The 0160 table is the live path: Claude works requests from
+// it. The webhook is optional and only fires when it is configured. A request
+// counts as sent when either the table or the webhook took it. The email is
+// always the session email.
 
 import { createHmac } from 'node:crypto';
 import { canUseRequestTabs, normalizeEmail } from '@/lib/portals/model';
@@ -131,9 +133,11 @@ export async function handlePortalRequest(
   if (isResult(body)) return body;
   const input = parsePortalRequest(body, email, now.toISOString());
   if (isResult(input)) return input;
-  await store.insert(input);
-  const sent = await postCrmWebhook(webhookJson(input), env, Math.floor(now.getTime() / 1000), fetchImpl);
-  if (!sent) return { status: 502, body: { ok: false, reason: SEND_FAILED } };
+  const saved = (await store.insert(input)) === 'ok';
+  const hooked = env.CRM_REQUEST_WEBHOOK_URL && env.CRM_REQUEST_WEBHOOK_SECRET
+    ? await postCrmWebhook(webhookJson(input), env, Math.floor(now.getTime() / 1000), fetchImpl)
+    : false;
+  if (!saved && !hooked) return { status: 502, body: { ok: false, reason: SEND_FAILED } };
   return { status: 200, body: { ok: true, sent: true, message: SENT } };
 }
 

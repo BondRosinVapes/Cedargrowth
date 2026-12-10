@@ -111,6 +111,9 @@ for (const email of REQUEST_TAB_EMAILS) {
   calls.length = 0;
   const missing = await handlePortalRequest(ctx(accessFor('nick@cedargrowthco.com'), { kind: 'search', title: 'Leads', description: 'Buffalo stores.' }), store, {}, fetchOk, now);
   check(missing.status === 502 && missing.body.reason === SEND_FAILED && calls.length === 0, 'missing webhook env does not call out and says to try again');
+  const savedStore: RequestStore = { insert: async () => 'ok', list: async () => ({ state: 'absent' }) };
+  const savedOnly = await handlePortalRequest(ctx(accessFor('nick@cedargrowthco.com'), { kind: 'search', title: 'Leads', description: 'Buffalo stores.' }), savedStore, {}, fetchOk, now);
+  check(savedOnly.status === 200 && savedOnly.body.ok === true && calls.length === 0, 'a request saved to the table counts as sent with no webhook, and nothing is called out');
   const blank = await handlePortalRequest(ctx(accessFor('gary@cedargrowthco.com'), { kind: 'upgrade', title: '  ', description: '' }), store, env, fetchOk, now);
   check(blank.status === 400, 'a blank title is refused');
   const long = await handlePortalRequest(ctx(accessFor('gary@cedargrowthco.com'), { kind: 'upgrade', title: 'x'.repeat(161), description: 'ok' }), store, env, fetchOk, now);
