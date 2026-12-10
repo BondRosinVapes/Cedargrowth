@@ -2,7 +2,10 @@
 -- crm_account_field.store_phone and website. Does not drop the table,
 -- does not touch crm_accounts, and does not change RLS.
 -- Run only after 0159 has been applied:
---   psql --single-transaction -v ON_ERROR_STOP=1 -f scripts/crm-rollback-0159.sql
+--   psql -v ON_ERROR_STOP=1 -f scripts/crm-rollback-0159.sql
+--
+-- One transaction. If any statement fails, none of the drops or adds are
+-- kept, and the 0159 checks stay in place.
 
 begin;
 

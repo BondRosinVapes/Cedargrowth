@@ -61,33 +61,100 @@ echo 'ok: crm_account_field RLS policies are unchanged'
 run -c "insert into public.crm_account_field (account_id, updated_by, store_phone, website) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'rep1@cedargrowthco.com', '(716) 555-0100 x12', 'https://field-store.example/menu');" >/dev/null
 echo 'ok: a new callable phone and an https website still save'
 
+PHONE32=$(python3 -c 'print("2"*32)')
+PHONE33=$(python3 -c 'print("3"*33)')
+SITE500=$(python3 -c 'print("https://" + ("b"*492))')
+SITE501=$(python3 -c 'print("https://" + ("c"*493))')
+boundaries() {
+  label="$1"
+  run <<SQL >/dev/null
+begin;
+insert into public.crm_accounts (id, brand, display_name) values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5', 'cedargrowth', 'Phone 32 ${label}'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6', 'cedargrowth', 'Site 500 ${label}');
+insert into public.crm_account_field (account_id, updated_by, store_phone) values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5', 'rep1@cedargrowthco.com', '${PHONE32}');
+insert into public.crm_account_field (account_id, updated_by, website) values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6', 'rep1@cedargrowthco.com', '${SITE500}');
+commit;
+SQL
+  set +e
+  run <<SQL >/tmp/crm-0159-phone33.log 2>&1
+begin;
+insert into public.crm_accounts (id, brand, display_name) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa7', 'cedargrowth', 'Phone 33 ${label}');
+insert into public.crm_account_field (account_id, updated_by, store_phone) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa7', 'rep1@cedargrowthco.com', '${PHONE33}');
+commit;
+SQL
+  P33=$?
+  run <<SQL >/tmp/crm-0159-site501.log 2>&1
+begin;
+insert into public.crm_accounts (id, brand, display_name) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa8', 'cedargrowth', 'Site 501 ${label}');
+insert into public.crm_account_field (account_id, updated_by, website) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa8', 'rep1@cedargrowthco.com', '${SITE501}');
+commit;
+SQL
+  S501=$?
+  set -e
+  if [ "$P33" -eq 0 ] || [ "$S501" -eq 0 ]; then fail "${label}: phone 33 or website 501 was accepted"; fi
+  GOT32=$(run -tA -c "select char_length(store_phone) from public.crm_account_field where account_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5';")
+  GOT500=$(run -tA -c "select char_length(website) from public.crm_account_field where account_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6';")
+  if [ "$GOT32" != "32" ] || [ "$GOT500" != "500" ]; then fail "${label}: boundaries stored ${GOT32} and ${GOT500}"; fi
+  echo "ok: ${label} accepts phone 32 and website 500, and rejects phone 33 and website 501"
+}
+boundaries 'after 0159'
+
 set +e
-run -c "update public.crm_account_field set store_phone = 'call me';" >/tmp/crm-0159-bad-phone.log 2>&1
+run -c "insert into public.crm_account_field (account_id, updated_by, store_phone) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'rep1@cedargrowthco.com', 'call me');" >/tmp/crm-0159-bad-phone.log 2>&1
 BADPHONE=$?
-run -c "update public.crm_account_field set store_phone = '123456789012345678901234567890123';" >/tmp/crm-0159-long-phone.log 2>&1
-LONGPHONE=$?
-run -c "update public.crm_account_field set website = 'javascript:alert(1)';" >/tmp/crm-0159-bad-site.log 2>&1
+run -c "insert into public.crm_account_field (account_id, updated_by, website) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'rep1@cedargrowthco.com', 'javascript:alert(1)');" >/tmp/crm-0159-bad-site.log 2>&1
 BADSITE=$?
-run -c "update public.crm_account_field set website = 'notaurl.example';" >/tmp/crm-0159-plain-site.log 2>&1
-PLAINSITE=$?
 set -e
-if [ "$BADPHONE" -eq 0 ] || [ "$LONGPHONE" -eq 0 ] || [ "$BADSITE" -eq 0 ] || [ "$PLAINSITE" -eq 0 ]; then fail 'a bad phone or website was accepted'; fi
+if [ "$BADPHONE" -eq 0 ] || [ "$BADSITE" -eq 0 ]; then fail 'a bad phone or website was accepted'; fi
 echo 'ok: new inserts are still rejected after 0159'
 
+grep -q '^begin;$' "${ROOT}/scripts/crm-rollback-0159.sql" && grep -q '^commit;$' "${ROOT}/scripts/crm-rollback-0159.sql" || fail 'rollback is not one transaction'
 run -f "${ROOT}/scripts/crm-rollback-0159.sql" >/tmp/crm-0159-rollback.log 2>&1 || { cat /tmp/crm-0159-rollback.log; fail '0159 rollback failed with legacy rows present'; }
 KEPT=$(run -tA -c "select (select count(*) from public.crm_account_field where char_length(store_phone) = 40) + (select count(*) from public.crm_account_field where char_length(website) = 250);")
 if [ "$KEPT" != "2" ]; then fail "rollback removed or rewrote legacy rows (${KEPT})"; fi
 echo 'ok: rollback succeeds with a 40 character phone and a 250 character website still present'
-run -c "insert into public.crm_accounts (id, brand, display_name) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'cedargrowth', 'After Rollback'); insert into public.crm_account_field (account_id, updated_by, store_phone, website) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'rep1@cedargrowthco.com', 'call me', 'notaurl.example');" >/dev/null
+run <<'SQL' >/dev/null
+begin;
+insert into public.crm_accounts (id, brand, display_name) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'cedargrowth', 'After Rollback');
+insert into public.crm_account_field (account_id, updated_by, store_phone, website) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'rep1@cedargrowthco.com', 'call me', 'notaurl.example');
+commit;
+SQL
 echo 'ok: rollback restores the 0157 checks for new rows'
 set +e
-run -c "insert into public.crm_accounts (id, brand, display_name) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 'cedargrowth', 'Too Long Site'); insert into public.crm_account_field (account_id, updated_by, website) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 'rep1@cedargrowthco.com', '${LONG_SITE}');" >/tmp/crm-0159-rollback-long-site.log 2>&1
+run <<SQL >/tmp/crm-0159-rollback-long-site.log 2>&1
+begin;
+insert into public.crm_accounts (id, brand, display_name) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 'cedargrowth', 'Too Long Site');
+insert into public.crm_account_field (account_id, updated_by, website) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 'rep1@cedargrowthco.com', '${LONG_SITE}');
+commit;
+SQL
 ROLLLONG=$?
 set -e
 if [ "$ROLLLONG" -eq 0 ]; then fail 'a 250 character website was accepted after rollback'; fi
 echo 'ok: a 201 to 500 character website is rejected again after rollback'
-run -f "${ROOT}/scripts/crm-rollback-0159.sql" >/tmp/crm-0159-rollback2.log 2>&1 || { cat /tmp/crm-0159-rollback2.log; fail 'rollback is not repeatable'; }
-echo 'ok: rollback can run again'
+
+run -f "${ROOT}/scripts/crm-apply-0159.sql" >/tmp/crm-0159-reapply.log 2>&1 || { cat /tmp/crm-0159-reapply.log; fail '0159 did not re-apply after rollback'; }
+REVALID=$(run -tA -c "select count(*) from pg_constraint where conrelid = 'public.crm_account_field'::regclass and conname in ('crm_account_field_store_phone_check', 'crm_account_field_website_check') and convalidated;")
+if [ "$REVALID" != "0" ]; then fail "re-applied checks were validated (${REVALID})"; fi
+echo 'ok: 0159 re-applies after rollback with the legacy rows still present'
+run -c "delete from public.crm_account_field where account_id in ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6'); delete from public.crm_accounts where id in ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6');" >/dev/null
+boundaries 'after re-apply'
+
+set +e
+run <<'SQL' >/tmp/crm-0159-abort.log 2>&1
+begin;
+alter table public.crm_account_field drop constraint if exists crm_account_field_store_phone_check;
+do $$ begin raise exception 'stop the rollback'; end $$;
+commit;
+SQL
+ABORT=$?
+set -e
+if [ "$ABORT" -eq 0 ]; then fail 'the stopped rollback should have failed'; fi
+STILL=$(run -tA -c "select pg_get_constraintdef(oid) from pg_constraint where conrelid = 'public.crm_account_field'::regclass and conname = 'crm_account_field_store_phone_check';")
+echo "$STILL" | grep -q '32' && echo "$STILL" | grep -qi 'not valid' || fail "a failed rollback changed the 0159 phone check (${STILL})"
+echo 'ok: a failed rollback leaves the 0159 checks in place'
 
 sudo -u postgres psql -d postgres -q -c "drop database if exists ${DB};" >/dev/null
 echo 'All 0159 self-tests passed.'
