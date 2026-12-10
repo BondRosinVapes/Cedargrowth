@@ -3,6 +3,7 @@
 
 import { NextResponse } from 'next/server';
 import { isPortalsEnabled } from '@/lib/flags';
+import { MUST_CHANGE_REASON } from '@/lib/portals/mustChange';
 import { resolvePortalSession } from '@/lib/portals/session';
 import type { SalesCtx, SalesResult } from './handlers';
 import { getSalesStore } from './store';
@@ -22,6 +23,9 @@ export async function runSales(request: Request, handle: (ctx: SalesCtx) => Prom
   const enabled = isPortalsEnabled();
   if (!enabled) return NextResponse.json({ ok: false, reason: 'Not found' }, { status: 404, headers });
   const session = await resolvePortalSession();
+  if (session.mustChangePassword) {
+    return NextResponse.json({ ok: false, mustChangePassword: true, reason: MUST_CHANGE_REASON }, { status: 403, headers });
+  }
   const result = await handle({
     enabled,
     access: session.access,

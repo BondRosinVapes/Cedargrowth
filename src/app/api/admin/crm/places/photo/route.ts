@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
+import { isPortalsEnabled } from '@/lib/flags';
 import { authorizePlacePhoto } from '@/lib/crm/engine';
+import { denyIfMustChange } from '@/lib/portals/mustChange';
+import { resolvePortalSession } from '@/lib/portals/session';
 import { findStoredPlacePhoto, uploadStoredPlacePhoto } from '@/lib/crm/placePhotoBucket';
 import { cachedPhotoName, dnsPhotoLookup, loadStoredOrGooglePhoto, photoResponseHeaders, pinnedPhotoRequest, placeQuery, readPlacePhoto, resolvePlacePhoto, serveStoredPhoto, sharePhotoLoad } from '@/lib/crm/places';
 import { resolveDeskAccess } from '@/lib/crm/salesSession';
@@ -13,6 +16,10 @@ export const revalidate = 0;
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const access = await resolveDeskAccess();
+  if (isPortalsEnabled() && access.source !== 'kelvin_owner') {
+    const denied = denyIfMustChange(await resolvePortalSession());
+    if (denied) return NextResponse.json(denied.body, { status: denied.status });
+  }
   const auth = authorizePlacePhoto({
     actorId: access.actorId,
     grants: access.grants,

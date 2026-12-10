@@ -8,6 +8,9 @@ import { createClient } from '@supabase/supabase-js';
 import { SALES_AT_COOKIE, SALES_RT_COOKIE } from '@/lib/crm/engine';
 import { isPortalsEnabled } from '@/lib/flags';
 import { getSupabaseServerClient } from '@/lib/supabase';
+import { landingFor } from './access';
+import { buildInviteOps } from './inviteAuth';
+import { MUST_CHANGE_REASON } from './mustChange';
 import { resolvePortalSession } from './session';
 import { SigninLimiter, supabaseRateHit } from './signinRate';
 import type { PasswordAuth, PasswordCtx, PasswordResult } from './password';
@@ -35,7 +38,7 @@ function publicAuth(): PasswordAuth | null {
     async currentUser(accessToken) {
       const { data, error } = await fresh().auth.getUser(accessToken);
       if (error || !data.user) return null;
-      return { email: data.user.email ?? null };
+      return { id: data.user.id, email: data.user.email ?? null };
     },
     async checkPassword(email, password) {
       const { data, error } = await fresh().auth.signInWithPassword({ email, password });
@@ -51,7 +54,7 @@ function publicAuth(): PasswordAuth | null {
   };
 }
 
-export async function runPassword(request: Request, handle: (ctx: PasswordCtx) => Promise<PasswordResult>): Promise<NextResponse> {
+export async function runPassword(request: Request, handle: (ctx: PasswordCtx) => Promise<PasswordResult>, options?: { allowMustChange?: boolean }): Promise<NextResponse> {
   const enabled = isPortalsEnabled();
   if (!enabled) return NextResponse.json({ ok: false, reason: 'Not found' }, { status: 404, headers });
   let at: string | null = null;
@@ -65,6 +68,9 @@ export async function runPassword(request: Request, handle: (ctx: PasswordCtx) =
     rt = null;
   }
   const session = await resolvePortalSession();
+  if (session.mustChangePassword && !options?.allowMustChange) {
+    return NextResponse.json({ ok: false, mustChangePassword: true, reason: MUST_CHANGE_REASON }, { status: 403, headers });
+  }
   const result = await handle({
     enabled,
     request,
@@ -72,7 +78,10 @@ export async function runPassword(request: Request, handle: (ctx: PasswordCtx) =
     salesAccessToken: at,
     salesRefreshToken: rt,
     isAdmin: session.access.isAdmin,
+    signedIn: session.signedIn,
     rateAllowed: async () => (await limiter.hit(clientKey(request))).allowed,
+    invites: buildInviteOps(),
+    landing: landingFor(session.access),
   });
   return NextResponse.json(result.body, { status: result.status, headers });
 }

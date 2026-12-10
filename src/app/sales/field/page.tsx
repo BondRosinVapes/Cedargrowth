@@ -1,6 +1,9 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { resolveDeskAccess } from '@/lib/crm/salesSession';
+import { isPortalsEnabled } from '@/lib/flags';
+import { MUST_CHANGE_PATH } from '@/lib/portals/mustChange';
+import { resolvePortalSession } from '@/lib/portals/session';
 import { PORTAL_FIELD_EMPTY_SHELL } from '@/components/portals/shell';
 import { FieldApp } from './FieldApp';
 
@@ -9,6 +12,10 @@ export const revalidate = 0;
 
 export default async function FieldPage() {
   const access = await resolveDeskAccess();
+  if (isPortalsEnabled() && access.source !== 'kelvin_owner') {
+    const portal = await resolvePortalSession();
+    if (portal.mustChangePassword) redirect(MUST_CHANGE_PATH);
+  }
   if (!access.actorId || access.grants.length === 0) {
     if (access.actorId) {
       return (

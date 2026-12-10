@@ -1,14 +1,19 @@
 // Portal passwords: email + password only (no MFA, per Gary).
-// - Set password: with a one-time link token (recovery or invite), or, when
-//   signed in, by confirming the current password.
-// - Reset / invite: the send path is a STUB. It returns "not configured" and
-//   sends nothing until Gary approves the info@cedargrowthco.com sender. No
-//   Supabase reset or invite call is made, so Supabase sends nothing either.
-// No account is ever created here (no sign-up, no admin create, no invite).
+// - Set password: with a one-time link token (recovery or invite), when signed
+//   in, by confirming the current password, or on a first sign-in that still
+//   has a temporary password (mode "required").
+// - Reset: the send path is a STUB. It returns "not configured" and sends
+//   nothing until Gary approves the info@cedargrowthco.com sender. No
+//   Supabase reset call is made, so Supabase sends nothing either.
+// - Invite: when the server has wired invites, src/lib/portals/invite.ts
+//   issues a temporary password. Without that wiring this file still returns
+//   "not configured" and creates nothing.
 // No secrets in code: the auth client is built from the existing public
 // Supabase URL and publishable key at request time.
 
 import { normalizeEmail } from './model';
+import { issueInvite, type InviteOps } from './invite';
+import { temporaryPasswordMatches } from './tempPassword';
 
 export const PASSWORD_MIN = 12;
 export const PASSWORD_MAX = 128;
@@ -48,7 +53,7 @@ export interface PasswordAuth {
   // Exchanges a one-time link token for a short session. Null when invalid.
   verifyLinkToken(tokenHash: string, type: 'recovery' | 'invite'): Promise<RecoverySession | null>;
   // The signed-in portal user behind the sales cookie, or null.
-  currentUser(accessToken: string): Promise<{ email: string | null; refreshToken?: string } | null>;
+  currentUser(accessToken: string): Promise<{ id?: string | null; email: string | null; refreshToken?: string } | null>;
   // Re-checks the current password. Does not set cookies.
   checkPassword(email: string, password: string): Promise<boolean>;
   // Sets the password on the session's own user.
@@ -62,8 +67,14 @@ export type PasswordCtx = {
   salesAccessToken: string | null;
   salesRefreshToken: string | null;
   isAdmin: boolean;
+  // True when a portal session exists. Absent means "use the sales cookie".
+  signedIn?: boolean;
   rateAllowed: () => Promise<boolean>;
   send?: (kind: MailKind, email: string) => Promise<MailResult>;
+  // Present only when the server can store a temporary password. Absent: the
+  // invite route stays the not-configured stub and creates nothing.
+  invites?: InviteOps | null;
+  landing?: string | null;
 };
 
 export type PasswordResult = { status: number; body: Record<string, unknown> };
@@ -130,11 +141,65 @@ export async function handleSetPassword(ctx: PasswordCtx): Promise<PasswordResul
     if (b.currentPassword === b.password) return { status: 400, body: { ok: false, reason: 'Choose a password different from the current one.' } };
     const bad = validateNewPassword(b.password, email);
     if (bad) return { status: 400, body: { ok: false, reason: bad } };
+    const reuse = await rejectTemporaryReuse(ctx, user.id ?? null, b.password);
+    if (reuse) return reuse;
     const ok = await ctx.auth.updatePassword({ accessToken: ctx.salesAccessToken, refreshToken: ctx.salesRefreshToken }, b.password);
     if (!ok) return { status: 400, body: { ok: false, reason: 'The password could not be changed. Try another one.' } };
+    const cleared = await clearTemporaryPassword(ctx, user.id ?? null);
+    if (cleared) return cleared;
     return { status: 200, body: { ok: true, message: 'Password changed.' } };
   }
+
+  if (b.mode === 'required') {
+    if (!ctx.salesAccessToken || !ctx.salesRefreshToken) return { status: 401, body: { ok: false, reason: 'Sign in first.' } };
+    if (!ctx.invites) return { status: 503, body: { ok: false, reason: 'Sign-in is not configured.' } };
+    const user = await ctx.auth.currentUser(ctx.salesAccessToken);
+    const email = normalizeEmail(user?.email ?? null);
+    const userId = user?.id ?? null;
+    if (!user || !email || !userId) return { status: 401, body: { ok: false, reason: 'Sign in first.' } };
+    const row = await ctx.invites.getByUserId(userId);
+    if (!row || normalizeEmail(row.email) !== email) return { status: 400, body: { ok: false, reason: 'There is no temporary password to replace.' } };
+    if (typeof b.currentPassword !== 'string' || b.currentPassword.length === 0 || b.currentPassword.length > PASSWORD_MAX) return { status: 400, body: { ok: false, reason: 'Enter the temporary password.' } };
+    if (Date.parse(row.expiresAt) <= Date.now()) return { status: 400, body: { ok: false, reason: 'That temporary password has expired. Ask an admin to send a new invite.' } };
+    // temporaryPasswordMatches compares the scrypt hash with timingSafeEqual.
+    if (!(await temporaryPasswordMatches(b.currentPassword, row.passwordHash))) return { status: 403, body: { ok: false, reason: 'That temporary password did not match.' } };
+    const bad = validateNewPassword(b.password, email);
+    if (bad) return { status: 400, body: { ok: false, reason: bad } };
+    if (b.currentPassword === b.password || await temporaryPasswordMatches(b.password, row.passwordHash)) return { status: 400, body: { ok: false, reason: 'Choose a password different from the temporary one.' } };
+    const ok = await ctx.auth.updatePassword({ accessToken: ctx.salesAccessToken, refreshToken: ctx.salesRefreshToken }, b.password);
+    if (!ok) return { status: 400, body: { ok: false, reason: 'The password could not be set. Try another one.' } };
+    const cleared = await ctx.invites.clear(userId);
+    if (!cleared) return { status: 503, body: { ok: false, reason: 'The password was changed but the portal could not record it. Submit it again.' } };
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        mustChangePassword: false,
+        next: ctx.landing && ctx.landing.startsWith('/') && !ctx.landing.startsWith('//') ? ctx.landing : '/sales',
+        message: 'Password set. The temporary password no longer works.',
+      },
+    };
+  }
   return { status: 400, body: { ok: false, reason: 'Request could not be read.' } };
+}
+
+async function rejectTemporaryReuse(ctx: PasswordCtx, userId: string | null, password: string): Promise<PasswordResult | null> {
+  if (!ctx.invites || !userId) return null;
+  const row = await ctx.invites.getByUserId(userId);
+  if (!row) return null;
+  if (await temporaryPasswordMatches(password, row.passwordHash)) return { status: 400, body: { ok: false, reason: 'Choose a password different from the temporary one.' } };
+  return null;
+}
+
+// After a signed-in change, drop an outstanding temporary password so the
+// portal stops asking for a new one. A failure leaves the flag in place.
+async function clearTemporaryPassword(ctx: PasswordCtx, userId: string | null): Promise<PasswordResult | null> {
+  if (!ctx.invites || !userId) return null;
+  const row = await ctx.invites.getByUserId(userId);
+  if (!row) return null;
+  const cleared = await ctx.invites.clear(userId);
+  if (!cleared) return { status: 503, body: { ok: false, reason: 'The password was changed but the portal could not record it. Submit it again.' } };
+  return null;
 }
 
 // Reset request. Same reply whether or not the address has an account, and
@@ -150,11 +215,17 @@ export async function handleResetRequest(ctx: PasswordCtx): Promise<PasswordResu
   return { status: 503, body: { ok: false, configured: res.configured, sent: res.sent, reason: res.reason } };
 }
 
-// Admin "send invite". Creates no account and sends nothing until the sender
-// is approved; the reply says so.
+// Admin invite. With invites wired, issueInvite sends a temporary password.
+// Without that wiring this stays the not-configured stub: no account, no send.
 export async function handleInviteRequest(ctx: PasswordCtx): Promise<PasswordResult> {
-  if (!ctx.enabled || !ctx.isAdmin) return NOT_FOUND;
+  if (!ctx.enabled) return NOT_FOUND;
+  if (!ctx.isAdmin) {
+    const signedIn = ctx.signedIn === true || Boolean(ctx.salesAccessToken);
+    if (!signedIn) return { status: 401, body: { ok: false, reason: 'Sign in first.' } };
+    return { status: 403, body: { ok: false, reason: 'Not allowed' } };
+  }
   if (!sameOrigin(ctx.request)) return REJECTED;
+  if (ctx.invites) return issueInvite({ request: ctx.request, invites: ctx.invites, rateAllowed: ctx.rateAllowed });
   const b = await body(ctx.request);
   const email = typeof b?.email === 'string' ? b.email.trim().toLowerCase() : '';
   if (!EMAIL_RE.test(email)) return { status: 400, body: { ok: false, reason: 'Enter a work email.' } };

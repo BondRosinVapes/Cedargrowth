@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { isPortalsEnabled } from '@/lib/flags';
 import { landingFor } from '@/lib/portals/access';
+import { MUST_CHANGE_PATH } from '@/lib/portals/mustChange';
 import { resolvePortalSession } from '@/lib/portals/session';
 import { googleViewFor } from '@/lib/google/route';
 import { ConnectGoogleStep } from '@/components/google/ConnectGoogleStep';
@@ -21,6 +22,7 @@ export const metadata: Metadata = {
 export default async function ConnectGooglePage() {
   if (!isPortalsEnabled()) notFound();
   const session = await resolvePortalSession();
+  if (session.mustChangePassword) redirect(MUST_CHANGE_PATH);
   const landing = session.signedIn ? landingFor(session.access) : null;
   if (!landing) notFound();
   const { status } = await googleViewFor(session);

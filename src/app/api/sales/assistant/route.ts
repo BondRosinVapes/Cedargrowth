@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isPortalsEnabled } from '@/lib/flags';
 import { NO_ACCESS } from '@/lib/portals/access';
+import { denyIfMustChange } from '@/lib/portals/mustChange';
 import { resolvePortalSession } from '@/lib/portals/session';
 import { prepareHelp, respondHelp } from '@/lib/sales/helpChat';
 import type { SalesCtx } from '@/lib/sales/handlers';
@@ -31,6 +32,8 @@ function ctxFor(request: Request, enabled: boolean, session: Awaited<ReturnType<
 export async function POST(request: Request) {
   const enabled = isPortalsEnabled();
   const session = enabled ? await resolvePortalSession() : null;
+  const denied = denyIfMustChange(session);
+  if (denied) return NextResponse.json(denied.body, { status: denied.status, headers });
   const prepared = await prepareHelp(ctxFor(request, enabled, session));
   if ('status' in prepared) return NextResponse.json(prepared.body, { status: prepared.status, headers });
   return respondHelp(prepared, { request });
