@@ -196,7 +196,7 @@ const ACCTS = [
 const METRICS = [M({ license: 'OCM-T-1', rosinLookbackK: 120, rosinRank: 12 }), M({ license: 'OCM-T-2', rosinLookbackK: 200, rosinRank: 2 }), M({ license: 'OCM-T-9', rosinLookbackK: 300, rosinRank: 1 })];
 const rep: PortalAccess = resolvePortalAccess({ email: 'rep1@cedargrowthco.com', emailConfirmed: true, userId: 'u-rep1', memberships: [{ brand: 'cedargrowth', deskRole: 'salesperson', revokedAt: null }] });
 const admin: PortalAccess = resolvePortalAccess({ email: 'gary@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
-const buyer: PortalAccess = resolvePortalAccess({ email: 'thomas@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
+const buyer: PortalAccess = resolvePortalAccess({ email: 'ben@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
 function req(method: string, path: string, body?: unknown, headers: Record<string, string> = { 'x-cedargrowth-portal': '1', origin: 'https://cedargrowth.vercel.app' }): Request {
   return new Request(`https://cedargrowth.vercel.app${path}`, { method, headers: { 'content-type': 'application/json', ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
 }

@@ -199,7 +199,7 @@ export function e2eSession(cookie: string | undefined, env: Record<string, strin
     return { access, identity: { email: access.email, userId: 'u-nick' }, signedIn: true };
   }
   if (role === 'purchasing') {
-    const access = resolvePortalAccess({ email: 'thomas@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
+    const access = resolvePortalAccess({ email: 'ben@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
     return { access, identity: { email: access.email, userId: null }, signedIn: true };
   }
   if (role === 'marketing') {

@@ -71,8 +71,8 @@ check(/PORTALS_ENABLED=\s*$/m.test(src('.env.example')), '.env.example documents
 check(!src('src/lib/flags.ts').includes('NEXT_PUBLIC_PORTALS'), 'flag is server-side, not a NEXT_PUBLIC_ var');
 
 // ---- allowlists
-check(ADMIN_EMAILS.join() === 'gary@cedargrowthco.com,kevin@cedargrowthco.com,ops@cedargrowthco.com', 'admin allowlist is exactly gary@, kevin@, ops@cedargrowthco.com');
-check(PURCHASING_EMAILS.join() === 'thomas@cedargrowthco.com,ben@cedargrowthco.com', 'purchasing allowlist is exactly thomas@ and ben@cedargrowthco.com');
+check(ADMIN_EMAILS.join() === 'gary@cedargrowthco.com,kevin@cedargrowthco.com,ops@cedargrowthco.com,thomas@cedargrowthco.com', 'admin allowlist is exactly gary@, kevin@, ops@, thomas@cedargrowthco.com');
+check(PURCHASING_EMAILS.join() === 'ben@cedargrowthco.com', 'purchasing allowlist is exactly ben@cedargrowthco.com');
 check(ADMIN_EMAILS.every((e) => !PURCHASING_EMAILS.includes(e)), 'allowlists do not overlap');
 check([...ADMIN_EMAILS, ...PURCHASING_EMAILS].every((e) => e === e.toLowerCase() && e.endsWith('@cedargrowthco.com')), 'allowlist entries are lowercase cedargrowthco.com addresses');
 check(normalizeEmail('  Gary@CedarGrowthCo.com ') === 'gary@cedargrowthco.com' && normalizeEmail('nope') === null && normalizeEmail(null) === null && normalizeEmail('a b@c.d') === null, 'normalizeEmail trims, lowercases and rejects junk');
@@ -133,13 +133,15 @@ check(DEFAULT_PORTAL_CONFIG.adminEmails === ADMIN_EMAILS, 'default config uses t
 
 // ---- costs, scope, landing, post sign-in path
 check(canViewPurchasingCosts(rep) && canViewPurchasingCosts(merged) && !canViewPurchasingCosts(NO_ACCESS), 'purchasing costs are visible to every portal user and to nobody without one');
-check(accountScopeFor(resolvePortalAccess(ID('thomas@cedargrowthco.com'))) === 'none' && accountScopeFor(NO_ACCESS) === 'none', 'purchasing-only and no-access users see no accounts');
+check(accountScopeFor(resolvePortalAccess(ID('ben@cedargrowthco.com'))) === 'none' && accountScopeFor(NO_ACCESS) === 'none', 'purchasing-only and no-access users see no accounts');
+check(accountScopeFor(resolvePortalAccess(ID('thomas@cedargrowthco.com'))) === 'all' && resolvePortalAccess(ID('thomas@cedargrowthco.com')).isAdmin, 'thomas is an admin and sees every account');
 check(accountScopeFor(resolvePortalAccess(ID('ops@cedargrowthco.com'))) === 'all', 'admin sees all accounts');
 check(landingFor(NO_ACCESS) === null, 'no portal, no landing');
 check(postSignInPath(rep, '/admin/crm', '/admin/crm') === '/sales', 'default sign-in destination becomes /sales for a salesperson');
 check(postSignInPath(rep, '/admin/crm/failed-sends', '/admin/crm') === '/admin/crm/failed-sends', 'an explicit CRM path is kept for a salesperson');
 check(postSignInPath(resolvePortalAccess(ID('gary@cedargrowthco.com')), '/admin/crm', '/admin/crm') === '/admin', 'default sign-in destination becomes /admin for an admin');
-check(postSignInPath(resolvePortalAccess(ID('thomas@cedargrowthco.com')), '/admin/crm/x', '/admin/crm') === '/purchasing', 'a purchasing-only user asking for a CRM path is sent to /purchasing');
+check(postSignInPath(resolvePortalAccess(ID('ben@cedargrowthco.com')), '/admin/crm/x', '/admin/crm') === '/purchasing', 'a purchasing-only user asking for a CRM path is sent to /purchasing');
+check(!resolvePortalAccess(ID('ben@cedargrowthco.com')).portals.includes('sales'), 'ben has no Sales portal');
 check(postSignInPath(NO_ACCESS, '/admin/crm/x', '/admin/crm') === '/admin/crm/x', 'with no landing the requested path is returned (the sign-in route refuses this user first)');
 
 // ---- middleware path helper
@@ -170,7 +172,7 @@ check(filterAccountsForViewer(rep, repId, accounts).map((a) => a.id).join() === 
 const adminAccess = resolvePortalAccess(ID('gary@cedargrowthco.com'));
 check(filterAccountsForViewer(adminAccess, repId, accounts).length === 8 && filterAccountsForViewer(adminAccess, repId, accounts).every((a) => a.brand === 'cedargrowth'), 'admin sees all CedarGrowth accounts and never Bond');
 check(filterAccountsForViewer(mgr, repId, accounts).length === 8, 'sales manager sees all CedarGrowth accounts');
-check(filterAccountsForViewer(resolvePortalAccess(ID('thomas@cedargrowthco.com')), repId, accounts).length === 0 && filterAccountsForViewer(NO_ACCESS, repId, accounts).length === 0, 'purchasing and no-access viewers get no accounts');
+check(filterAccountsForViewer(resolvePortalAccess(ID('ben@cedargrowthco.com')), repId, accounts).length === 0 && filterAccountsForViewer(NO_ACCESS, repId, accounts).length === 0, 'purchasing and no-access viewers get no accounts');
 check(canOpenAccount(rep, repId, accounts[0]) && !canOpenAccount(rep, repId, accounts[2]) && !canOpenAccount(rep, repId, accounts[5]) && canOpenAccount(adminAccess, repId, accounts[2]) && !canOpenAccount(adminAccess, repId, accounts[5]), 'canOpenAccount guards a read by id');
 const tasks = [
   { brand: 'cedargrowth', ownerActor: 'U-1', accountId: 'a3' },

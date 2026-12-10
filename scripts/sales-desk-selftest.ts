@@ -99,7 +99,7 @@ function memoryCrm() {
 
 const rep1 = resolvePortalAccess({ email: 'rep1@cedargrowthco.com', emailConfirmed: true, userId: 'u-rep1', memberships: [{ brand: 'cedargrowth', deskRole: 'salesperson', revokedAt: null }] });
 const admin = resolvePortalAccess({ email: 'gary@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
-const buyer = resolvePortalAccess({ email: 'thomas@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
+const buyer = resolvePortalAccess({ email: 'ben@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
 const ORIGIN = 'https://cedargrowth.vercel.app';
 function req(method: string, path: string, body?: unknown, headers: Record<string, string> = { 'x-cedargrowth-portal': '1', origin: ORIGIN }): Request {
   return new Request(`${ORIGIN}${path}`, { method, headers: { 'content-type': 'application/json', ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });

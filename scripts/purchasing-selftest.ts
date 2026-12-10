@@ -57,9 +57,10 @@ const admin = ID('ops@cedargrowthco.com');
 const rep = ID('rep1@cedargrowthco.com', { userId: 'u1', memberships: [{ brand: 'cedargrowth', deskRole: 'salesperson', revokedAt: null }] });
 const nick = ID('nick@cedargrowthco.com');
 const nobody = ID('someone@example.test');
-check(landingFor(thomas) === '/purchasing' && landingFor(ben) === '/purchasing' && builtPortals(thomas).join() === 'purchasing', 'thomas@ and ben@ land on /purchasing');
+check(landingFor(ben) === '/purchasing' && builtPortals(ben).join() === 'purchasing' && !ben.portals.includes('sales'), 'ben@ lands on /purchasing and has no Sales portal');
+check(landingFor(thomas) === '/admin' && thomas.isAdmin && thomas.portals.includes('sales') && thomas.portals.includes('purchasing'), 'thomas@ is an admin, lands on /admin, and can open Sales and Purchasing');
 check(builtPortals(admin).includes('purchasing'), 'admins can open Purchasing');
-check(canEditPurchasing(thomas) && canEditPurchasing(admin) && !canEditPurchasing(rep) && !canEditPurchasing(nick), 'only purchasing staff and admins can edit');
+check(canEditPurchasing(ben) && canEditPurchasing(thomas) && canEditPurchasing(admin) && !canEditPurchasing(rep) && !canEditPurchasing(nick), 'purchasing staff and admins can edit; reps and the sales manager cannot');
 check(!builtPortals(rep).includes('purchasing') && !builtPortals(nick).includes('purchasing'), 'reps and the sales manager do not get the Purchasing page');
 
 // ---------------------------------------------------------------- API
@@ -100,7 +101,7 @@ const ctx = (access: PortalAccess, request: Request, store: PurchasingStore, ena
   check((await write(thomas, { action: 'create', category: 'hash', supplierName: 'X' }, { origin: ORIGIN })).status === 403, 'a write without the portal header is refused');
   check((await write(thomas, { action: 'create', category: 'hash', supplierName: 'X' }, { 'x-cedargrowth-portal': '1', origin: 'https://evil.example' })).status === 403, 'a cross-origin write is refused');
   const made = await write(thomas, { action: 'create', category: 'premium_flower', supplierName: 'Farm', quotedPrice: '1,800', priceBasis: 'per_lb', quantity: '10', quantityUnit: 'lb' });
-  check(made.status === 201 && calls.at(-1)?.op === 'create' && calls.at(-1)?.actor === 'thomas@cedargrowthco.com' && calls.at(-1)?.input?.quoted_price_cents === '180000', 'purchasing staff create an inquiry as themselves');
+  check(made.status === 201 && calls.at(-1)?.op === 'create' && calls.at(-1)?.actor === 'thomas@cedargrowthco.com' && calls.at(-1)?.input?.quoted_price_cents === '180000', 'thomas, as an admin, creates an inquiry as himself');
   check((await write(ben, { action: 'create', category: 'premium_flower' })).status === 400, 'an invalid create is refused with a reason');
   const changed = await write(admin, { action: 'update', id: ROW.id, status: 'sampling' });
   check(changed.status === 200 && calls.at(-1)?.op === 'update' && calls.at(-1)?.actor === 'ops@cedargrowthco.com' && Object.keys(calls.at(-1)?.input ?? {}).join() === 'status', 'an admin updates only the field sent');

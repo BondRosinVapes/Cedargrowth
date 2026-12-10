@@ -28,13 +28,13 @@ check(formatThousands(177) === '$177K', '177 thousand dollars renders as $177K')
 check(formatThousands(0.8) === '$800', '0.8 thousand dollars renders as $800');
 check(formatThousands(null) === 'None', 'missing money is None, not zero');
 check(!PITCH_PRICE_NOTE.includes('45') && !PITCH_PRICE_NOTE.includes('90'), 'pitch copy does not invent wholesale or retail prices');
-check(ADMIN_EMAILS.slice().sort().join() === 'gary@cedargrowthco.com,kevin@cedargrowthco.com,ops@cedargrowthco.com', 'admins are exactly gary, kevin and ops');
+check(ADMIN_EMAILS.slice().sort().join() === 'gary@cedargrowthco.com,kevin@cedargrowthco.com,ops@cedargrowthco.com,thomas@cedargrowthco.com', 'admins are gary, kevin, ops and thomas');
 check(SALES_MANAGER_EMAILS.join() === 'nick@cedargrowthco.com', 'Nick is the sales manager');
 
 const rep = resolvePortalAccess({ email: 'rep1@cedargrowthco.com', emailConfirmed: true, userId: 'u-rep', memberships: [{ brand: 'cedargrowth', deskRole: 'salesperson', revokedAt: null }] });
 const nick = resolvePortalAccess({ email: 'nick@cedargrowthco.com', emailConfirmed: true, userId: 'u-nick', memberships: [] });
 const gary = resolvePortalAccess({ email: 'gary@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
-const buyer = resolvePortalAccess({ email: 'thomas@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
+const buyer = resolvePortalAccess({ email: 'ben@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
 const marketing = resolvePortalAccess({ email: 'coord@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] }, { adminEmails: ADMIN_EMAILS, purchasingEmails: [], marketingEmails: ['coord@cedargrowthco.com'], salesManagerEmails: SALES_MANAGER_EMAILS });
 check(accountScopeFor(nick) === 'all' && !nick.isAdmin && accountScopeFor(rep) === 'own' && !rep.isAdmin && gary.isAdmin, 'scope: Nick all, rep own, neither is admin');
 for (const path of ADMIN_PAGES) check(adminPageStatus(true, rep, true, path) === 403 && adminPageStatus(true, nick, true, path) === 403, `${path} refuses a salesperson and Nick`);

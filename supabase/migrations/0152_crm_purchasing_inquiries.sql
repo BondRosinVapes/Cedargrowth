@@ -1,5 +1,5 @@
 -- 0152: Purchasing shell. One table of supplier inquiries kept by the
--- purchasing team (thomas@, ben@) and admins, plus four functions.
+-- purchasing team (ben@) and admins, plus four functions.
 -- Prepared only. Do not apply from CI. Apply by hand as one transaction through
 -- scripts/crm-apply-0152.sql, only after review and Gary's call.
 -- No seed rows. No cron. No Canix. No orders (Nabis handles orders and

@@ -1,7 +1,7 @@
 // Admin API denial. Flag off or no portal identity: 404, so the route does not
 // advertise itself. A signed-in person who is not an admin (salesperson, sales
 // manager, purchasing, marketing) gets 403 and no payload.
-// Admins are only the allowlist in model.ts: gary@, kevin@, ops@.
+// Admins are only the allowlist in model.ts: gary@, kevin@, ops@, thomas@.
 
 import type { PortalAccess } from './access';
 

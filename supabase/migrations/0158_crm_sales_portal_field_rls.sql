@@ -70,7 +70,8 @@ as $$
   select public.crm_portal_email() in (
     'gary@cedargrowthco.com',
     'kevin@cedargrowthco.com',
-    'ops@cedargrowthco.com'
+    'ops@cedargrowthco.com',
+    'thomas@cedargrowthco.com'
   )
   and public.crm_portal_confirmed_self()
 $$;
@@ -136,7 +137,7 @@ grant execute on function public.crm_portal_owns_account(uuid) to authenticated,
 
 comment on function public.crm_portal_email() is 'Lowercased email from the top-level JWT claim. Invoker. Not access by itself.';
 comment on function public.crm_portal_confirmed_self() is 'True when auth.users for auth.uid() is confirmed and its email matches the JWT. Definer so authenticated can read auth.users. Allowlist roles require this, matching the app emailConfirmed gate.';
-comment on function public.crm_portal_is_admin() is 'Portal admins gary@, kevin@, ops@, and only when crm_portal_confirmed_self() is true.';
+comment on function public.crm_portal_is_admin() is 'Portal admins gary@, kevin@, ops@, thomas@, and only when crm_portal_confirmed_self() is true.';
 comment on function public.crm_portal_is_sales_manager() is 'Sales manager nick@, and only when crm_portal_confirmed_self() is true. Not an admin.';
 comment on function public.crm_portal_is_salesperson() is 'Active CedarGrowth salesperson or CRM desk administrator membership. Definer. Predicate unchanged from the first draft.';
 comment on function public.crm_portal_owns_account(uuid) is 'Salesperson whose email is assigned_rep on that CedarGrowth account. Definer. Returns a boolean only.';

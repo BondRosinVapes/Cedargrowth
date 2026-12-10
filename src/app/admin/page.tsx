@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
 };
 
-// Admin only (gary@, kevin@, ops@). Flag off or anyone else: 404.
+// Admin only (gary@, kevin@, ops@, thomas@). Flag off or anyone else: 404.
 // Bento dashboard built from CRM data already stored (accounts, stages,
 // activity, tasks, regions, reps, alerts, imports, connection state), the
 // existing market data, priority, alerts and import sections, and an

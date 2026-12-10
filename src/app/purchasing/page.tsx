@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
 };
 
-// Purchasing staff (thomas@, ben@) and admins. Flag off or anyone else: 404.
+// Purchasing staff (ben@) and admins. Flag off or anyone else: 404.
 // Supplier inquiries by category: list with filters, detail, add, edit, quick
 // status change. No orders (Nabis handles orders and collections; Metrc is
 // wholesale only). No Canix. Sales reps and the sales manager get 404.

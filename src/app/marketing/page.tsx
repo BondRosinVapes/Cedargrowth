@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
 };
 
-// The marketing coordinator and admins (gary@, kevin@, ops@). Flag off or
+// The marketing coordinator and admins (gary@, kevin@, ops@, thomas@). Flag off or
 // anyone else, including the sales manager, salespeople and Purchasing: 404.
 // Slice M1: home, target search over CedarGrowth accounts, store contacts and
 // marketing notes. The schedule, events and street teams come in a later slice.

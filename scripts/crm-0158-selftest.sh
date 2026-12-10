@@ -79,6 +79,7 @@ insert into auth.users (id, email, email_confirmed_at) values
   ('${REP1}', 'rep1@cedargrowthco.com', now()),
   ('${REP2}', 'rep2@cedargrowthco.com', now()),
   ('00000000-0000-4000-8000-0000000000c1', 'thomas@cedargrowthco.com', now()),
+  ('00000000-0000-4000-8000-0000000000c4', 'ben@cedargrowthco.com', now()),
   ('00000000-0000-4000-8000-0000000000c2', 'coord@cedargrowthco.com', now());
 insert into public.crm_accounts (id, brand, assigned_rep, display_name) values
   ('${A1}', 'cedargrowth', 'rep1@cedargrowthco.com', 'Own Store'),
@@ -134,7 +135,8 @@ expect_role 'ops@cedargrowthco.com' '00000000-0000-4000-8000-0000000000a3' 2 3 2
 expect_role 'nick@cedargrowthco.com' '00000000-0000-4000-8000-0000000000b1' 2 3 2 2 2 2 'sales manager sees every sales row and is not blocked'
 expect_role 'rep1@cedargrowthco.com' "$REP1" 1 1 1 1 1 1 'salesperson sees only rows on their account'
 expect_role 'rep2@cedargrowthco.com' "$REP2" 1 1 1 1 1 1 'the other salesperson sees only their account'
-expect_role 'thomas@cedargrowthco.com' '00000000-0000-4000-8000-0000000000c1' 0 0 0 0 0 0 'purchasing sees nothing'
+expect_role 'thomas@cedargrowthco.com' '00000000-0000-4000-8000-0000000000c1' 2 3 2 2 2 2 'thomas is an admin and sees every field row'
+expect_role 'ben@cedargrowthco.com' '00000000-0000-4000-8000-0000000000c4' 0 0 0 0 0 0 'purchasing sees nothing and has no sales rows'
 expect_role 'coord@cedargrowthco.com' '00000000-0000-4000-8000-0000000000c2' 0 0 0 0 0 0 'marketing sees nothing'
 NONE=$(count_as '' '00000000-0000-4000-8000-0000000000c3' crm_account_field)
 [ "$NONE" = "0" ] || fail "authenticated with no email: ${NONE}"
