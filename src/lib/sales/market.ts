@@ -23,6 +23,25 @@ export type StoreMetrics = {
   rosinLastMonthK: number | null;
   rosinLast3K: number | null;
   rosinPrior3K: number | null;
+  // Top rosin vape brands at this store over the lookback, [name, $K].
+  topBrands?: [string, number][];
+};
+
+// Hoodie store-menu pre-roll listings for one store (listings, not sales).
+export type StorePreroll = { license: string; menuWeek: string; skus: number; brands: [string, number][] };
+
+// One brand row in the market brand table. t = lookback $K, o = last month $K,
+// l3 / p3 = last three months / the three before, n = stores carrying.
+export type MarketBrand = { b: string; t: number; o: number; l3: number; p3: number; n: number };
+
+// Market series published with a store_sales run (stats.market). All in $K.
+export type MarketSeries = {
+  months: string[];
+  monthly: { rosin: Record<string, number[]>; vape: Record<string, number[]> };
+  brands: Record<string, MarketBrand[]>;
+  prerollBrands: string[];
+  prerollKief: string[];
+  updated: string | null;
 };
 
 export type Tier = 1 | 2 | 3 | 4 | 5;

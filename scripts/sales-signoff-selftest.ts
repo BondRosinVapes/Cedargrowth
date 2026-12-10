@@ -259,7 +259,7 @@ check(!/bond|nick'?s brand/i.test(tools.replace(/Nick \(sales manager\)/g, '')),
   const mAbsent = await handleMarket({ ...ctx(nick, req('GET', '/api/sales/market'), new FakeSignoff(true), store()) });
   check(mAbsent.status === 200 && mAbsent.body.thresholdSource === 'built_in', 'market: without 0153 the built-in proposal applies and the screen still loads');
   const mRep = await handleMarket({ ...ctx(rep, req('GET', '/api/sales/market'), sg, store()) });
-  check(mRep.status === 200 && !('thresholds' in mRep.body) && !('thresholdVersion' in mRep.body) && !JSON.stringify(mRep.body).includes('rosinK'), 'a salesperson still gets no cut points and no dollar figures from the market route');
+  check(mRep.status === 200 && !('thresholds' in mRep.body) && !('thresholdVersion' in mRep.body), 'a salesperson still gets no cut points from the market route (dollar figures are shown to everyone)');
 }
 const crossWork = { ...ALERTS[0], reason: 'contact_attempt_on_other_rep_account' as const };
 check(crossoverDetail(crossWork) === 'Worked Store: rep1@cedargrowthco.com tried to contact an account worked by rep2@cedargrowthco.com', 'crossover alert: the rep who tried to make contact is named as the one trying, the owner as the one working it');

@@ -32,6 +32,7 @@ import {
 } from './portalModel';
 import type { FieldActivity, FieldRoute, PortalContact, PortalStore, RouteStop, SampleDrop, SampleLine } from './portalStore';
 import type { PortalAccount } from './today';
+import type { MarketSeries } from './market';
 import { PITCH_PRICE_NOTE, pitchPoints } from './pitch';
 
 export type PortalCtx = SalesCtx & {
@@ -63,12 +64,14 @@ type Loaded = {
   routes: FieldRoute[];
   office: { ownerEmail: string; day: string }[];
   activity: FieldActivity[];
+  market: MarketSeries | null;
+  storesInState: number | null;
 };
 
 async function load(ctx: PortalCtx): Promise<Loaded | SalesResult> {
   const gate = portalAuthGate(ctx);
   if (gate) return gate;
-  const [accountsRes, metricsRes, profilesRes, contactsRes, dropsRes, routesRes, officeRes, activityRes] = await Promise.all([
+  const [accountsRes, metricsRes, profilesRes, contactsRes, dropsRes, routesRes, officeRes, activityRes, prerollRes, marketRes] = await Promise.all([
     ctx.store.listAccounts(),
     ctx.store.latestMetrics(),
     ctx.portal.listProfiles(),
@@ -77,13 +80,23 @@ async function load(ctx: PortalCtx): Promise<Loaded | SalesResult> {
     ctx.portal.listRoutes(),
     ctx.portal.listOffice(),
     ctx.portal.listActivity(),
+    ctx.store.latestPrerolls ? ctx.store.latestPrerolls() : Promise.resolve({ state: 'ok' as const, value: [] }),
+    ctx.store.latestMarket ? ctx.store.latestMarket() : Promise.resolve({ state: 'ok' as const, value: null }),
   ]);
   if (accountsRes.state !== 'ok') return storeFail(accountsRes.state);
   const metrics = metricsRes.state === 'ok' ? metricsByLicense(metricsRes.value) : new Map();
   const fieldReady = profilesRes.state === 'ok';
   const profiles = new Map((profilesRes.state === 'ok' ? profilesRes.value : []).map((row) => [row.accountId, row]));
   const mine = visibleAccounts(ctx, accountsRes.value);
-  const rows = mine.map((account) => enrichAccount(account, profiles.get(account.id) ?? null, account.licenseRef ? metrics.get(normalizeLicense(account.licenseRef) ?? '') ?? null : null));
+  const prerolls = new Map((prerollRes.state === 'ok' ? prerollRes.value : []).map((row) => [normalizeLicense(row.license) ?? '', row]));
+  const market = marketRes.state === 'ok' ? marketRes.value : null;
+  const rows = mine.map((account) => {
+    const key = account.licenseRef ? normalizeLicense(account.licenseRef) ?? '' : '';
+    const pre = key ? prerolls.get(key) ?? null : null;
+    // A store missing from a published menu snapshot counts as 0 listings.
+    const preroll = pre ?? (prerolls.size > 0 ? { license: key, menuWeek: [...prerolls.values()][0].menuWeek, skus: 0, brands: [] } : null);
+    return enrichAccount(account, profiles.get(account.id) ?? null, key ? metrics.get(key) ?? null : null, preroll);
+  });
   const ids = new Set(rows.map((row) => row.id));
   const scope = rows;
   const contacts = contactsRes.state === 'ok' ? contactsRes.value.filter((row) => row.accountId === null || ids.has(row.accountId)) : [];
@@ -101,6 +114,8 @@ async function load(ctx: PortalCtx): Promise<Loaded | SalesResult> {
     routes,
     office,
     activity,
+    market,
+    storesInState: (metricsRes.state === 'ok' ? metricsRes.value.find((row) => row.storesInState)?.storesInState : null) ?? null,
   };
 }
 
@@ -147,6 +162,9 @@ export async function handlePortalRead(ctx: PortalCtx): Promise<SalesResult> {
       activity: loaded.activity.slice(0, 30),
       vapeAll: vapeSummary(loaded.rows, null),
       starts: START_POINTS.map((item) => ({ id: item.id, label: item.label })),
+      market: loaded.market,
+      storesInState: loaded.storesInState,
+      me: me(ctx),
     },
   };
 }

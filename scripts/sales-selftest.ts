@@ -236,7 +236,7 @@ check((await handleContactCheck(ctx(rep, req('POST', '/api/sales/contact-check',
 
 const repMarket = await handleMarket(ctx(rep, req('GET', '/api/sales/market'), fakeStore(ACCTS, METRICS)));
 const repRanked = repMarket.body.ranked as Record<string, unknown>[];
-check(repRanked.length === 1 && repRanked[0].accountId === U1 && !('rosinK' in repRanked[0]) && !JSON.stringify(repMarket.body).includes('OCM-T-9'), 'rep market view: own accounts only, no figures, no other stores');
+check(repRanked.length === 1 && repRanked[0].accountId === U1 && ('rosinK' in repRanked[0]) && !JSON.stringify(repMarket.body).includes('OCM-T-9'), 'rep market view: own accounts only, with dollar figures, no other stores');
 const adminMarket = await handleMarket(ctx(admin, req('GET', '/api/sales/market'), fakeStore(ACCTS, METRICS)));
 check((adminMarket.body.ranked as unknown[]).length === 3 && adminMarket.body.autoApproval === false && (adminMarket.body.opportunities as { license: string }[]).some((o) => o.license === 'OCM-T-9'), 'admin market view: every store with figures, suggestions, and the unworked store as an opportunity');
 

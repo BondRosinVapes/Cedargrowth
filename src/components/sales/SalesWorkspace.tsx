@@ -14,7 +14,7 @@ import { BENTO_GRID, BENTO_TILE, BENTO_TILE_HOVER, Chip, CollapsibleTile, EmptyS
 import { EmailPanel, MeetingPanel } from '@/components/google/SalesGoogleActions';
 import { ACCOUNT_STAGES, ACCOUNT_STAGE_LABEL, UPDATE_CHANNELS, CHANNEL_LABEL, UPDATE_OUTCOMES } from '@/lib/sales/stages';
 import { SalesPortal } from './SalesPortal';
-import type { PortalTab } from '@/lib/sales/portalModel';
+import { PORTAL_TABS, type PortalTab } from '@/lib/sales/portalModel';
 
 type TodayItem = { accountId: string; displayName: string; city: string | null; reason: string; detail: string; nextAction: string; priority: string | null };
 type AccountRow = {
@@ -97,7 +97,7 @@ export function SalesWorkspace({ scope, google = null }: { scope: 'all' | 'own';
   useEffect(() => {
     const apply = () => {
       const hash = window.location.hash.replace('#', '') as PortalTab;
-      if (['today', 'pipeline', 'accounts', 'contacts', 'priority', 'route', 'samples', 'data'].includes(hash)) {
+      if ((PORTAL_TABS as readonly string[]).includes(hash)) {
         setPortalTab(hash);
         setShowRecords(false);
         setTab('today');
