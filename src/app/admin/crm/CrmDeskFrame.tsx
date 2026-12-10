@@ -13,14 +13,6 @@ export function CrmDeskFrame({ children }: { children: ReactNode }) {
     const siteHeader = document.body.querySelector(':scope > header')
       || [...document.querySelectorAll('header')].find((el) => !frame.contains(el))
       || null;
-    const place = () => {
-      const bottom = siteHeader?.getBoundingClientRect().bottom ?? 0;
-      frame.style.top = `${Math.max(0, bottom)}px`;
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    if (siteHeader) observer.observe(siteHeader);
-    window.addEventListener('resize', place);
     const marked: HTMLElement[] = [];
     const keep = (el: HTMLElement) => el.matches('a[href="#content"]') || (el.tagName === 'HEADER' && el === siteHeader);
     const walk = (el: Element) => {
@@ -36,8 +28,6 @@ export function CrmDeskFrame({ children }: { children: ReactNode }) {
     };
     walk(document.body);
     return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', place);
       for (const el of marked) el.removeAttribute('inert');
     };
   }, []);
@@ -45,9 +35,9 @@ export function CrmDeskFrame({ children }: { children: ReactNode }) {
     <div
       ref={ref}
       tabIndex={-1}
-      className="crm-desk fixed inset-x-0 bottom-0 z-[80] flex flex-col overflow-hidden bg-parchment text-primary outline-none [&_:focus-visible]:outline [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-cedar"
+      className="crm-desk fixed inset-x-0 bottom-0 top-[var(--site-header-height)] z-[80] flex flex-col overflow-hidden bg-parchment text-primary outline-none [&_:focus-visible]:outline [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-cedar"
     >
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
         {children}
       </div>
     </div>

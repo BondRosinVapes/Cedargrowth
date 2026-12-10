@@ -20,6 +20,35 @@
     min-height: 100%;
   }
 
+  /*
+    Site header box, measured at the same breakpoints the header uses.
+    The desk offset is this value from the first paint, so it does not jump
+    after hydration. 768 is the logo step, 880 the masthead, 1280 the wide row.
+  */
+  :root { --site-header-height: 63px; }
+  @media (min-width: 768px) { :root { --site-header-height: 69px; } }
+  @media (min-width: 880px) { :root { --site-header-height: 103px; } }
+  @media (min-width: 1280px) { :root { --site-header-height: 111px; } }
+
+  /* Desk routes: the desk is the only scroller. Restore is automatic when the desk leaves the page. */
+  html:has(.crm-desk),
+  html:has(.crm-desk) body {
+    height: 100%;
+    overflow: hidden;
+  }
+  html:has(.crm-desk) body {
+    display: flex;
+    flex-direction: column;
+  }
+  html:has(.crm-desk) body > main {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  html:has(.crm-desk) body > footer {
+    display: none;
+  }
+
   /* Tabular numerals on every data and specimen figure. */
   .font-mono {
     font-variant-numeric: tabular-nums;

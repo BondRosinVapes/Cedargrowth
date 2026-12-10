@@ -103,6 +103,25 @@ async function desktopNav(page, width) {
   check(page.url().includes('/method'), `real click opens Method at ${width}px`);
 }
 
+async function scrollState(page) {
+  return page.evaluate(() => {
+    const doc = document.scrollingElement;
+    const desk = document.querySelector('.crm-desk > div');
+    const over = (el) => !!el && el.scrollHeight > el.clientHeight + 1;
+    const wide = (el) => !!el && el.scrollWidth > el.clientWidth + 1;
+    if (desk) desk.scrollTop = desk.scrollHeight;
+    return {
+      doc: over(doc),
+      desk: over(desk),
+      docWide: wide(doc),
+      deskWide: wide(desk),
+      reached: !desk || desk.scrollTop + desk.clientHeight >= desk.scrollHeight - 2,
+      docPair: doc ? `${doc.scrollHeight}/${doc.clientHeight}` : 'none',
+      deskPair: desk ? `${desk.scrollHeight}/${desk.clientHeight}` : 'none',
+    };
+  });
+}
+
 async function signIn(context, role) {
   const res = await context.request.post(`${BASE}/api/sales/e2e-session`, { data: { token: TOKEN, role } });
   check(res.ok(), `${role} session cookie`);
@@ -319,6 +338,40 @@ try {
       check(await page.locator('main').count() === 1, `${path} has exactly one main`);
     });
   }
+
+  for (const [role, path, heading] of [['rep', '/sales', 'Sales'], ['purchasing', '/purchasing', 'Purchasing'], ['admin', '/admin', 'Admin'], ['marketing', '/marketing', 'Marketing']]) {
+    await asRole(role, async (page) => {
+      for (const width of [375, 800, 1024, 1440]) {
+        await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+        const res = await page.goto(`${BASE}${path}`);
+        check(res?.ok(), `${path} opens at ${width}px`);
+        await page.getByRole('heading', { name: heading, level: 1 }).waitFor();
+        const state = await scrollState(page);
+        const scrolling = Number(state.doc) + Number(state.desk);
+        check(!state.doc && scrolling <= 1, `${path} at ${width}px has one scroll owner, the desk (${state.docPair} document, ${state.deskPair} desk)`);
+        check(!state.docWide && !state.deskWide && state.reached, `${path} at ${width}px reaches the last row with no horizontal overflow`);
+      }
+    });
+  }
+
+  await asRole('rep', async (page) => {
+    await page.context().addInitScript(() => {
+      window.__cls = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          if (!entry.hadRecentInput) window.__cls += entry.value;
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    for (const width of [1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${BASE}/sales`, { waitUntil: 'load' });
+      await page.getByRole('heading', { name: 'Sales', level: 1 }).waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const cls = await page.evaluate(() => window.__cls || 0);
+      check(cls < 0.1, `/sales CLS at ${width}px is ${cls.toFixed(3)}`);
+    }
+  });
 
   await browser.close();
 } catch (error) {
