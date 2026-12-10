@@ -6,6 +6,7 @@ import { googleViewFor } from '@/lib/google/route';
 import { PortalFrame } from '@/components/portals/PortalFrame';
 import { PurchasingWorkspace } from '@/components/purchasing/PurchasingWorkspace';
 import { TYPE } from '@/components/sales/look';
+import { HelpChat } from '@/components/sales/HelpChat';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -31,6 +32,7 @@ export default async function PurchasingPortalPage({ searchParams }: { searchPar
         Supplier inquiries by category. Orders and collections stay in Nabis; Canix is not connected.
       </p>
       <PurchasingWorkspace />
+      <HelpChat email={access.email} isAdmin={access.isAdmin} portal="purchasing" />
     </PortalFrame>
   );
 }

@@ -96,7 +96,7 @@ function FileDrop({ id, files, onChange, onNotice }: { id: string; files: File[]
 
 const field = 'flex min-h-[44px] w-full border border-hairline bg-clinical px-3 py-2 text-body-s text-primary';
 
-export function HelpChat({ email, isAdmin }: { email: string | null; isAdmin: boolean }) {
+export function HelpChat({ email, isAdmin, portal = 'sales' }: { email: string | null; isAdmin: boolean; portal?: 'sales' | 'purchasing' | 'marketing' | 'admin' }) {
   const canRequest = canUseRequestTabs(email);
   const canDrop = canDropFiles(email);
   const tabs = visibleHelpTabs(canRequest);
@@ -195,12 +195,12 @@ export function HelpChat({ email, isAdmin }: { email: string | null; isAdmin: bo
       const res = await fetch('/api/sales/assistant', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-cedargrowth-portal': '1' },
-        body: JSON.stringify({ messages: history.map((turn) => ({ role: turn.role, text: turn.text })) }),
+        body: JSON.stringify({ portal, messages: history.map((turn) => ({ role: turn.role, text: turn.text })) }),
       });
       const type = res.headers.get('content-type') ?? '';
       if (!res.ok || type.includes('application/json')) {
         const body = (await res.json().catch(() => ({}))) as { reason?: string };
-        setTurns((current) => [...current, { role: 'assistant', text: body.reason || 'Help chat is not set up yet.' }]);
+        setTurns((current) => [...current, { role: 'assistant', text: body.reason || 'Chat is not set up yet.' }]);
       } else {
         const reader = res.body?.getReader();
         let answer = '';
@@ -217,7 +217,7 @@ export function HelpChat({ email, isAdmin }: { email: string | null; isAdmin: bo
         }
       }
     } catch {
-      setTurns((current) => [...current, { role: 'assistant', text: 'Help chat is not set up yet.' }]);
+      setTurns((current) => [...current, { role: 'assistant', text: 'Chat is not set up yet.' }]);
     }
     setBusy(false);
   }
@@ -225,15 +225,15 @@ export function HelpChat({ email, isAdmin }: { email: string | null; isAdmin: bo
   return (
     <div className="pointer-events-none fixed bottom-4 right-4 z-[90] flex w-[min(24rem,calc(100vw-2rem))] flex-col items-end gap-2">
       {open ? (
-        <section role="dialog" aria-label="Portal help" className="pointer-events-auto flex max-h-[min(32rem,70vh)] w-full flex-col border border-hairline bg-clinical">
+        <section role="dialog" aria-label="Portal chat" className="pointer-events-auto flex max-h-[min(32rem,70vh)] w-full flex-col border border-hairline bg-clinical">
           <div className="flex items-center justify-between gap-3 border-b border-hairline px-3 py-2">
-            <h2 className={TYPE.title}>Portal help</h2>
-            <button type="button" className={`${BTN_BASE} ${BTN_QUIET}`} onClick={() => setOpen(false)} aria-label="Close help">
+            <h2 className={TYPE.title}>Chat</h2>
+            <button type="button" className={`${BTN_BASE} ${BTN_QUIET}`} onClick={() => setOpen(false)} aria-label="Close chat">
               <X aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
               Close
             </button>
           </div>
-          <div role="tablist" aria-label="Help sections" className="flex border-b border-hairline">
+          <div role="tablist" aria-label="Chat sections" className="flex border-b border-hairline">
             {tabs.map((item) => (
               <button
                 key={item}
@@ -331,7 +331,7 @@ export function HelpChat({ email, isAdmin }: { email: string | null; isAdmin: bo
       ) : null}
       <button type="button" className={`${BTN_BASE} ${BTN_PRIMARY} pointer-events-auto`} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
         <MessageCircle aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
-        Help
+        Chat
       </button>
     </div>
   );

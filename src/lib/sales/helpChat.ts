@@ -4,10 +4,10 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isResult, portalAuthGate, readJson, type SalesCtx, type SalesResult } from './handlers';
+import { isResult, readJson, type SalesCtx, type SalesResult } from './handlers';
 import { helpTools, userJwtHelpCrm, type HelpCrm } from './helpLookup';
 
-export const HELP_NOT_SET_UP = 'Help chat is not set up yet.';
+export const HELP_NOT_SET_UP = 'Chat is not set up yet.';
 // No character limit for people typing (Gary, Dec 10 2026). This ceiling only
 // keeps one request under the host's 4.5 MB body cap; nobody types this much.
 export const HELP_TEXT_CEILING = 1_000_000;
@@ -65,9 +65,18 @@ export function loadHelpGuide(): string | null {
   }
 }
 
-export function helpInstructions(guide: string): string {
+// The chat is on all four portals (Gary, Dec 10 2026). Store and account
+// lookups stay Sales-scoped: helpCrmFor returns nothing for someone without
+// Sales access, so a Purchasing or Marketing user gets guide answers only.
+export const CHAT_PORTALS = ['sales', 'purchasing', 'marketing', 'admin'] as const;
+export type ChatPortal = (typeof CHAT_PORTALS)[number];
+const CHAT_PORTAL_LABEL: Record<ChatPortal, string> = { sales: 'Sales', purchasing: 'Purchasing', marketing: 'Marketing', admin: 'Admin' };
+
+export function helpInstructions(guide: string, portal: ChatPortal = 'sales'): string {
   return [
-    'You are the CedarGrowth sales portal help assistant.',
+    'You are the CedarGrowth portal chat assistant.',
+    `The person is using the ${CHAT_PORTAL_LABEL[portal]} portal.`,
+    ...(portal === 'sales' ? [] : ['Store and account lookups are part of the Sales portal. If this person has no Sales access, the lookups return nothing: say so, and do not guess.']),
     'Answer only from the guide below.',
     'If the guide does not say it, say you do not know.',
     'Do not guess.',
@@ -116,18 +125,37 @@ function turns(value: unknown): HelpTurn[] | SalesResult {
 export type PreparedHelp = { instructions: string; messages: HelpTurn[] };
 
 // Returns the exact model input, or a gate result. Extra JSON keys are dropped.
+// Anyone signed in to a portal may chat. Unknown or anonymous: 401; a signed-in
+// person with no portal: 403. Flag off: 404.
+export function chatGate(ctx: SalesCtx): SalesResult | null {
+  if (!ctx.enabled) return { status: 404, body: { ok: false, reason: 'Not found' } };
+  const email = (ctx.access.email ?? ctx.identity.email ?? '').trim();
+  const identified = ctx.signedIn === true || !!email || ctx.access.portals.length > 0 || ctx.access.isAdmin;
+  if (!identified) return { status: 401, body: { ok: false, reason: 'Sign in required.' } };
+  if (ctx.access.portals.length === 0 && !ctx.access.isAdmin) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
+  return null;
+}
+
+function chatPortal(ctx: SalesCtx, value: unknown): ChatPortal {
+  const asked = typeof value === 'string' && (CHAT_PORTALS as readonly string[]).includes(value) ? (value as ChatPortal) : null;
+  if (asked && (ctx.access.isAdmin || (ctx.access.portals as readonly string[]).includes(asked))) return asked;
+  const first = CHAT_PORTALS.find((p) => (ctx.access.portals as readonly string[]).includes(p));
+  return first ?? 'sales';
+}
+
 export async function prepareHelp(ctx: SalesCtx, now = Date.now()): Promise<PreparedHelp | SalesResult> {
-  const gate = portalAuthGate(ctx);
+  const gate = chatGate(ctx);
   if (gate) return gate;
   const body = await readJson(ctx.request, HELP_JSON_BYTES);
   if (isResult(body)) return body;
+  const portal = chatPortal(ctx, body.portal);
   const parsed = turns(body.messages);
   if (isResult(parsed)) return parsed;
   const guide = loadHelpGuide();
   if (!guide) return { status: 503, body: { ok: false, reason: HELP_NOT_SET_UP } };
   const email = (ctx.access.email ?? ctx.identity.email ?? '').trim().toLowerCase();
   if (!allow(email, now)) return { status: 429, body: { ok: false, reason: 'Too many questions. Try again in a few minutes.' } };
-  return { instructions: helpInstructions(guide), messages: parsed };
+  return { instructions: helpInstructions(guide, portal), messages: parsed };
 }
 
 export type HelpStreamer = (input: { model: string; instructions: string; messages: HelpTurn[] }) => AsyncIterable<string>;

@@ -32,11 +32,25 @@ The Google connection card sits above the tabs. It shows whether Google is not s
 
 Phone and website stay hidden while the account field tables are not applied. When they are present, the phone is a tel link and the website opens in a new tab.
 
-## This help panel
+## Other tabs added in December 2026
 
-Signed-in Sales users can open the help panel.
+- Pre-roll data. Pre-roll menu listings per store from market data that is already loaded.
+- Future contacts. Stores kept for later. Only the sales manager and admins see this tab. "Move to working list" brings a store back into Accounts.
+- Salespeople. Only the sales manager and admins see this tab. Give a salesperson a district (a region or counties); the open stores there become theirs and new stores there go to them. One salesperson per county. A salesperson sees their stores once Gary gives them a login.
 
-- CRM Questions answers from this guide only. Every signed-in Sales user sees this tab, including reps.
+## Purchasing, Marketing and Admin portals
+
+- Purchasing (/purchasing): supplier inquiries by category, with filters, detail, add, edit and status. For ben@cedargrowthco.com and admins. Orders and collections stay in Nabis.
+- Marketing (/marketing): find stores to work with, and keep store contacts and marketing notes. For robyn@cedargrowthco.com, torrie@cedargrowthco.com and admins. Wave, priority, assigned rep and deals stay with Sales.
+- Admin (/admin): the CedarGrowth dashboard, reporting, accounts, targets, alerts, imports and the Employees list, where an admin sends login invites. For admins only.
+
+Store and account lookups in the chat are part of Sales. Someone without Sales access gets answers from this guide only.
+
+## The chat
+
+The Chat button is on all four portals (Sales, Purchasing, Marketing and Admin) for anyone signed in to that portal.
+
+- CRM Questions answers from this guide only. Everyone who can open the chat sees this tab, including reps.
 - Search Requests asks the team to look something up (a store, a lead, or market data). It sends a title, an optional area or region, and the details. It does not search the database itself.
 - CRM Upgrade Requests asks for a change to the portal. It sends a title, an optional tab or area, and a description.
 
@@ -44,4 +58,4 @@ Search Requests and CRM Upgrade Requests are only for gary@cedargrowthco.com, ni
 
 The three tabs, when all of them are shown, are in this order: Search Requests, CRM Upgrade Requests, CRM Questions.
 
-After a request is sent, the panel says Sent. If it cannot be sent, it says Couldn't send, try again.
+After a request is sent, the chat says Sent. If it cannot be sent, it says Couldn't send, try again.

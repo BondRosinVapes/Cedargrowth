@@ -108,3 +108,7 @@ Stage, then review, then a named approver who is not the uploader, with a source
 - A new store created without a rep gets its county's rep (insert trigger).
 - Rep emails must be @cedargrowthco.com and cannot be an admin, the sales manager or purchasing. No login or membership is created: a rep sees their stores (own scope) once Gary gives them a salesperson login.
 - Server only: RLS forced, only service_role is granted. Apply `scripts/crm-apply-0164.sql`, rollback `scripts/crm-rollback-0164.sql`, test `scripts/crm-0164-selftest.sh` (local Postgres).
+
+## Chat (all four portals)
+
+The Chat button (renamed from Help) sits bottom-right on Sales, Purchasing, Marketing and Admin. Anyone signed in to a portal can open it. CRM Questions answers from `src/lib/portals/help-guide.md`; store and account lookups stay Sales-scoped, so Purchasing and Marketing users get guide answers only. Search Requests and CRM Upgrade Requests stay limited to the request allowlist.

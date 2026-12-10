@@ -148,8 +148,10 @@ resetHelpRateLimit();
   const anon = await ask(NO_ACCESS, false);
   check('status' in anon && anon.status === 401, 'anonymous help is 401');
   const buyer = await ask(ben);
-  check('status' in buyer && buyer.status === 403, 'ben cannot ask CRM Questions');
-  for (const person of [rep, accessFor('nick@cedargrowthco.com'), accessFor('gary@cedargrowthco.com')]) {
+  check(!('status' in buyer) && buyer.instructions.includes('The person is using the Purchasing portal.') && buyer.instructions.includes('Store and account lookups are part of the Sales portal'), 'ben can chat from Purchasing, with guide answers only');
+  const nobodyPortal = await ask(accessFor('stranger@example.com'));
+  check('status' in nobodyPortal && nobodyPortal.status === 403, 'a signed-in person with no portal cannot chat');
+  for (const person of [ben, rep, accessFor('nick@cedargrowthco.com'), accessFor('gary@cedargrowthco.com')]) {
     const prepared = await ask(person);
     check(!('status' in prepared), `${person.email} can ask CRM Questions`);
     if (!('status' in prepared)) {
@@ -265,6 +267,12 @@ check(rollback.includes('crm_portal_requests_0160_backup') && rollback.includes(
 
 const guide = src('src/lib/portals/help-guide.md');
 check(guide.includes('Today') && guide.includes('Vape data') && guide.includes('does not know'), 'the guide names the tabs and tells the assistant not to guess');
+check(guide.includes('The Chat button is on all four portals') && guide.includes('robyn@cedargrowthco.com'), 'the guide covers the chat on all four portals');
+for (const page of ['src/app/sales/page.tsx', 'src/app/purchasing/page.tsx', 'src/app/marketing/page.tsx', 'src/app/admin/page.tsx']) {
+  check(src(page).includes('<HelpChat '), `${page} shows the chat`);
+}
+const chatUi = src('src/components/sales/HelpChat.tsx');
+check(/\n\s*Chat\n\s*<\/button>/.test(chatUi) && !/>\s*Help\s*</.test(chatUi) && chatUi.includes('<h2 className={TYPE.title}>Chat</h2>'), 'the button and panel say Chat, not Help');
 check(helpModel({}) === 'anthropic/claude-sonnet-5.5' && helpModel({ AI_GATEWAY_MODEL: 'anthropic/claude-sonnet-5' }) === 'anthropic/claude-sonnet-5', 'the default model is Claude Sonnet 5.5 and AI_GATEWAY_MODEL overrides it');
 check(Object.keys(HELP_TABLES).join() === 'crm_accounts,crm_contacts,crm_activity,crm_account_field,crm_portal_contacts,crm_field_activity' && !/genomic|metrc|temp_password|auth\.users/.test(JSON.stringify(HELP_TABLES)), 'lookup tables are the allowlist and exclude forbidden data');
 const lookupSrc = src('src/lib/sales/helpLookup.ts');
