@@ -32,6 +32,9 @@ export type FutureAccount = {
   licenseRef: string | null;
 };
 
+// Sales districts (0164): one rep per county.
+export type Territory = { county: string; repEmail: string; assignedBy: string; assignedAt: string };
+
 export type SampleLine = { product: string; units: number };
 
 export type SampleDrop = {
@@ -105,6 +108,9 @@ export interface PortalStore {
   // Optional so older stores and test fakes keep working without them.
   listFuture?(): Promise<StoreResult<FutureAccount[]>>;
   restoreFuture?(accountId: string, actor: string, today: string): Promise<StoreResult<boolean>>;
+  listTerritories?(): Promise<StoreResult<Territory[]>>;
+  assignTerritory?(repEmail: string, counties: string[], actor: string): Promise<StoreResult<number>>;
+  unassignTerritory?(county: string, actor: string): Promise<StoreResult<number>>;
 }
 
 function failed<T>(error: { code?: string; message?: string } | null): StoreResult<T> {
@@ -193,6 +199,18 @@ export class MemoryPortalStore implements PortalStore {
   future: FutureAccount[] = [];
   restored: { accountId: string; actor: string }[] = [];
   async listFuture() { return { state: 'ok' as const, value: this.future }; }
+  territories: Territory[] = [];
+  async listTerritories() { return { state: 'ok' as const, value: this.territories }; }
+  async assignTerritory(repEmail: string, counties: string[], actor: string) {
+    this.territories = this.territories.filter((row) => !counties.includes(row.county))
+      .concat(counties.map((county) => ({ county, repEmail, assignedBy: actor, assignedAt: '2026-12-10T00:00:00Z' })));
+    return { state: 'ok' as const, value: counties.length };
+  }
+  async unassignTerritory(county: string) {
+    const before = this.territories.length;
+    this.territories = this.territories.filter((row) => row.county !== county);
+    return { state: 'ok' as const, value: before - this.territories.length };
+  }
   async restoreFuture(accountId: string, actor: string) {
     const found = this.future.some((row) => row.id === accountId);
     if (found) {
@@ -344,6 +362,29 @@ export class SupabasePortalStore implements PortalStore {
     }).select('id,account_id,kind,summary,note,happened_on,actor,created_at').maybeSingle();
     if (error || !data) return failed<FieldActivity>(error);
     return { state: 'ok' as const, value: mapActivity(data as Record<string, unknown>) };
+  }
+
+  async listTerritories() {
+    const { data, error } = await this.db.from('crm_rep_territories').select('county,rep_email,assigned_by,assigned_at').eq('brand', 'cedargrowth').order('county').limit(200);
+    if (error || !data) return failed<Territory[]>(error);
+    return { state: 'ok' as const, value: (data as Record<string, unknown>[]).map((row) => ({
+      county: String(row.county ?? ''),
+      repEmail: String(row.rep_email ?? ''),
+      assignedBy: String(row.assigned_by ?? ''),
+      assignedAt: String(row.assigned_at ?? ''),
+    })) };
+  }
+
+  async assignTerritory(repEmail: string, counties: string[], actor: string) {
+    const { data, error } = await this.db.rpc('crm_assign_territory', { p_rep: repEmail, p_counties: counties, p_actor: actor });
+    if (error) return error.code === 'P0001' ? { state: 'rejected' as const } : failed<number>(error);
+    return { state: 'ok' as const, value: typeof data === 'number' ? data : Number(data) || 0 };
+  }
+
+  async unassignTerritory(county: string, actor: string) {
+    const { data, error } = await this.db.rpc('crm_unassign_territory', { p_county: county, p_actor: actor });
+    if (error) return error.code === 'P0001' ? { state: 'rejected' as const } : failed<number>(error);
+    return { state: 'ok' as const, value: typeof data === 'number' ? data : Number(data) || 0 };
   }
 
   async listFuture() {

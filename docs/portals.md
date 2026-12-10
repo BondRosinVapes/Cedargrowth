@@ -100,3 +100,11 @@ Stage, then review, then a named approver who is not the uploader, with a source
 
 - Future contacts: stores kept for later (the 341 CRM accounts that were not on Nick's list). They are `crm_accounts` rows with status `closed` and the line `[Future contacts]` in their notes, so they stay out of Today, Accounts, routes and help. The Sales portal tab "Future contacts" lists them for the sales manager and admins only (`canSetTargets`), with search and "Move to working list" (`restore_future`: status back to `prospect`, a dated note added). A rep gets 403. No schema change.
 - The portal Contacts tab reads `crm_portal_contacts`. Nick's list was loaded there (1,474 rows: 1,372 on stores plus 102 not yet placed on a store), and the same 1,372 placed contacts are in `crm_contacts` for the CRM side. Contacts not placed on a store are visible to the sales manager and admins, and to the rep who added them; a rep sees contacts on their own stores. The list shows email and phone.
+
+## Salespeople and districts (0164, Dec 10 2026)
+
+- Nick is the sales manager; Gary and Kevin oversee as admins. The Sales portal tab "Salespeople" (sales manager and admins only) gives a salesperson a district: a whole region or ticked counties. One salesperson per county (`crm_rep_territories`, unique per county).
+- `crm_assign_territory(rep, counties, actor)`: saves the district and gives the rep every open store there with no rep or the county's previous rep. Stores assigned by hand to someone else stay; closed stores (Future contacts too) are never touched. `crm_unassign_territory(county, actor)`: removes the district and clears that rep from its open stores.
+- A new store created without a rep gets its county's rep (insert trigger).
+- Rep emails must be @cedargrowthco.com and cannot be an admin, the sales manager or purchasing. No login or membership is created: a rep sees their stores (own scope) once Gary gives them a salesperson login.
+- Server only: RLS forced, only service_role is granted. Apply `scripts/crm-apply-0164.sql`, rollback `scripts/crm-rollback-0164.sql`, test `scripts/crm-0164-selftest.sh` (local Postgres).
