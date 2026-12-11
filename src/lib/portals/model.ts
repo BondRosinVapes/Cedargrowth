@@ -88,18 +88,30 @@ export function canDropFiles(email: unknown): boolean {
   return normalized !== null && FILE_DROP_EMAILS.includes(normalized);
 }
 
-// CRM Upgrade Requests (Gary, Dec 10 2026): every employee may ask for upgrades
-// to their own portal; admins may ask for any portal. The Admin portal is
-// admins only. The 0165 insert policy repeats this rule.
+// CRM Upgrade Requests (Gary, Dec 11 2026), by portal:
+//   Sales: the sales manager (nick@) and admins. Salespeople do not file upgrades.
+//   Purchasing: purchasing staff (ben@), thomas@ and admins.
+//   Marketing: the marketing coordinators (robyn@, torrie@) and admins.
+//   Admin: admins only.
+// Admins (thomas@ is one) can file for any portal. The 0165 insert policy
+// repeats this rule.
 export const REQUEST_PORTALS = ['sales', 'purchasing', 'marketing', 'admin'] as const;
 export type RequestPortal = (typeof REQUEST_PORTALS)[number];
 
-export function upgradePortalsFor(access: { isAdmin: boolean; portals: readonly string[] }): RequestPortal[] {
+const UPGRADE_EMAILS: Record<Exclude<RequestPortal, 'admin'>, () => readonly string[]> = {
+  sales: () => SALES_MANAGER_EMAILS,
+  purchasing: () => [...PURCHASING_EMAILS, 'thomas@cedargrowthco.com'],
+  marketing: () => MARKETING_COORDINATOR_EMAILS,
+};
+
+export function upgradePortalsFor(access: { isAdmin: boolean; email?: string | null }): RequestPortal[] {
   if (access.isAdmin) return [...REQUEST_PORTALS];
-  return REQUEST_PORTALS.filter((p) => p !== 'admin' && access.portals.includes(p));
+  const email = normalizeEmail(access.email);
+  if (!email) return [];
+  return (['sales', 'purchasing', 'marketing'] as const).filter((p) => UPGRADE_EMAILS[p]().includes(email));
 }
 
-export function canRequestUpgrade(access: { isAdmin: boolean; portals: readonly string[] }, portal: unknown): portal is RequestPortal {
+export function canRequestUpgrade(access: { isAdmin: boolean; email?: string | null }, portal: unknown): portal is RequestPortal {
   return typeof portal === 'string' && (upgradePortalsFor(access) as string[]).includes(portal);
 }
 

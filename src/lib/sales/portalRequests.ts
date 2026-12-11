@@ -4,7 +4,7 @@
 // always the session email.
 
 import { createHmac } from 'node:crypto';
-import { canRequestUpgrade, canUseRequestTabs, normalizeEmail, type RequestPortal } from '@/lib/portals/model';
+import { REQUEST_PORTALS, canRequestUpgrade, normalizeEmail, type RequestPortal } from '@/lib/portals/model';
 import { chatGate, isResult, portalAuthGate, readJson, writeCheck, type SalesCtx, type SalesResult } from './handlers';
 
 export const SEND_FAILED = "Couldn't send, try again.";
@@ -144,13 +144,16 @@ export async function handlePortalRequest(
   if (isResult(parsed)) return parsed;
   let input: PortalRequestInput = parsed;
   if (parsed.kind === 'search') {
-    if (!canUseRequestTabs(email)) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
+    // Search Requests: anyone signed in to a portal (Gary, Dec 11 2026). The
+    // portal it came from is kept when the person can open that portal.
+    const from = typeof body.portal === 'string' && (REQUEST_PORTALS as readonly string[]).includes(body.portal) ? (body.portal as RequestPortal) : null;
+    const opens = from !== null && (ctx.access.isAdmin || (ctx.access.portals as readonly string[]).includes(from));
+    input = { ...parsed, portal: opens ? from : null };
   } else {
-    // An upgrade is for one portal. Employees ask for their own portal only;
-    // admins for any. Older clients that send no portal: allowlisted
-    // people default to Sales, everyone else must name it.
-    const asked = body.portal === undefined && canUseRequestTabs(email) ? 'sales' : body.portal;
-    if (!canRequestUpgrade(ctx.access, asked)) return { status: 403, body: { ok: false, reason: 'You can ask for upgrades to your own portal only.' } };
+    // An upgrade is for one portal, by the per-portal list; admins for any.
+    // Older clients that send no portal: Nick's requests default to Sales.
+    const asked = body.portal === undefined && canRequestUpgrade(ctx.access, 'sales') ? 'sales' : body.portal;
+    if (!canRequestUpgrade(ctx.access, asked)) return { status: 403, body: { ok: false, reason: 'Upgrade requests for this portal come from its manager or an admin.' } };
     input = { ...parsed, portal: asked };
   }
   let saved = false;

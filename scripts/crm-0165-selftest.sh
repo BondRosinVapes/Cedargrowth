@@ -72,6 +72,7 @@ no() {
 
 GARY=00000000-0000-4000-8000-0000000000a1
 NICK=00000000-0000-4000-8000-0000000000b1
+THOMAS=00000000-0000-4000-8000-0000000000c1
 REP=11111111-1111-4111-8111-111111111111
 REP2=11111111-1111-4111-8111-111111111112
 BEN=00000000-0000-4000-8000-0000000000c4
@@ -80,25 +81,27 @@ TORRIE=00000000-0000-4000-8000-0000000000d2
 
 ok 'gary@cedargrowthco.com' "$GARY" upgrade "'purchasing'" 'an admin cannot file a Purchasing upgrade'
 ok 'gary@cedargrowthco.com' "$GARY" upgrade "'admin'" 'an admin cannot file an Admin upgrade'
-ok 'gary@cedargrowthco.com' "$GARY" search null 'an admin cannot file a search'
-ok 'nick@cedargrowthco.com' "$NICK" search null 'nick cannot file a search'
+ok 'gary@cedargrowthco.com' "$GARY" search "'admin'" 'an admin cannot file a search'
+ok 'thomas@cedargrowthco.com' "$THOMAS" upgrade "'purchasing'" 'thomas cannot file a Purchasing upgrade'
+ok 'nick@cedargrowthco.com' "$NICK" search "'sales'" 'nick cannot file a search'
 ok 'nick@cedargrowthco.com' "$NICK" upgrade "'sales'" 'nick cannot file a Sales upgrade'
 ok 'nick@cedargrowthco.com' "$NICK" upgrade null 'an old client (no portal) broke for nick'
-ok 'rep1@cedargrowthco.com' "$REP" upgrade "'sales'" 'a salesperson cannot file a Sales upgrade'
+ok 'rep1@cedargrowthco.com' "$REP" search "'sales'" 'a salesperson cannot file a search'
 ok 'ben@cedargrowthco.com' "$BEN" upgrade "'purchasing'" 'ben cannot file a Purchasing upgrade'
+ok 'ben@cedargrowthco.com' "$BEN" search "'purchasing'" 'ben cannot file a search'
 ok 'robyn@cedargrowthco.com' "$ROBYN" upgrade "'marketing'" 'robyn cannot file a Marketing upgrade'
 ok 'torrie@cedargrowthco.com' "$TORRIE" upgrade "'marketing'" 'torrie cannot file a Marketing upgrade'
-echo 'ok: each employee can file an upgrade for their own portal; admins for any'
+echo 'ok: anyone on a portal can search; each portal list and admins can file its upgrades'
 
+no 'rep1@cedargrowthco.com' "$REP" upgrade "'sales'" 'a salesperson filed a Sales upgrade'
+no 'rep1@cedargrowthco.com' "$REP" upgrade null 'a rep filed an upgrade with no portal'
 no 'nick@cedargrowthco.com' "$NICK" upgrade "'purchasing'" 'nick filed a Purchasing upgrade'
 no 'nick@cedargrowthco.com' "$NICK" upgrade "'admin'" 'nick filed an Admin upgrade'
-no 'rep1@cedargrowthco.com' "$REP" upgrade "'marketing'" 'a rep filed a Marketing upgrade'
-no 'rep1@cedargrowthco.com' "$REP" search null 'a rep filed a search'
-no 'rep1@cedargrowthco.com' "$REP" upgrade null 'a rep filed an upgrade with no portal'
 no 'ben@cedargrowthco.com' "$BEN" upgrade "'sales'" 'ben filed a Sales upgrade'
-no 'ben@cedargrowthco.com' "$BEN" search null 'ben filed a search'
+no 'ben@cedargrowthco.com' "$BEN" upgrade "'admin'" 'ben filed an Admin upgrade'
 no 'robyn@cedargrowthco.com' "$ROBYN" upgrade "'purchasing'" 'robyn filed a Purchasing upgrade'
 no 'torrie@cedargrowthco.com' "$TORRIE" upgrade "'admin'" 'torrie filed an Admin upgrade'
+no 'rep2@cedargrowthco.com' "$REP2" search "'sales'" 'someone with no portal filed a search'
 no 'rep2@cedargrowthco.com' "$REP2" upgrade "'sales'" 'someone with no portal filed an upgrade'
 no 'gary@cedargrowthco.com' "$GARY" upgrade "'bond'" 'an unknown portal was accepted'
 set +e
@@ -106,24 +109,24 @@ as_user 'ben@cedargrowthco.com' "$BEN" "insert into public.crm_portal_requests (
 SPOOF=$?
 set -e
 [ "$SPOOF" -ne 0 ] || fail 'ben filed a request as robyn'
-echo 'ok: no one can file for another portal, as someone else, or a search without the allowlist'
+echo 'ok: no one can file for another portal, as someone else, or without a portal'
 
 [ "$(run -tA -c "select relforcerowsecurity from pg_class where oid = 'public.crm_portal_requests'::regclass")" = 't' ] || fail 'RLS is not forced'
 BEN_SEES=$(as_user 'ben@cedargrowthco.com' "$BEN" "select count(*) from public.crm_portal_requests;" | tr -cd '0-9')
-[ "$BEN_SEES" = "1" ] || fail "ben should see his own 1 row, saw ${BEN_SEES}"
-echo 'ok: RLS stays forced and ben sees only his own request'
+[ "$BEN_SEES" = "2" ] || fail "ben should see his own 2 rows, saw ${BEN_SEES}"
+echo 'ok: RLS stays forced and ben sees only his own requests'
 
 run -f "${ROOT}/scripts/crm-rollback-0165.sql" >/tmp/crm-0165-rollback.log 2>&1 || { cat /tmp/crm-0165-rollback.log; fail 'rollback failed'; }
 GONE=$(run -tA -c "select count(*) from information_schema.columns where table_name = 'crm_portal_requests' and column_name = 'portal';")
 BACK=$(run -tA -c "select count(*) from public.crm_portal_requests_0165_backup;")
 [ "$GONE" = "0" ] || fail 'portal column still exists'
-[ "$BACK" = "10" ] || fail "backup count ${BACK}"
+[ "$BACK" = "12" ] || fail "backup count ${BACK}"
 set +e
 as_user 'ben@cedargrowthco.com' "$BEN" "insert into public.crm_portal_requests (kind, title, body, created_by_email) values ('upgrade', 't', 'b', 'ben@cedargrowthco.com');" >/dev/null 2>&1
 AFTER=$?
 set -e
 [ "$AFTER" -ne 0 ] || fail 'rollback left ben able to insert'
-echo 'ok: rollback keeps 10 backup rows and restores the 0160 allowlist'
+echo 'ok: rollback keeps 12 backup rows and restores the 0160 allowlist'
 
 sudo -u postgres psql -d postgres -v ON_ERROR_STOP=1 -q -c "drop database if exists ${DB};" >/dev/null
 echo 'crm 0165 selftest passed'

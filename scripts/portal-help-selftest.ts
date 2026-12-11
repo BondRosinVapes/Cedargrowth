@@ -5,7 +5,7 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolvePortalAccess, NO_ACCESS, type PortalAccess } from '../src/lib/portals/access.ts';
-import { REQUEST_TAB_EMAILS, canUseRequestTabs } from '../src/lib/portals/model.ts';
+import { REQUEST_TAB_EMAILS, canRequestUpgrade, canUseRequestTabs } from '../src/lib/portals/model.ts';
 import { HELP_NOT_SET_UP, directClaudeModel, helpGatewayConfigured, helpModel, prepareHelp, resetHelpRateLimit, respondHelp } from '../src/lib/sales/helpChat.ts';
 import { HELP_TABLES, helpTools, memoryHelpCrm } from '../src/lib/sales/helpLookup.ts';
 import { visibleHelpTabs } from '../src/lib/sales/helpPanel.ts';
@@ -81,9 +81,11 @@ const now = new Date('2026-12-10T15:00:00.000Z');
   const anon = await handlePortalRequest(ctx(NO_ACCESS, { kind: 'search', title: 'X', description: 'Y' }, false), store, env, fetchOk, now);
   check(anon.status === 401, 'anonymous request submit is 401');
   const buyer = await handlePortalRequest(ctx(ben, { kind: 'search', title: 'X', description: 'Y' }), store, env, fetchOk, now);
-  check(buyer.status === 403, 'ben cannot submit a request');
+  check(buyer.status === 200, 'ben can send a search request (anyone on a portal)');
+  calls.length = 0;
+  storeCalls.length = 0;
   const salesperson = await handlePortalRequest(ctx(rep, { kind: 'upgrade', title: 'X', description: 'Y', requester_email: 'gary@cedargrowthco.com' }), store, env, fetchOk, now);
-  check(salesperson.status === 403 && calls.length === 0 && storeCalls.length === 0, 'a rep is 403 and nothing is sent');
+  check(salesperson.status === 403 && calls.length === 0 && storeCalls.length === 0, 'a rep cannot file an upgrade and nothing is sent');
 }
 
 for (const email of REQUEST_TAB_EMAILS) {
@@ -132,7 +134,10 @@ for (const email of REQUEST_TAB_EMAILS) {
   check((await up(ben, 'purchasing')).status === 200, 'Ben can ask for a Purchasing upgrade');
   check((await up(ben, 'sales')).status === 403 && (await up(ben, 'marketing')).status === 403 && (await up(ben)).status === 403, 'Ben cannot ask for Sales or Marketing upgrades, or leave the portal out');
   check((await up(robyn, 'marketing')).status === 200 && (await up(robyn, 'purchasing')).status === 403 && (await up(robyn, 'admin')).status === 403, 'Robyn asks for Marketing upgrades only');
-  check((await up(rep, 'sales')).status === 200 && (await up(rep, 'marketing')).status === 403, 'a rep asks for Sales upgrades only');
+  check((await up(rep, 'sales')).status === 403 && (await up(rep, 'marketing')).status === 403, 'salespeople do not file upgrade requests');
+  const thomas = accessFor('thomas@cedargrowthco.com');
+  check((await up(thomas, 'purchasing')).status === 200, 'Thomas can ask for Purchasing upgrades');
+  check((await up(accessFor('torrie@cedargrowthco.com'), 'marketing')).status === 200, 'Torrie asks for Marketing upgrades');
   const nick = accessFor('nick@cedargrowthco.com');
   check((await up(nick, 'sales')).status === 200 && (await up(nick, 'purchasing')).status === 403 && (await up(nick, 'admin')).status === 403, 'Nick asks for Sales upgrades only');
   check((await up(nick)).status === 200 && saved[saved.length - 1].portal === 'sales', 'an older client without a portal files Nick under Sales');
@@ -142,11 +147,19 @@ for (const email of REQUEST_TAB_EMAILS) {
   check(all && (await up(gary, 'bond')).status === 403, 'an admin can ask for any of the four portals, nothing else');
   check(saved.some((row) => row.email === 'ben@cedargrowthco.com' && row.portal === 'purchasing'), 'the request is saved with its portal');
   const benSearch = await handlePortalRequest(ctx(ben, { kind: 'search', title: 'X', description: 'Y' }), keep, {}, fetchOk, now);
-  check(benSearch.status === 403, 'Search Requests keep the allowlist');
+  check(benSearch.status === 200, 'Search Requests are open to anyone on a portal');
+  const repSearch = await handlePortalRequest(ctx(rep, { kind: 'search', title: 'X', description: 'Y', portal: 'sales' }), keep, {}, fetchOk, now);
+  check(repSearch.status === 200 && saved[saved.length - 1].portal === 'sales', 'a salesperson sends a search, labelled Sales');
+  const robynSearch = await handlePortalRequest(ctx(robyn, { kind: 'search', title: 'X', description: 'Y', portal: 'sales' }), keep, {}, fetchOk, now);
+  check(robynSearch.status === 200 && saved[saved.length - 1].portal === null, 'a search is only labelled with a portal the person can open');
+  const nobodySearch = await handlePortalRequest(ctx(accessFor('stranger@example.com'), { kind: 'search', title: 'X', description: 'Y' }), keep, {}, fetchOk, now);
+  check(nobodySearch.status === 403, 'someone with no portal cannot send a search');
   const hooked = JSON.parse(webhookJson({ kind: 'upgrade', title: 'X', description: 'Y', area: null, portal: 'marketing', email: 'robyn@cedargrowthco.com', createdAt: '2026-12-10T15:00:00.000Z' }));
   check(hooked.portal === 'marketing', 'the webhook carries the portal');
 }
-check(visibleHelpTabs(false, true).join('|') === 'CRM Upgrade Requests|CRM Questions', 'employees off the allowlist see CRM Upgrade Requests and CRM Questions');
+check(visibleHelpTabs(true, canRequestUpgrade({ isAdmin: false, email: 'rep1@cedargrowthco.com' }, 'sales')).join('|') === 'Search Requests|CRM Questions', 'a salesperson sees Search Requests and CRM Questions, not upgrades');
+check(visibleHelpTabs(true, canRequestUpgrade({ isAdmin: false, email: 'ben@cedargrowthco.com' }, 'purchasing')).length === 3 && !canRequestUpgrade({ isAdmin: false, email: 'ben@cedargrowthco.com' }, 'sales'), 'Ben sees all three tabs on Purchasing only');
+check(src('src/components/sales/HelpChat.tsx').includes('canRequestUpgrade({ isAdmin, email }, portal)') && src('src/components/sales/HelpChat.tsx').includes('const canRequest = true;'), 'the chat shows Search Requests to everyone and upgrades by the portal list');
 
 {
   const absent = await handlePortalRequestList(ctx(accessFor('gary@cedargrowthco.com'), {}), store);

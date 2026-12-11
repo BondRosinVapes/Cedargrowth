@@ -4,12 +4,15 @@
 -- 1. crm_portal_requests.portal: which portal an upgrade request is for
 --    (sales, purchasing, marketing, admin). Null for search requests and for
 --    rows sent before 0165.
--- 2. The insert policy keeps the 0160 allowlist (any request, any portal) and
---    adds: any employee may file an upgrade request for their own portal.
---      sales:      the sales manager or a salesperson (0158 helpers)
---      purchasing: ben@cedargrowthco.com (PURCHASING_EMAILS)
---      marketing:  robyn@, torrie@ (MARKETING_COORDINATOR_EMAILS)
+-- 2. The insert policy (Gary, Dec 11 2026):
+--    Search requests: anyone signed in to a portal (the 0160 allowlist, the
+--      sales manager, salespeople, Purchasing and Marketing staff, admins).
+--    Upgrade requests, by portal:
+--      sales:      the sales manager (0158 helper) and admins
+--      purchasing: ben@, thomas@ and admins
+--      marketing:  robyn@, torrie@ and admins
 --      admin:      admins only
+--    Rows with no portal (older clients) stay allowed for the 0160 allowlist.
 --    Same rule as upgradePortalsFor in src/lib/portals/model.ts.
 -- Select and update policies are unchanged. RLS stays forced. No grants change.
 
@@ -44,18 +47,26 @@ create policy crm_portal_requests_insert on public.crm_portal_requests
     and pg_catalog.lower(pg_catalog.btrim(created_by_email)) = public.crm_portal_email()
     and public.crm_portal_confirmed_self()
     and (
-      public.crm_portal_email() in (
+      -- Older clients: no portal, the 0160 allowlist.
+      portal is null and public.crm_portal_email() in (
         'gary@cedargrowthco.com',
         'nick@cedargrowthco.com',
         'thomas@cedargrowthco.com',
         'kevin@cedargrowthco.com',
         'ops@cedargrowthco.com'
       )
-      and (portal is null or public.crm_portal_is_admin() or portal = 'sales')
+      -- Search requests: anyone signed in to a portal.
+      or kind = 'search' and (
+        public.crm_portal_is_admin()
+        or public.crm_portal_is_sales_manager()
+        or public.crm_portal_is_salesperson()
+        or public.crm_portal_email() in ('ben@cedargrowthco.com', 'robyn@cedargrowthco.com', 'torrie@cedargrowthco.com')
+      )
+      -- Upgrade requests: by portal.
       or kind = 'upgrade' and (
         public.crm_portal_is_admin() and portal is not null
-        or portal = 'sales' and (public.crm_portal_is_sales_manager() or public.crm_portal_is_salesperson())
-        or portal = 'purchasing' and public.crm_portal_email() in ('ben@cedargrowthco.com')
+        or portal = 'sales' and public.crm_portal_is_sales_manager()
+        or portal = 'purchasing' and public.crm_portal_email() in ('ben@cedargrowthco.com', 'thomas@cedargrowthco.com')
         or portal = 'marketing' and public.crm_portal_email() in ('robyn@cedargrowthco.com', 'torrie@cedargrowthco.com')
       )
     )

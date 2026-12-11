@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { MessageCircle, Paperclip, X } from 'lucide-react';
-import { canDropFiles, canUseRequestTabs } from '@/lib/portals/model';
+import { canDropFiles, canRequestUpgrade } from '@/lib/portals/model';
 import { FILE_MAX_BYTES, FILES_PER_REQUEST } from '@/lib/sales/requestFileLimits';
 import { visibleHelpTabs, type HelpPanelTab } from '@/lib/sales/helpPanel';
 import { PORTAL_TABS } from '@/lib/sales/portalModel';
@@ -74,7 +74,7 @@ function FileDrop({ id, files, onChange, onNotice }: { id: string; files: File[]
         }}
       >
         <Paperclip aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
-        <span>Drop a Word, PDF or other file here, or click to choose</span>
+        <span>Drop a Word, Excel, PDF or other file here, or click to choose</span>
         <span className={TYPE.meta}>Up to {FILES_PER_REQUEST} files, 3 MB each</span>
       </label>
       <input id={id} type="file" multiple className="sr-only" onChange={(event) => { add(event.target.files); event.target.value = ''; }} />
@@ -101,10 +101,11 @@ const CHAT_PORTAL_IDS: readonly ChatPortalId[] = ['sales', 'purchasing', 'market
 const CHAT_PORTAL_NAME: Record<ChatPortalId, string> = { sales: 'Sales', purchasing: 'Purchasing', marketing: 'Marketing', admin: 'Admin' };
 
 export function HelpChat({ email, isAdmin, portal = 'sales' }: { email: string | null; isAdmin: boolean; portal?: ChatPortalId }) {
-  const canRequest = canUseRequestTabs(email);
-  // Anyone on this portal can ask for upgrades to it (the Admin page is admins
-  // only). Admins can pick any portal. The server checks both again.
-  const canUpgrade = true;
+  // Search Requests: anyone on the portal. CRM Upgrade Requests: the portal's
+  // own list (Sales: Nick; Purchasing: Ben and Thomas; Marketing: Robyn and
+  // Torrie) and admins, who can pick any portal. The server checks again.
+  const canRequest = true;
+  const canUpgrade = canRequestUpgrade({ isAdmin, email }, portal);
   const [upgradePortal, setUpgradePortal] = useState<ChatPortalId>(portal);
   const canDrop = canDropFiles(email);
   const tabs = visibleHelpTabs(canRequest, canUpgrade);
@@ -161,7 +162,7 @@ export function HelpChat({ email, isAdmin, portal = 'sales' }: { email: string |
       const res = await fetch('/api/sales/requests', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-cedargrowth-portal': '1' },
-        body: JSON.stringify({ kind, title, description, area: area.trim() || null, ...(kind === 'upgrade' ? { portal: upgradePortal } : {}) }),
+        body: JSON.stringify({ kind, title, description, area: area.trim() || null, portal: kind === 'upgrade' ? upgradePortal : portal }),
       });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; reason?: string; requestId?: string | null };
       if (res.ok && body.ok) {
@@ -296,7 +297,7 @@ export function HelpChat({ email, isAdmin, portal = 'sales' }: { email: string |
                     </select>
                   </>
                 ) : (
-                  <p className={TYPE.meta}>For the {CHAT_PORTAL_NAME[portal]} portal. You can ask for upgrades to your own portal.</p>
+                  <p className={TYPE.meta}>For the {CHAT_PORTAL_NAME[portal]} portal.</p>
                 )}
                 <label className={TYPE.label} htmlFor="help-upgrade-area">Tab or area (optional)</label>
                 {upgradePortal === 'sales' ? (
@@ -332,7 +333,7 @@ export function HelpChat({ email, isAdmin, portal = 'sales' }: { email: string |
                   <ul className="mt-2 flex flex-col gap-2">
                     {requests.map((row) => (
                       <li key={row.id} className={TYPE.meta}>
-                        {row.kind === 'search' ? 'Search' : row.portal ? `${CHAT_PORTAL_NAME[row.portal]} upgrade` : 'Upgrade'}: {row.title}{row.area ? ` (${row.area})` : ''}, {row.status}
+                        {row.portal ? `${CHAT_PORTAL_NAME[row.portal]} ${row.kind === 'search' ? 'search' : 'upgrade'}` : row.kind === 'search' ? 'Search' : 'Upgrade'}: {row.title}{row.area ? ` (${row.area})` : ''}, {row.status}
                         {row.files?.length ? (
                           <span className="mt-1 flex flex-col">
                             {row.files.map((file) => (
