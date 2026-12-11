@@ -107,7 +107,7 @@ export function MarketingWorkspace() {
         })}
         <a href="/marketing/bond-social" target="_blank" rel="noopener noreferrer" className={`${tabClass(false)} col-span-2 md:col-auto`}>
           <ExternalLink aria-hidden="true" className="h-4 w-4 shrink-0 text-tertiary" strokeWidth={1.75} />
-          Social Admin
+          BOND Social Admin
         </a>
       </nav>
       <div key={tab} className="flex flex-col gap-4 motion-safe:animate-fade">

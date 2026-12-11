@@ -133,7 +133,7 @@ check(companyEmail('torrie@notcedargrowthco.com') === null && companyEmail('torr
   const example = readFileSync(join(root, '.env.example'), 'utf8');
   check(route.includes('resolvePortalSession') && route.includes('handleBondHandoff') && !/getSupabaseServerClient|SUPABASE_SECRET_KEY|service_role/.test(lib + route), 'the route uses the portal session and not a service-role client');
   check(!/console\.(log|info|warn|error|debug)/.test(lib + route), 'the handoff never writes to the console');
-  check(!ui.includes('CRM_HANDOFF_PRIVATE_KEY') && ui.includes('href="/marketing/bond-social"') && ui.includes('target="_blank"') && ui.includes('rel="noopener noreferrer"') && !ui.includes('bondvapes.com'), 'the nav button points at the handoff route and carries no key');
+  check(!ui.includes('CRM_HANDOFF_PRIVATE_KEY') && ui.includes('href="/marketing/bond-social"') && ui.includes('BOND Social Admin') && ui.includes('target="_blank"') && ui.includes('rel="noopener noreferrer"') && !ui.includes('bondvapes.com'), 'the nav button is labeled BOND Social Admin and carries no key');
   check(example.includes('CRM_HANDOFF_PRIVATE_KEY=') && !/CRM_HANDOFF_PRIVATE_KEY=.+/.test(example), '.env.example lists the key with an empty value');
   check(!route.includes("'/admin") && !existsAdminRoute(root), 'no admin handoff route was added');
 }
