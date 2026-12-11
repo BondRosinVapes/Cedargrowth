@@ -5,6 +5,8 @@ import { googleNotice } from '@/lib/google/notice';
 import { googleViewFor } from '@/lib/google/route';
 import { PortalFrame } from '@/components/portals/PortalFrame';
 import { PurchasingWorkspace } from '@/components/purchasing/PurchasingWorkspace';
+import { FarmFinder, FarmListLoad } from '@/components/purchasing/FarmFinder';
+import { PlanRoutes } from '@/components/portals/PlanRoutes';
 import { TYPE } from '@/components/sales/look';
 import { HelpChat } from '@/components/sales/HelpChat';
 
@@ -32,6 +34,9 @@ export default async function PurchasingPortalPage({ searchParams }: { searchPar
         Supplier inquiries by category. Orders and collections stay in Nabis; Canix is not connected.
       </p>
       <PurchasingWorkspace />
+      <FarmFinder />
+      <PlanRoutes listUrl="/api/purchasing/routes" planUrl="/api/purchasing/routes/plan-file" stopWord="farms and producers" order="grouped by county, in the order your plan names them" showTerms={false} editAddress />
+      {access.isAdmin ? <FarmListLoad /> : null}
       <HelpChat email={access.email} isAdmin={access.isAdmin} portal="purchasing" />
     </PortalFrame>
   );
