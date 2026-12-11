@@ -132,6 +132,34 @@ check(contact.status === 201, 'an unlinked contact saves');
 const afterContact = await handlePortalRead(ctx(rep, new Request('https://cedargrowth.vercel.app/api/sales/portal')));
 check((afterContact.body.contacts as { name: string }[]).some((row) => row.name === 'New Buyer'), 'the contact is still there after reload');
 
+// Edit a contact or link it to a store (request fc082718, Nick, Dec 11 2026).
+const unplacedId = portal.contacts.find((row) => row.name === 'New Buyer')!.id;
+const nickUnplaced = (await portal.saveContact({ accountId: null, name: 'List Buyer', title: null, email: null, phone: null, notes: '', isBuyer: true, createdBy: 'gary@cedargrowthco.com' })).state === 'ok' ? portal.contacts.find((row) => row.name === 'List Buyer')!.id : '';
+const otherContact = (await portal.saveContact({ accountId: B, name: 'Other Buyer', title: 'Buyer', email: null, phone: null, notes: '', isBuyer: true, createdBy: 'other@cedargrowthco.com' })).state === 'ok' ? portal.contacts.find((row) => row.name === 'Other Buyer')!.id : '';
+const repLink = await post(rep, { action: 'edit_contact', id: unplacedId, accountId: A });
+check(repLink.status === 200 && portal.contacts.find((row) => row.id === unplacedId)?.accountId === A && portal.contacts.find((row) => row.id === unplacedId)?.createdBy === 'rep1@cedargrowthco.com', 'a rep links their own unplaced contact to their store; the author is kept');
+check(portal.activity.some((row) => row.accountId === A && row.summary === 'Contact linked: New Buyer'), 'linking a contact logs a note on the store');
+const repOtherStore = await post(rep, { action: 'edit_contact', id: unplacedId, accountId: B });
+check(repOtherStore.status === 404 && portal.contacts.find((row) => row.id === unplacedId)?.accountId === A, 'a rep cannot move a contact onto a store that is not theirs');
+check((await post(rep, { action: 'edit_contact', id: otherContact, name: 'Hijack' })).status === 404 && portal.contacts.find((row) => row.id === otherContact)?.name === 'Other Buyer', "a rep cannot edit a contact on another rep's store");
+check((await post(rep, { action: 'edit_contact', id: nickUnplaced, accountId: A })).status === 404 && portal.contacts.find((row) => row.id === nickUnplaced)?.accountId === null, 'a rep cannot link an unplaced contact someone else added');
+const nickLink = await post(nick, { action: 'edit_contact', id: nickUnplaced, accountId: B });
+check(nickLink.status === 200 && portal.contacts.find((row) => row.id === nickUnplaced)?.accountId === B, 'Nick links any unplaced contact to any store');
+const nickEdit = await post(nick, { action: 'edit_contact', id: otherContact, name: '  Dana  Reyes ', title: 'Owner', email: 'dana@store.example', phone: '', isBuyer: false, notes: 'Prefers texts' });
+const dana = portal.contacts.find((row) => row.id === otherContact);
+check(nickEdit.status === 200 && dana?.name === 'Dana Reyes' && dana.title === 'Owner' && dana.email === 'dana@store.example' && dana.phone === null && dana.isBuyer === false && dana.notes === 'Prefers texts' && dana.accountId === B, 'Nick edits name, role, email, phone, note and buyer flag');
+check((await post(nick, { action: 'edit_contact', id: otherContact, name: '' })).status === 400 && portal.contacts.find((row) => row.id === otherContact)?.name === 'Dana Reyes', 'an empty name is refused');
+check((await post(nick, { action: 'edit_contact', id: otherContact, phone: 'x'.repeat(41) })).status === 400 && portal.contacts.find((row) => row.id === otherContact)?.phone === null, 'a too-long field is refused, not wiped');
+check((await post(nick, { action: 'edit_contact', id: otherContact })).status === 400, 'an edit with nothing to change is refused');
+check((await post(nick, { action: 'edit_contact', id: 'not-a-uuid', name: 'X' })).status === 400, 'a bad contact id is refused');
+check((await post(nick, { action: 'edit_contact', id: '00000000-0000-4000-8000-0000000000ff', name: 'X' })).status === 404, 'an unknown contact is 404');
+check((await post(nick, { action: 'edit_contact', id: otherContact, accountId: 'nope' })).status === 400, 'a bad store id is refused');
+const nickUnlink = await post(nick, { action: 'edit_contact', id: nickUnplaced, accountId: null });
+check(nickUnlink.status === 200 && portal.contacts.find((row) => row.id === nickUnplaced)?.accountId === null, 'Nick can take a contact off a store');
+check((await post(nobody, { action: 'edit_contact', id: otherContact, name: 'X' })).status === 401, 'an unsigned edit is 401');
+const uiContacts = src('src/components/sales/SalesPortal.tsx');
+check(uiContacts.includes("action: 'edit_contact'") && uiContacts.includes("'Link to a store'") && uiContacts.includes('cg-contact-store-find'), 'the Contacts tab has Edit, Link to a store and a store search');
+
 const drop = await post(rep, { action: 'drop_samples', accountId: A, givenTo: 'Casey', lines: [{ product: 'vape-1g', units: 2 }] });
 check(drop.status === 201 && drop.body.persisted === true, 'a sample drop persists');
 const planned = await post(rep, { action: 'plan_route', kind: 'day', startFrom: 'buffalo', stops: 4, radius: 90, routeOn: '2026-12-09' });

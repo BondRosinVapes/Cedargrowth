@@ -21,6 +21,16 @@ export type PortalContact = {
   createdBy: string;
 };
 
+export type ContactPatch = {
+  accountId?: string | null;
+  name?: string;
+  title?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  notes?: string;
+  isBuyer?: boolean;
+};
+
 // Future contacts: stores kept for later. They are closed accounts whose notes
 // carry FUTURE_TAG, so they stay out of every Sales list until restored.
 export const FUTURE_TAG = '[Future contacts]';
@@ -97,6 +107,10 @@ export interface PortalStore {
   saveProfile(profile: FieldProfile, actor: string): Promise<StoreResult<boolean>>;
   listContacts(): Promise<StoreResult<PortalContact[]>>;
   saveContact(contact: Omit<PortalContact, 'id'> & { id?: string }): Promise<StoreResult<PortalContact>>;
+  // Edits one contact in place (store link, name, role, phone, email, note,
+  // buyer flag). The author (created_by) never changes. Optional so older
+  // stores and test fakes keep working without it.
+  updateContact?(id: string, patch: ContactPatch): Promise<StoreResult<PortalContact | null>>;
   listDrops(): Promise<StoreResult<SampleDrop[]>>;
   saveDrop(drop: Omit<SampleDrop, 'id'>): Promise<StoreResult<SampleDrop>>;
   listRoutes(): Promise<StoreResult<FieldRoute[]>>;
@@ -172,6 +186,21 @@ export class MemoryPortalStore implements PortalStore {
     this.contacts = this.contacts.filter((item) => item.id !== row.id).concat(row);
     return { state: 'ok' as const, value: row };
   }
+  async updateContact(id: string, patch: ContactPatch) {
+    const found = this.contacts.find((item) => item.id === id);
+    if (!found) return { state: 'ok' as const, value: null };
+    const next: PortalContact = { ...found };
+    if (patch.accountId !== undefined) next.accountId = patch.accountId;
+    if (patch.name !== undefined) next.name = patch.name;
+    if (patch.title !== undefined) next.title = patch.title;
+    if (patch.email !== undefined) next.email = patch.email;
+    if (patch.phone !== undefined) next.phone = patch.phone;
+    if (patch.notes !== undefined) next.notes = patch.notes;
+    if (patch.isBuyer !== undefined) next.isBuyer = patch.isBuyer;
+    this.contacts = this.contacts.map((item) => (item.id === id ? next : item));
+    return { state: 'ok' as const, value: next };
+  }
+
   async listDrops() { return { state: 'ok' as const, value: this.drops }; }
   async saveDrop(drop: Omit<SampleDrop, 'id'>) {
     const row = { ...drop, id: crypto.randomUUID() };
@@ -292,6 +321,20 @@ export class SupabasePortalStore implements PortalStore {
     }).select('id,account_id,name,title,email,phone,notes,is_buyer,created_by').maybeSingle();
     if (error || !data) return failed<PortalContact>(error);
     return { state: 'ok' as const, value: mapContact(data as Record<string, unknown>) };
+  }
+
+  async updateContact(id: string, patch: ContactPatch) {
+    const row: Record<string, unknown> = {};
+    if (patch.accountId !== undefined) row.account_id = patch.accountId;
+    if (patch.name !== undefined) row.name = patch.name;
+    if (patch.title !== undefined) row.title = patch.title;
+    if (patch.email !== undefined) row.email = patch.email;
+    if (patch.phone !== undefined) row.phone = patch.phone;
+    if (patch.notes !== undefined) row.notes = patch.notes;
+    if (patch.isBuyer !== undefined) row.is_buyer = patch.isBuyer;
+    const { data, error } = await this.db.from('crm_portal_contacts').update(row).eq('id', id).eq('brand', 'cedargrowth').select('id,account_id,name,title,email,phone,notes,is_buyer,created_by').maybeSingle();
+    if (error) return failed<PortalContact | null>(error);
+    return { state: 'ok' as const, value: data ? mapContact(data as Record<string, unknown>) : null };
   }
 
   async listDrops() {
