@@ -36,6 +36,7 @@ import type { FieldActivity, FieldRoute, PortalContact, PortalStore, RouteStop, 
 import type { PortalAccount } from './today';
 import type { MarketSeries } from './market';
 import { PITCH_PRICE_NOTE, pitchPoints } from './pitch';
+import { PAYMENT_TERMS_LABEL, PLAN_FILE_MAX_BYTES, PLAN_FILE_TYPES, PLAN_MAX_STOPS, isPaymentTerms, matchPlanStores, planFileKind, planFileText, rankPlanStops, type PaymentTerms } from './routePlanFile';
 
 export type PortalCtx = SalesCtx & {
   portal: PortalStore;
@@ -136,6 +137,11 @@ export async function handlePortalRead(ctx: PortalCtx): Promise<SalesResult> {
   const futureRes = canSetTargets(ctx.access) && ctx.portal.listFuture ? await ctx.portal.listFuture() : null;
   const future = futureRes && futureRes.state === 'ok' ? futureRes.value : null;
   const districts = canSetTargets(ctx.access) ? await districtsFor(ctx, loaded.rows) : null;
+  const termsRes = ctx.portal.listPaymentTerms ? await ctx.portal.listPaymentTerms() : null;
+  const visible = new Set(loaded.rows.map((row) => row.id));
+  const paymentTerms = termsRes && termsRes.state === 'ok'
+    ? Object.fromEntries([...termsRes.value].filter(([id]) => visible.has(id)))
+    : null;
   const stats = todayStats(loaded.rows, ctx.today);
   const todayRoute = loaded.routes.find((row) => row.kind === 'day' && row.routeOn === ctx.today && row.status !== 'cleared' && row.status !== 'deleted') ?? null;
   const past = loaded.routes.filter((row) => row.status === 'finished' || row.routeOn < ctx.today).slice(0, 12);
@@ -176,6 +182,7 @@ export async function handlePortalRead(ctx: PortalCtx): Promise<SalesResult> {
       storesInState: loaded.storesInState,
       future,
       districts,
+      paymentTerms,
       me: me(ctx),
     },
   };
@@ -304,8 +311,22 @@ async function saveAccount(ctx: PortalCtx, body: Record<string, unknown>): Promi
     }
   }
   if (profileSaved.state !== 'ok' && profileSaved.state !== 'absent') return storeFail(profileSaved.state);
+  // Payment terms: the sales manager and admins only (Gary, Dec 10 2026).
+  let termsSaved = false;
+  let termsReason: string | null = null;
+  if (body.paymentTerms !== undefined) {
+    const terms = body.paymentTerms === '' || body.paymentTerms === null ? null : body.paymentTerms;
+    if (terms !== null && !isPaymentTerms(terms)) return { status: 400, body: { ok: false, reason: 'Payment terms must be Prepaid, Net 15, Net 30 or COD.' } };
+    if (!canSetTargets(ctx.access)) termsReason = 'Only the sales manager or an admin sets payment terms.';
+    else if (!ctx.portal.savePaymentTerms) termsReason = 'Payment terms are not set up yet.';
+    else {
+      const set = await ctx.portal.savePaymentTerms(accountId, terms as PaymentTerms | null, me(ctx));
+      if (set.state === 'ok') termsSaved = true;
+      else termsReason = 'Payment terms are not set up yet.';
+    }
+  }
   await ctx.portal.saveActivity({ accountId, kind: 'note', summary: 'Account details saved', note: '', happenedOn: ctx.today, actor: me(ctx) });
-  return { status: 200, body: { ok: true, persisted: true, prioritySaved, priorityReason, profileSaved: profileSaved.state === 'ok' } };
+  return { status: 200, body: { ok: true, persisted: true, prioritySaved, priorityReason, termsSaved, termsReason, profileSaved: profileSaved.state === 'ok' } };
 }
 
 async function addStore(ctx: PortalCtx, body: Record<string, unknown>): Promise<SalesResult> {
@@ -702,4 +723,74 @@ async function unassignDistrict(ctx: PortalCtx, body: Record<string, unknown>): 
   const res = await ctx.portal.unassignTerritory(parsed.county, me(ctx));
   if (res.state !== 'ok') return res.state === 'absent' ? { status: 503, body: { ok: false, reason: 'Districts need migration 0164.' } } : storeFail(res.state);
   return { status: 200, body: { ok: true, persisted: true, stores: res.value, message: `${res.value} stores no longer have a rep.` } };
+}
+
+
+// Route from a drafted plan (Gary, Dec 10 2026). Reads the file, finds the
+// stores it names among the stores this person may see, orders them best
+// payers first then by Hoodie total sales, and saves a planned day route.
+// The file itself is not kept.
+export async function handleRoutePlanFile(ctx: PortalCtx): Promise<SalesResult> {
+  const gate = portalAuthGate(ctx);
+  if (gate) return gate;
+  const bad = writeCheck(ctx.request);
+  if (bad) return bad;
+  const body = await readJson(ctx.request, 4_400_000);
+  if (isResult(body)) return body.status === 413 ? { status: 413, body: { ok: false, reason: 'That file is over 3 MB.' } } : body;
+  const name = typeof body.name === 'string' ? body.name.split(/[\\/]/).pop()!.slice(0, 200) : '';
+  const mime = typeof body.type === 'string' ? body.type.toLowerCase() : null;
+  const kind = planFileKind(name, mime);
+  if (!kind) return { status: 400, body: { ok: false, reason: `Use a ${PLAN_FILE_TYPES} file. Save an old .doc or .xls as .docx or .xlsx first.` } };
+  const raw = typeof body.data === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(body.data) ? Buffer.from(body.data, 'base64') : null;
+  if (!raw || raw.length === 0) return { status: 400, body: { ok: false, reason: 'That file is empty or could not be read.' } };
+  if (raw.length > PLAN_FILE_MAX_BYTES) return { status: 413, body: { ok: false, reason: 'That file is over 3 MB.' } };
+  let text: string;
+  try {
+    text = await planFileText(kind, raw);
+  } catch {
+    return { status: 400, body: { ok: false, reason: 'That file could not be read. Try saving it again, or as a PDF.' } };
+  }
+  const rows = await rowsForPlan(ctx);
+  if (isLoad(rows)) return rows;
+  const matched = matchPlanStores(text, rows);
+  if (matched.stops.length === 0) {
+    return { status: 200, body: { ok: true, persisted: false, stops: 0, unmatched: matched.unmatched, ambiguous: matched.ambiguous, message: 'No stores in that file match your stores. Check the names, or add the city or license number.' } };
+  }
+  const termsRes = ctx.portal.listPaymentTerms ? await ctx.portal.listPaymentTerms() : null;
+  const terms = termsRes && termsRes.state === 'ok' ? termsRes.value : new Map<string, PaymentTerms>();
+  const ranked = rankPlanStops(matched.stops, terms);
+  const kept = ranked.slice(0, PLAN_MAX_STOPS);
+  const routeOn = typeof body.routeOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.routeOn) ? body.routeOn : ctx.today;
+  const start = startPoint(typeof body.startFrom === 'string' ? body.startFrom : 'buffalo') ?? START_POINTS[0];
+  const base = name.replace(/\.[a-z0-9]+$/i, '').trim() || 'Drafted plan';
+  const route: FieldRoute = {
+    id: randomUUID(),
+    ownerEmail: me(ctx),
+    kind: 'day',
+    routeOn,
+    label: `${base} · ${routeOn}`.slice(0, 200),
+    startFrom: start.label,
+    radiusMiles: 90,
+    returnToStart: body.returnToStart === true,
+    miles: null,
+    driveMinutes: null,
+    status: 'planned',
+    stops: kept.map((row) => ({ accountId: row.id, visited: false })),
+  };
+  const saved = await ctx.portal.saveRoute(route);
+  if (saved.state !== 'ok') return storeFail(saved.state);
+  return {
+    status: 201,
+    body: {
+      ok: true,
+      persisted: true,
+      id: saved.value.id,
+      stops: kept.length,
+      leftOff: ranked.length - kept.length,
+      order: kept.map((row) => ({ accountId: row.id, name: row.displayName, terms: terms.has(row.id) ? PAYMENT_TERMS_LABEL[terms.get(row.id)!] : null, totalK: row.totalK })),
+      unmatched: matched.unmatched,
+      ambiguous: matched.ambiguous,
+      message: null,
+    },
+  };
 }

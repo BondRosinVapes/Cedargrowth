@@ -2,6 +2,7 @@
 // office days and logged activity. Service role only. When 0157 is not applied
 // every call returns 'absent' and the page says so.
 
+import { isPaymentTerms, type PaymentTerms } from './routePlanFile';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { crmStorageDetail } from '@/lib/crm/engine';
 import type { StoreResult } from '@/lib/crm/store';
@@ -111,6 +112,9 @@ export interface PortalStore {
   listTerritories?(): Promise<StoreResult<Territory[]>>;
   assignTerritory?(repEmail: string, counties: string[], actor: string): Promise<StoreResult<number>>;
   unassignTerritory?(county: string, actor: string): Promise<StoreResult<number>>;
+  // Payment terms per store (0166). Absent until 0166 is applied.
+  listPaymentTerms?(): Promise<StoreResult<Map<string, PaymentTerms>>>;
+  savePaymentTerms?(accountId: string, terms: PaymentTerms | null, actor: string): Promise<StoreResult<boolean>>;
 }
 
 function failed<T>(error: { code?: string; message?: string } | null): StoreResult<T> {
@@ -201,6 +205,13 @@ export class MemoryPortalStore implements PortalStore {
   async listFuture() { return { state: 'ok' as const, value: this.future }; }
   territories: Territory[] = [];
   async listTerritories() { return { state: 'ok' as const, value: this.territories }; }
+  paymentTerms = new Map<string, PaymentTerms>();
+  async listPaymentTerms() { return { state: 'ok' as const, value: this.paymentTerms }; }
+  async savePaymentTerms(accountId: string, terms: PaymentTerms | null) {
+    if (terms) this.paymentTerms.set(accountId, terms);
+    else this.paymentTerms.delete(accountId);
+    return { state: 'ok' as const, value: true };
+  }
   async assignTerritory(repEmail: string, counties: string[], actor: string) {
     this.territories = this.territories.filter((row) => !counties.includes(row.county))
       .concat(counties.map((county) => ({ county, repEmail, assignedBy: actor, assignedAt: '2026-12-10T00:00:00Z' })));
@@ -362,6 +373,26 @@ export class SupabasePortalStore implements PortalStore {
     }).select('id,account_id,kind,summary,note,happened_on,actor,created_at').maybeSingle();
     if (error || !data) return failed<FieldActivity>(error);
     return { state: 'ok' as const, value: mapActivity(data as Record<string, unknown>) };
+  }
+
+  async listPaymentTerms() {
+    const { data, error } = await this.db.from('crm_account_field').select('account_id,payment_terms').eq('brand', 'cedargrowth').not('payment_terms', 'is', null).limit(20000);
+    if (error || !data) return failed<Map<string, PaymentTerms>>(error);
+    const out = new Map<string, PaymentTerms>();
+    for (const row of data as Record<string, unknown>[]) if (isPaymentTerms(row.payment_terms)) out.set(String(row.account_id), row.payment_terms);
+    return { state: 'ok' as const, value: out };
+  }
+
+  async savePaymentTerms(accountId: string, terms: PaymentTerms | null, actor: string) {
+    const { error } = await this.db.from('crm_account_field').upsert({
+      account_id: accountId,
+      brand: 'cedargrowth',
+      payment_terms: terms,
+      updated_by: actor,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'account_id' });
+    if (error) return failed<boolean>(error);
+    return { state: 'ok' as const, value: true };
   }
 
   async listTerritories() {

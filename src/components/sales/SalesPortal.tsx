@@ -11,6 +11,8 @@ import { formatThousands } from '@/lib/sales/money';
 import { PITCH_PRICE_NOTE } from '@/lib/sales/pitch';
 import type { MarketSeries } from '@/lib/sales/market';
 import type { InsightRow } from '@/lib/sales/insights';
+import { PlanFileDrop } from './PlanFileDrop';
+import { PAYMENT_TERMS, PAYMENT_TERMS_LABEL } from '@/lib/sales/routePlanLimits';
 import { PrerollData, PriorityTable, StoreInsights, TopTargets, VapeData, WorthKnowing } from './Insights';
 
 type Row = InsightRow & {
@@ -30,6 +32,7 @@ type Bundle = {
   contacts?: Contact[]; drops?: Drop[]; samples?: { units: number; drops: number; awaiting: number; stores: number };
   routes?: Route[]; todayRoute?: Route | null; pastRoutes?: Route[]; officeToday?: boolean; activity?: { id: string; summary: string; happenedOn: string; kind: string; accountId: string | null }[];
   vapeAll?: { gaps: string[] };
+  paymentTerms?: Record<string, string> | null;
   market?: MarketSeries | null;
   future?: Future[] | null;
   districts?: Districts | null;
@@ -96,7 +99,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
       setStatus(String(res.reason ?? 'Not saved'));
       return res;
     }
-    const extra = typeof res.priorityReason === 'string' ? ` ${res.priorityReason}` : typeof res.message === 'string' ? ` ${res.message}` : '';
+    const extra = [res.priorityReason, res.termsReason].filter((v): v is string => typeof v === 'string').map((v) => ` ${v}`).join('') || (typeof res.message === 'string' ? ` ${res.message}` : '');
     setStatus(`${done}${extra}`.trim());
     await load();
     return res;
@@ -146,7 +149,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
       {tab === 'accounts' ? <Accounts rows={rows} fieldReady={fieldReady} filters={filters} setFilters={setFilters} page={page} setPage={setPage} onOpen={openStore} onAdd={() => setDrawer('add')} /> : null}
       {tab === 'contacts' ? <Contacts rows={rows} contacts={data.contacts ?? []} fieldReady={fieldReady} filter={contactFilter} setFilter={setContactFilter} page={contactPage} setPage={setContactPage} onOpen={openStore} onAdd={() => setDrawer('contact')} /> : null}
       {tab === 'priority' ? <PriorityTable rows={rows} market={market} linked={linked} today={todayIso} onOpen={openStore} /> : null}
-      {tab === 'route' ? <RouteTab rows={rows} routes={data.routes ?? []} past={data.pastRoutes ?? []} fieldReady={fieldReady} kind={routeKind} setKind={setRouteKind} plan={plan} setPlan={setPlan} today={data.today ?? ''} onOpen={openStore} run={run} onContact={(id) => { setStoreId(id); setDrawer('contact'); }} onSamples={(id) => { setStoreId(id); setDrawer('samples'); }} /> : null}
+      {tab === 'route' ? <RouteTab rows={rows} routes={data.routes ?? []} past={data.pastRoutes ?? []} fieldReady={fieldReady} kind={routeKind} setKind={setRouteKind} plan={plan} setPlan={setPlan} today={data.today ?? ''} onOpen={openStore} run={run} onContact={(id) => { setStoreId(id); setDrawer('contact'); }} onSamples={(id) => { setStoreId(id); setDrawer('samples'); }} onReload={load} /> : null}
       {tab === 'samples' ? <Samples data={data} rows={rows} fieldReady={fieldReady} onOpen={openStore} /> : null}
       {tab === 'data' ? <VapeData rows={rows} market={market} linked={linked} onOpen={openStore} /> : null}
       {tab === 'prerolls' ? <PrerollData rows={rows} market={market} onOpen={openStore} /> : null}
@@ -158,7 +161,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
       {drawer === 'contact' ? <Drawer title="Add a contact" onClose={() => setDrawer(null)}><ContactForm rows={rows} accountId={storeId} onSave={async (body) => { const res = await run({ action: 'add_contact', ...body }, 'Contact saved'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
       {drawer === 'add' ? <Drawer title="Add a store" onClose={() => setDrawer(null)}><AddStore canPriority={!!data.canSetPriority} onSave={async (body) => { const res = await run({ action: 'add_store', ...body }, 'Store added'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
       {drawer === 'pitch' ? <Drawer title="Pitch sheet" onClose={() => setDrawer(null)}><Pitch rows={rows} route={data.todayRoute ?? null} /></Drawer> : null}
-      {drawer === 'store' && store ? <Drawer title={store.displayName} onClose={() => setDrawer(null)} wide><StorePanel row={store} rows={rows} market={market} linked={linked} today={todayIso} allContacts={data.contacts ?? []} lastActivity={(data.activity ?? []).find((a) => a.accountId === store.id) ?? null} canPriority={!!data.canSetPriority} fieldReady={fieldReady} drops={(data.drops ?? []).filter((item) => item.accountId === store.id)} contacts={(data.contacts ?? []).filter((item) => item.accountId === store.id)} onSave={(body) => run({ action: 'save_account', accountId: store.id, ...body }, 'Account saved')} onContact={() => setDrawer('contact')} onSamples={() => setDrawer('samples')} onActivity={() => setDrawer('activity')} onRoute={() => { setDrawer(null); choose('route'); }} /></Drawer> : null}
+      {drawer === 'store' && store ? <Drawer title={store.displayName} onClose={() => setDrawer(null)} wide><StorePanel row={store} rows={rows} market={market} linked={linked} today={todayIso} allContacts={data.contacts ?? []} lastActivity={(data.activity ?? []).find((a) => a.accountId === store.id) ?? null} canPriority={!!data.canSetPriority} terms={data.paymentTerms === undefined ? undefined : data.paymentTerms === null ? null : data.paymentTerms[store.id] ?? ''} fieldReady={fieldReady} drops={(data.drops ?? []).filter((item) => item.accountId === store.id)} contacts={(data.contacts ?? []).filter((item) => item.accountId === store.id)} onSave={(body) => run({ action: 'save_account', accountId: store.id, ...body }, 'Account saved')} onContact={() => setDrawer('contact')} onSamples={() => setDrawer('samples')} onActivity={() => setDrawer('activity')} onRoute={() => { setDrawer(null); choose('route'); }} /></Drawer> : null}
       {drawer === 'samples' && storeId ? <Drawer title="Drop samples" onClose={() => setDrawer('store')}><SampleForm onSave={async (body) => { const res = await run({ action: 'drop_samples', accountId: storeId, ...body }, 'Samples logged'); if (res.ok) setDrawer('store'); }} /></Drawer> : null}
       {drawer === 'activity' && storeId ? <Drawer title="Log activity" onClose={() => setDrawer('store')}><ActivityForm onSave={async (body) => { const res = await run({ action: 'log_activity', accountId: storeId, touch: true, ...body }, 'Activity logged'); if (res.ok) setDrawer('store'); }} /></Drawer> : null}
     </div>
@@ -459,7 +462,7 @@ function Salespeople({ districts, run }: { districts: Districts | null; run: (bo
   );
 }
 
-function RouteTab({ rows, routes, past, fieldReady, kind, setKind, plan, setPlan, today, onOpen, run, onContact, onSamples }: { rows: Row[]; routes: Route[]; past: Route[]; fieldReady: boolean; kind: 'day' | 'week' | 'month'; setKind: (k: 'day' | 'week' | 'month') => void; plan: { startFrom: string; stops: number; radius: number; routeOn: string; returnToStart: boolean }; setPlan: (p: typeof plan) => void; today: string; onOpen: (id: string) => void; run: (body: Record<string, unknown>, done: string) => Promise<Record<string, unknown>>; onContact: (id: string) => void; onSamples: (id: string) => void }) {
+function RouteTab({ rows, routes, past, fieldReady, kind, setKind, plan, setPlan, today, onOpen, run, onContact, onSamples, onReload }: { onReload: () => void | Promise<void>; rows: Row[]; routes: Route[]; past: Route[]; fieldReady: boolean; kind: 'day' | 'week' | 'month'; setKind: (k: 'day' | 'week' | 'month') => void; plan: { startFrom: string; stops: number; radius: number; routeOn: string; returnToStart: boolean }; setPlan: (p: typeof plan) => void; today: string; onOpen: (id: string) => void; run: (body: Record<string, unknown>, done: string) => Promise<Record<string, unknown>>; onContact: (id: string) => void; onSamples: (id: string) => void }) {
   const visible = routes.filter((row) => row.kind === kind || (kind === 'day' && row.kind === 'day'));
   const current = visible.find((row) => row.routeOn === (plan.routeOn || today) && row.status === 'planned') ?? visible.find((row) => row.status === 'planned');
   const links = current ? mapsLinks(current.startFrom, current.stops.map((stop) => { const row = rows.find((item) => item.id === stop.accountId); return { label: row?.displayName ?? 'Stop', address: [row?.street, row?.city].filter(Boolean).join(', ') }; })) : [];
@@ -478,6 +481,7 @@ function RouteTab({ rows, routes, past, fieldReady, kind, setKind, plan, setPlan
         <label className={TYPE.meta}><input data-testid="cg-return" type="checkbox" checked={plan.returnToStart} onChange={(e) => setPlan({ ...plan, returnToStart: e.target.checked })} /> Return to start</label>
         <button type="button" data-testid="cg-plan" className={`${btn} ${BTN_PRIMARY}`} onClick={() => run({ action: 'plan_route', kind, startFrom: plan.startFrom, stops: plan.stops, radius: plan.radius, routeOn: plan.routeOn || today, returnToStart: plan.returnToStart }, 'Route planned')}>Plan next route</button>
       </div>
+      {fieldReady ? <PlanFileDrop endpoint="/api/sales/portal/plan-file" routeOn={plan.routeOn || today} startFrom={plan.startFrom} returnToStart={plan.returnToStart} onDone={() => { setKind('day'); return onReload(); }} /> : null}
       {current ? (
         <div className="flex flex-col gap-2 border border-hairline bg-clinical p-4">
           <p className={TYPE.bodyStrong}>{current.label}, {current.miles ?? 0} mi, {current.driveMinutes ?? 0} min, {current.stops.filter((stop) => stop.visited).length} of {current.stops.length} visited</p>
@@ -608,8 +612,8 @@ function AddStore({ canPriority, onSave }: { canPriority: boolean; onSave: (body
   );
 }
 
-function StorePanel({ row, rows, market, linked, today, allContacts, lastActivity, canPriority, fieldReady, drops, contacts, onSave, onContact, onSamples, onActivity, onRoute }: { row: Row; rows: Row[]; market: MarketSeries | null; linked: Set<string>; today: string; allContacts: Contact[]; lastActivity: { happenedOn: string; kind: string; summary: string } | null; canPriority: boolean; fieldReady: boolean; drops: Drop[]; contacts: Contact[]; onSave: (body: Record<string, unknown>) => void; onContact: () => void; onSamples: () => void; onActivity: () => void; onRoute: () => void }) {
-  const [form, setForm] = useState({ accountStage: row.stage ?? 'target', priority: row.priority ?? '', wave: row.wave ? String(row.wave) : '', followUpOn: row.followUpOn ?? '', openingPackage: row.openingPackage ?? '', nextStep: row.nextStep, buyerName: row.buyerName ?? '', storePhone: row.storePhone ?? '', storeEmail: row.storeEmail ?? '', notes: row.notes, website: row.website ?? '' });
+function StorePanel({ row, rows, market, linked, today, allContacts, lastActivity, canPriority, terms, fieldReady, drops, contacts, onSave, onContact, onSamples, onActivity, onRoute }: { terms?: string | null; row: Row; rows: Row[]; market: MarketSeries | null; linked: Set<string>; today: string; allContacts: Contact[]; lastActivity: { happenedOn: string; kind: string; summary: string } | null; canPriority: boolean; fieldReady: boolean; drops: Drop[]; contacts: Contact[]; onSave: (body: Record<string, unknown>) => void; onContact: () => void; onSamples: () => void; onActivity: () => void; onRoute: () => void }) {
+  const [form, setForm] = useState({ accountStage: row.stage ?? 'target', priority: row.priority ?? '', wave: row.wave ? String(row.wave) : '', followUpOn: row.followUpOn ?? '', openingPackage: row.openingPackage ?? '', nextStep: row.nextStep, buyerName: row.buyerName ?? '', storePhone: row.storePhone ?? '', storeEmail: row.storeEmail ?? '', notes: row.notes, website: row.website ?? '', paymentTerms: terms ?? '' });
   return (
     <div className="flex flex-col gap-3">
       <p className={TYPE.meta}>{row.wave ? `Wave ${row.wave}` : 'No wave'}{row.licenseName ? `, Licensed as ${row.licenseName}` : ''}</p>
@@ -622,10 +626,13 @@ function StorePanel({ row, rows, market, linked, today, allContacts, lastActivit
         <button type="button" data-testid="cg-activity-open" className={`${btn} ${BTN_OUTLINE}`} onClick={onActivity}>Log activity</button>
       </div>
       <StoreInsights row={row} rows={rows} market={market} contacts={allContacts} linked={linked} today={today} lastActivity={lastActivity} priceLine={PITCH_PRICE_NOTE} />
-      <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const { storePhone, website, ...rest } = form; onSave({ ...rest, wave: form.wave ? Number(form.wave) : null, priority: form.priority || null, openingPackage: form.openingPackage || null, ...(fieldReady ? { storePhone, website } : {}) }); }}>
+      <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const { storePhone, website, paymentTerms, ...rest } = form; onSave({ ...rest, ...(canPriority && typeof terms === 'string' && paymentTerms !== terms ? { paymentTerms } : {}), wave: form.wave ? Number(form.wave) : null, priority: form.priority || null, openingPackage: form.openingPackage || null, ...(fieldReady ? { storePhone, website } : {}) }); }}>
         <Select testid="cg-stage" label="Stage" value={form.accountStage} onChange={(accountStage) => setForm({ ...form, accountStage })} options={ACCOUNT_STAGES.map((item) => [item, ACCOUNT_STAGE_LABEL[item]])} />
         <Select testid="cg-priority" label="Priority" value={form.priority} onChange={(priority) => setForm({ ...form, priority })} options={[['', 'Not set'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['verify_open', 'Verify open']]} />
         {!canPriority ? <p className={TYPE.meta}>Only the sales manager or an admin sets wave and priority. Other fields still save.</p> : null}
+ {typeof terms === 'string' ? (canPriority
+          ? <Select testid="cg-terms" label="Payment terms" value={form.paymentTerms} onChange={(paymentTerms) => setForm({ ...form, paymentTerms })} options={[['', 'Not set'], ...PAYMENT_TERMS.map((item) => [item, PAYMENT_TERMS_LABEL[item]] as [string, string])]} />
+          : <p className={TYPE.meta}>Payment terms: {terms ? PAYMENT_TERMS_LABEL[terms as keyof typeof PAYMENT_TERMS_LABEL] ?? 'Not set' : 'Not set'}</p>) : null}
         <input data-testid="cg-follow" className={input} type="date" aria-label="Follow-up" value={form.followUpOn} onChange={(e) => setForm({ ...form, followUpOn: e.target.value })} />
         <Select testid="cg-package" label="Opening package" value={form.openingPackage} onChange={(openingPackage) => setForm({ ...form, openingPackage })} options={[['', 'None yet'], ...OPENING_PACKAGES.map((item) => [item.id, item.label] as [string, string])]} />
         <input data-testid="cg-next" className={input} aria-label="Next step" value={form.nextStep} onChange={(e) => setForm({ ...form, nextStep: e.target.value })} />
