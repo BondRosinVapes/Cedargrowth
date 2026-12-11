@@ -67,6 +67,17 @@ export function portalAuthGate(ctx: SalesCtx): SalesResult | null {
   return salesGate(ctx);
 }
 
+// Anyone signed in to a portal may use the chat and its request tabs. Unknown or anonymous: 401; a signed-in
+// person with no portal: 403. Flag off: 404.
+export function chatGate(ctx: SalesCtx): SalesResult | null {
+  if (!ctx.enabled) return { status: 404, body: { ok: false, reason: 'Not found' } };
+  const email = (ctx.access.email ?? ctx.identity.email ?? '').trim();
+  const identified = ctx.signedIn === true || !!email || ctx.access.portals.length > 0 || ctx.access.isAdmin;
+  if (!identified) return { status: 401, body: { ok: false, reason: 'Sign in required.' } };
+  if (ctx.access.portals.length === 0 && !ctx.access.isAdmin) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
+  return null;
+}
+
 export function adminGate(ctx: SalesCtx): SalesResult | null {
   const denied = denyUnlessAdmin(ctx.enabled, ctx.access);
   if (denied) return denied;

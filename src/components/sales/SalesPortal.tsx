@@ -22,7 +22,7 @@ type Row = InsightRow & {
   packageLabel: string; buyerName: string | null; storePhone: string | null; storeEmail: string | null; isChain: boolean; tier: number | null;
   why: string; rosinK: number | null; vapeK: number | null; totalK: number | null; trend: string; trendPct: number | null;
 };
-type Contact = { id: string; accountId: string | null; name: string; title: string | null; email: string | null; phone: string | null };
+type Contact = { id: string; accountId: string | null; name: string; title: string | null; email: string | null; phone: string | null; notes?: string; isBuyer?: boolean };
 type Drop = { id: string; accountId: string; droppedOn: string; givenTo: string; lines: { product: string; units: number }[]; notes: string; followUpOn: string | null };
 type Stop = { accountId: string; visited: boolean };
 type Route = { id: string; kind: string; routeOn: string; label: string; startFrom: string; miles: number | null; driveMinutes: number | null; status: string; stops: Stop[]; radiusMiles: number };
@@ -67,9 +67,10 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
   }
   const [data, setData] = useState<Bundle | null>(null);
   const [status, setStatus] = useState('All changes saved');
-  const [drawer, setDrawer] = useState<null | 'update' | 'contact' | 'store' | 'add' | 'samples' | 'activity' | 'pitch' | 'quick'>(null);
+  const [drawer, setDrawer] = useState<null | 'update' | 'contact' | 'editContact' | 'store' | 'add' | 'samples' | 'activity' | 'pitch' | 'quick'>(null);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [quickId, setQuickId] = useState<string | null>(null);
+  const [contactId, setContactId] = useState<string | null>(null);
   const [page, setPage] = useState(PAGE_SIZE);
   const [contactPage, setContactPage] = useState(PAGE_SIZE);
   const [filters, setFilters] = useState({ q: '', priority: '', wave: '', region: '', stage: '', website: '', sort: 'priority' });
@@ -124,6 +125,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
   const rows = data.rows ?? [];
   const store = rows.find((row) => row.id === storeId) ?? null;
   const openStore = (id: string) => { setStoreId(id); setDrawer('store'); };
+  const editing = (data.contacts ?? []).find((row) => row.id === contactId) ?? null;
   const market = data.market ?? null;
   const linked = new Set((data.contacts ?? []).flatMap((c) => (c.accountId ? [c.accountId] : [])));
   const todayIso = data.today ?? '';
@@ -147,7 +149,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
       {tab === 'today' ? <Today data={data} rows={rows} market={market} linked={linked} fieldReady={fieldReady} onOpen={openStore} onPitch={() => setDrawer('pitch')} onOffice={(on) => run({ action: 'office_day', on }, on ? 'Office day saved' : 'Route restored')} onStart={() => { choose('route'); }} /> : null}
       {tab === 'pipeline' ? <Pipeline columns={data.pipeline ?? []} onOpen={openStore} /> : null}
       {tab === 'accounts' ? <Accounts rows={rows} fieldReady={fieldReady} filters={filters} setFilters={setFilters} page={page} setPage={setPage} onOpen={openStore} onAdd={() => setDrawer('add')} /> : null}
-      {tab === 'contacts' ? <Contacts rows={rows} contacts={data.contacts ?? []} fieldReady={fieldReady} filter={contactFilter} setFilter={setContactFilter} page={contactPage} setPage={setContactPage} onOpen={openStore} onAdd={() => setDrawer('contact')} /> : null}
+      {tab === 'contacts' ? <Contacts rows={rows} contacts={data.contacts ?? []} fieldReady={fieldReady} filter={contactFilter} setFilter={setContactFilter} page={contactPage} setPage={setContactPage} onOpen={openStore} onAdd={() => setDrawer('contact')} onEdit={(id) => { setContactId(id); setDrawer('editContact'); }} /> : null}
       {tab === 'priority' ? <PriorityTable rows={rows} market={market} linked={linked} today={todayIso} onOpen={openStore} /> : null}
       {tab === 'route' ? <RouteTab rows={rows} routes={data.routes ?? []} past={data.pastRoutes ?? []} fieldReady={fieldReady} kind={routeKind} setKind={setRouteKind} plan={plan} setPlan={setPlan} today={data.today ?? ''} onOpen={openStore} run={run} onContact={(id) => { setStoreId(id); setDrawer('contact'); }} onSamples={(id) => { setStoreId(id); setDrawer('samples'); }} onReload={load} /> : null}
       {tab === 'samples' ? <Samples data={data} rows={rows} fieldReady={fieldReady} onOpen={openStore} /> : null}
@@ -159,6 +161,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
       {drawer === 'update' ? <Drawer title="Update a store" onClose={() => setDrawer(null)}><UpdateSearch rows={rows} onPick={(id) => { setQuickId(id); setDrawer('quick'); }} /></Drawer> : null}
       {drawer === 'quick' && quickId ? <Drawer title="Quick update" onClose={() => setDrawer(null)}><Quick row={rows.find((item) => item.id === quickId) ?? null} onSave={async (body) => { const res = await run({ action: 'quick_update', accountId: quickId, ...body }, 'Update saved'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
       {drawer === 'contact' ? <Drawer title="Add a contact" onClose={() => setDrawer(null)}><ContactForm rows={rows} accountId={storeId} onSave={async (body) => { const res = await run({ action: 'add_contact', ...body }, 'Contact saved'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
+      {drawer === 'editContact' && editing ? <Drawer title={editing.accountId ? 'Edit contact' : 'Link contact to a store'} onClose={() => setDrawer(null)}><ContactForm key={editing.id} rows={rows} accountId={editing.accountId} initial={editing} onSave={async (body) => { const res = await run({ action: 'edit_contact', id: editing.id, ...body }, body.accountId && body.accountId !== editing.accountId ? 'Contact linked' : 'Contact saved'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
       {drawer === 'add' ? <Drawer title="Add a store" onClose={() => setDrawer(null)}><AddStore canPriority={!!data.canSetPriority} onSave={async (body) => { const res = await run({ action: 'add_store', ...body }, 'Store added'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
       {drawer === 'pitch' ? <Drawer title="Pitch sheet" onClose={() => setDrawer(null)}><Pitch rows={rows} route={data.todayRoute ?? null} /></Drawer> : null}
       {drawer === 'store' && store ? <Drawer title={store.displayName} onClose={() => setDrawer(null)} wide><StorePanel row={store} rows={rows} market={market} linked={linked} today={todayIso} allContacts={data.contacts ?? []} lastActivity={(data.activity ?? []).find((a) => a.accountId === store.id) ?? null} canPriority={!!data.canSetPriority} terms={data.paymentTerms === undefined ? undefined : data.paymentTerms === null ? null : data.paymentTerms[store.id] ?? ''} fieldReady={fieldReady} drops={(data.drops ?? []).filter((item) => item.accountId === store.id)} contacts={(data.contacts ?? []).filter((item) => item.accountId === store.id)} onSave={(body) => run({ action: 'save_account', accountId: store.id, ...body }, 'Account saved')} onContact={() => setDrawer('contact')} onSamples={() => setDrawer('samples')} onActivity={() => setDrawer('activity')} onRoute={() => { setDrawer(null); choose('route'); }} /></Drawer> : null}
@@ -368,7 +371,7 @@ function Accounts({ rows, fieldReady, filters, setFilters, page, setPage, onOpen
   );
 }
 
-function Contacts({ rows, contacts, fieldReady, filter, setFilter, page, setPage, onOpen, onAdd }: { rows: Row[]; contacts: Contact[]; fieldReady: boolean; filter: 'all' | 'linked' | 'unlinked'; setFilter: (f: 'all' | 'linked' | 'unlinked') => void; page: number; setPage: (n: number) => void; onOpen: (id: string) => void; onAdd: () => void }) {
+function Contacts({ rows, contacts, fieldReady, filter, setFilter, page, setPage, onOpen, onAdd, onEdit }: { rows: Row[]; contacts: Contact[]; fieldReady: boolean; filter: 'all' | 'linked' | 'unlinked'; setFilter: (f: 'all' | 'linked' | 'unlinked') => void; page: number; setPage: (n: number) => void; onOpen: (id: string) => void; onAdd: () => void; onEdit: (id: string) => void }) {
   const list = contacts.filter((row) => filter === 'all' || (filter === 'linked' ? row.accountId : !row.accountId));
   return (
     <section className="flex flex-col gap-3">
@@ -379,7 +382,12 @@ function Contacts({ rows, contacts, fieldReady, filter, setFilter, page, setPage
       <ul className="flex flex-col gap-2">
         {list.slice(0, page).map((row) => {
           const store = rows.find((item) => item.id === row.accountId);
-          return <li key={row.id}><button type="button" className="text-left" onClick={() => store && onOpen(store.id)}><span className="block text-body-s">{row.name}{row.title ? `, ${row.title}` : ''}</span>{row.email || row.phone ? <span className={`block ${TYPE.meta}`}>{[row.email, row.phone].filter(Boolean).join(' · ')}</span> : null}<span className={row.accountId ? TYPE.meta : 'text-fail'}>{store ? store.displayName : 'Needs a store'}</span></button></li>;
+          return (
+            <li key={row.id} className="flex items-start justify-between gap-3 border-b border-hairline pb-2">
+              <button type="button" className="text-left" onClick={() => store && onOpen(store.id)}><span className="block text-body-s">{row.name}{row.title ? `, ${row.title}` : ''}</span>{row.email || row.phone ? <span className={`block ${TYPE.meta}`}>{[row.email, row.phone].filter(Boolean).join(' · ')}</span> : null}<span className={row.accountId ? TYPE.meta : 'text-fail'}>{store ? store.displayName : 'Needs a store'}</span></button>
+              <button type="button" data-testid={`cg-contact-edit-${row.id}`} className={`${btn} ${row.accountId ? BTN_QUIET : BTN_OUTLINE} shrink-0`} onClick={() => onEdit(row.id)}>{row.accountId ? 'Edit' : 'Link to a store'}</button>
+            </li>
+          );
         })}
       </ul>
       {page < list.length ? <button type="button" data-testid="cg-contacts-more" className={`${btn} ${BTN_OUTLINE}`} onClick={() => setPage(page + PAGE_SIZE)}>Show more</button> : null}
@@ -581,11 +589,17 @@ function Quick({ row, onSave }: { row: Row | null; onSave: (body: Record<string,
   );
 }
 
-function ContactForm({ rows, accountId, onSave }: { rows: Row[]; accountId: string | null; onSave: (body: Record<string, unknown>) => void }) {
-  const [form, setForm] = useState({ accountId: accountId ?? '', name: '', title: 'Buyer', phone: '', email: '', notes: '', isBuyer: true });
+function ContactForm({ rows, accountId, initial, onSave }: { rows: Row[]; accountId: string | null; initial?: Contact; onSave: (body: Record<string, unknown>) => void }) {
+  const [form, setForm] = useState(initial
+    ? { accountId: initial.accountId ?? '', name: initial.name, title: initial.title ?? '', phone: initial.phone ?? '', email: initial.email ?? '', notes: initial.notes ?? '', isBuyer: initial.isBuyer === true }
+    : { accountId: accountId ?? '', name: '', title: 'Buyer', phone: '', email: '', notes: '', isBuyer: true });
+  const [find, setFind] = useState('');
+  const options = storeOptions(rows, find, form.accountId);
   return (
     <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); onSave({ ...form, accountId: form.accountId || null }); }}>
-      <Select testid="cg-contact-store" label="Store" value={form.accountId} onChange={(accountId) => setForm({ ...form, accountId })} options={[['', 'No store yet'], ...rows.map((row) => [row.id, row.displayName] as [string, string])]} />
+      <input data-testid="cg-contact-store-find" className={input} type="search" aria-label="Find a store" placeholder="Find a store by name, city or license" value={find} onChange={(e) => setFind(e.target.value)} />
+      <Select testid="cg-contact-store" label="Store" value={form.accountId} onChange={(accountId) => setForm({ ...form, accountId })} options={[['', 'No store yet'], ...options]} />
+      {rows.length > STORE_CHOICES_MAX && !find.trim() ? <p className={TYPE.meta}>Showing the first {STORE_CHOICES_MAX} of {rows.length} stores. Type above to find the one you want.</p> : null}
       <input data-testid="cg-contact-name" className={input} placeholder="Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
       <input className={input} placeholder="Role" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
       <input className={input} placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
@@ -595,6 +609,19 @@ function ContactForm({ rows, accountId, onSave }: { rows: Row[]; accountId: stri
       <button type="submit" data-testid="cg-contact-save" className={`${btn} ${BTN_PRIMARY}`}>Save contact</button>
     </form>
   );
+}
+
+const STORE_CHOICES_MAX = 200;
+
+// Store choices for the contact form: filtered by the search box, capped so a
+// manager's full list stays quick, and always keeping the store already picked.
+function storeOptions(rows: Row[], find: string, picked: string): [string, string][] {
+  const q = find.trim().toLowerCase();
+  const match = (row: Row) => !q || [row.displayName, row.city, row.licenseRef, row.licenseName].some((v) => (v ?? '').toLowerCase().includes(q));
+  const list = rows.filter(match).slice(0, STORE_CHOICES_MAX);
+  const current = picked ? rows.find((row) => row.id === picked) : undefined;
+  if (current && !list.includes(current)) list.unshift(current);
+  return list.map((row) => [row.id, row.city ? `${row.displayName}, ${row.city}` : row.displayName]);
 }
 
 function AddStore({ canPriority, onSave }: { canPriority: boolean; onSave: (body: Record<string, unknown>) => void }) {

@@ -32,7 +32,7 @@ import {
   type FieldProfile,
   type PortalRow,
 } from './portalModel';
-import type { FieldActivity, FieldRoute, PortalContact, PortalStore, RouteStop, SampleDrop, SampleLine } from './portalStore';
+import type { ContactPatch, FieldActivity, FieldRoute, PortalContact, PortalStore, RouteStop, SampleDrop, SampleLine } from './portalStore';
 import type { PortalAccount } from './today';
 import type { MarketSeries } from './market';
 import { PITCH_PRICE_NOTE, pitchPoints } from './pitch';
@@ -214,6 +214,7 @@ export async function handlePortalWrite(ctx: PortalCtx): Promise<SalesResult> {
   if (action === 'save_account') return saveAccount(ctx, body);
   if (action === 'add_store') return addStore(ctx, body);
   if (action === 'add_contact') return addContact(ctx, body);
+  if (action === 'edit_contact') return editContact(ctx, body);
   if (action === 'log_activity') return logActivity(ctx, body);
   if (action === 'drop_samples') return dropSamples(ctx, body);
   if (action === 'plan_route') return planRoute(ctx, body);
@@ -398,6 +399,63 @@ async function addContact(ctx: PortalCtx, body: Record<string, unknown>): Promis
   });
   if (saved.state !== 'ok') return storeFail(saved.state);
   return { status: 201, body: { ok: true, id: saved.value.id, persisted: true } };
+}
+
+// Edits a contact or links it to a store (Nick, Dec 11 2026). Who may edit:
+// the sales manager and admins, any contact; a salesperson, contacts on their
+// own stores and the unplaced contacts they added. A new store must be one the
+// editor can see. The author of the contact is kept.
+async function editContact(ctx: PortalCtx, body: Record<string, unknown>): Promise<SalesResult> {
+  const id = typeof body.id === 'string' ? body.id : '';
+  if (!UUID.test(id)) return { status: 400, body: { ok: false, reason: 'Pick a contact.' } };
+  if (!ctx.portal.updateContact) return { status: 503, body: { ok: false, reason: 'Editing contacts is not available yet.' } };
+  const listed = await ctx.portal.listContacts();
+  if (listed.state !== 'ok') return storeFail(listed.state);
+  const found = listed.value.find((row) => row.id === id);
+  const notYours = { status: 404, body: { ok: false, reason: 'That contact is not one of yours.' } };
+  if (!found) return notYours;
+  if (found.accountId === null) {
+    if (!canSetTargets(ctx.access) && found.createdBy !== me(ctx)) return notYours;
+  } else {
+    const owned = await ownedRow(ctx, found.accountId);
+    if (isLoad(owned)) return notYours;
+  }
+
+  const patch: ContactPatch = {};
+  if ('accountId' in body) {
+    const next = body.accountId === null || body.accountId === '' ? null : typeof body.accountId === 'string' ? body.accountId : undefined;
+    if (next === undefined) return { status: 400, body: { ok: false, reason: 'Pick a store.' } };
+    if (next !== null) {
+      const owned = await ownedRow(ctx, next);
+      if (isLoad(owned)) return owned;
+    }
+    if (next !== found.accountId) patch.accountId = next;
+  }
+  if ('name' in body) {
+    const name = text(body.name, 160);
+    if (!name) return { status: 400, body: { ok: false, reason: 'Enter the contact name.' } };
+    patch.name = name;
+  }
+  const limits: [keyof ContactPatch & ('title' | 'email' | 'phone'), number, string][] = [['title', 120, 'Role'], ['email', 200, 'Email'], ['phone', 40, 'Phone']];
+  for (const [key, max, label] of limits) {
+    if (!(key in body)) continue;
+    const raw = body[key];
+    if (raw === null || raw === undefined || (typeof raw === 'string' && raw.trim() === '')) { patch[key] = null; continue; }
+    const value = text(raw, max);
+    if (!value) return { status: 400, body: { ok: false, reason: `${label} is too long.` } };
+    patch[key] = value;
+  }
+  if (typeof body.notes === 'string') patch.notes = body.notes.slice(0, 4000);
+  if (typeof body.isBuyer === 'boolean') patch.isBuyer = body.isBuyer;
+  if (Object.keys(patch).length === 0) return { status: 400, body: { ok: false, reason: 'Nothing to change.' } };
+
+  const saved = await ctx.portal.updateContact(id, patch);
+  if (saved.state !== 'ok') return storeFail(saved.state);
+  if (!saved.value) return notYours;
+  if (patch.accountId) {
+    await ctx.portal.saveActivity({ accountId: patch.accountId, kind: 'note', summary: `Contact linked: ${saved.value.name}`, note: '', happenedOn: ctx.today, actor: me(ctx) });
+  }
+  return { status: 200, body: { ok: true, id, linked: patch.accountId !== undefined, persisted: true } };
 }
 
 async function logActivity(ctx: PortalCtx, body: Record<string, unknown>): Promise<SalesResult> {
