@@ -8,7 +8,7 @@ import { BTN_BASE, BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, MODERN_LOOK, TYPE } from
 import { PlanFileDrop } from '@/components/sales/PlanFileDrop';
 import { mapsLinks } from '@/lib/sales/portalModel';
 
-type Stop = { accountId: string; name: string; city: string | null; address?: string | null; visited: boolean };
+type Stop = { accountId: string; name: string; city: string | null; county?: string | null; address?: string | null; visited: boolean };
 type RouteView = { id: string; routeOn: string; label: string; status: string; stops: Stop[] };
 
 function todayIso(): string {
@@ -16,7 +16,7 @@ function todayIso(): string {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
 
-export function PlanRoutes({ listUrl, planUrl, stopWord, order, showTerms }: { listUrl: string; planUrl: string; stopWord: string; order: string; showTerms: boolean }) {
+export function PlanRoutes({ listUrl, planUrl, stopWord, order, showTerms, editAddress = false }: { listUrl: string; planUrl: string; stopWord: string; order: string; showTerms: boolean; editAddress?: boolean }) {
   const [routes, setRoutes] = useState<RouteView[] | null>(null);
   const [reason, setReason] = useState<string | null>(null);
   const [routeOn, setRouteOn] = useState(todayIso());
@@ -83,6 +83,7 @@ export function PlanRoutes({ listUrl, planUrl, stopWord, order, showTerms }: { l
                   <button type="button" className={`${btn} ${BTN_QUIET}`} onClick={() => void edit({ routeId: route.id, op: 'move', accountId: stop.accountId, direction: 'down' }, 'Stop moved')}>Down</button>
                   <button type="button" className={`${btn} ${stop.visited ? BTN_PRIMARY : BTN_QUIET}`} onClick={() => void edit({ routeId: route.id, op: 'visit', accountId: stop.accountId, visited: !stop.visited }, 'Visit updated')}>{stop.visited ? 'Visited' : 'Mark visited'}</button>
                   <button type="button" className={`${btn} ${BTN_QUIET}`} onClick={() => void edit({ routeId: route.id, op: 'remove', accountId: stop.accountId }, 'Stop removed')}>Remove</button>
+                  {editAddress ? <AddressEdit stop={stop} onSave={(address, city) => edit({ routeId: route.id, op: 'address', accountId: stop.accountId, address, city }, 'Address saved')} /> : null}
                 </li>
               ))}
             </ol>
@@ -98,5 +99,29 @@ export function PlanRoutes({ listUrl, planUrl, stopWord, order, showTerms }: { l
         </section>
       ) : null}
     </section>
+  );
+}
+
+// The state list has no street address, so Purchasing adds one the first
+// time a farm is on a route. It is kept for every later route.
+function AddressEdit({ stop, onSave }: { stop: Stop; onSave: (address: string, city: string) => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [address, setAddress] = useState('');
+  const [city, setCity] = useState('');
+  if (!open) {
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        <span className={TYPE.meta}>{stop.address ?? (stop.county ? `No address yet, ${stop.county} County` : 'No address yet')}</span>
+        <button type="button" className={`${BTN_BASE} ${BTN_QUIET}`} onClick={() => setOpen(true)}>{stop.address ? 'Change address' : 'Add address'}</button>
+      </span>
+    );
+  }
+  return (
+    <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); void onSave(address, city).then(() => setOpen(false)); }}>
+      <input className={MODERN_LOOK.input} aria-label={`Street address for ${stop.name}`} placeholder="Street address" value={address} onChange={(event) => setAddress(event.target.value)} />
+      <input className={MODERN_LOOK.input} aria-label={`City for ${stop.name}`} placeholder="City" value={city} onChange={(event) => setCity(event.target.value)} />
+      <button type="submit" className={`${BTN_BASE} ${BTN_PRIMARY}`} disabled={!address.trim()}>Save address</button>
+      <button type="button" className={`${BTN_BASE} ${BTN_QUIET}`} onClick={() => setOpen(false)}>Cancel</button>
+    </form>
   );
 }
