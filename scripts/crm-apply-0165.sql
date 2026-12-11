@@ -10,8 +10,7 @@ begin;
 --    (sales, purchasing, marketing, admin). Null for search requests and for
 --    rows sent before 0165.
 -- 2. The insert policy (Gary, Dec 11 2026):
---    Search requests: anyone signed in to a portal (the 0160 allowlist, the
---      sales manager, salespeople, Purchasing and Marketing staff, admins).
+--    Search requests: anyone signed in to the CRM with a confirmed address.
 --    Upgrade requests, by portal:
 --      sales:      the sales manager (0158 helper) and admins
 --      purchasing: ben@, thomas@ and admins
@@ -60,13 +59,9 @@ create policy crm_portal_requests_insert on public.crm_portal_requests
         'kevin@cedargrowthco.com',
         'ops@cedargrowthco.com'
       )
-      -- Search requests: anyone signed in to a portal.
-      or kind = 'search' and (
-        public.crm_portal_is_admin()
-        or public.crm_portal_is_sales_manager()
-        or public.crm_portal_is_salesperson()
-        or public.crm_portal_email() in ('ben@cedargrowthco.com', 'robyn@cedargrowthco.com', 'torrie@cedargrowthco.com')
-      )
+      -- Search requests: anyone signed in to the CRM with a confirmed address
+      -- (checked above), whatever their portal.
+      or kind = 'search'
       -- Upgrade requests: by portal.
       or kind = 'upgrade' and (
         public.crm_portal_is_admin() and portal is not null

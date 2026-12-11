@@ -91,7 +91,8 @@ ok 'ben@cedargrowthco.com' "$BEN" upgrade "'purchasing'" 'ben cannot file a Purc
 ok 'ben@cedargrowthco.com' "$BEN" search "'purchasing'" 'ben cannot file a search'
 ok 'robyn@cedargrowthco.com' "$ROBYN" upgrade "'marketing'" 'robyn cannot file a Marketing upgrade'
 ok 'torrie@cedargrowthco.com' "$TORRIE" upgrade "'marketing'" 'torrie cannot file a Marketing upgrade'
-echo 'ok: anyone on a portal can search; each portal list and admins can file its upgrades'
+ok 'rep2@cedargrowthco.com' "$REP2" search null 'someone signed in to the CRM cannot file a search'
+echo 'ok: anyone signed in to the CRM can search; each portal list and admins can file its upgrades'
 
 no 'rep1@cedargrowthco.com' "$REP" upgrade "'sales'" 'a salesperson filed a Sales upgrade'
 no 'rep1@cedargrowthco.com' "$REP" upgrade null 'a rep filed an upgrade with no portal'
@@ -101,7 +102,6 @@ no 'ben@cedargrowthco.com' "$BEN" upgrade "'sales'" 'ben filed a Sales upgrade'
 no 'ben@cedargrowthco.com' "$BEN" upgrade "'admin'" 'ben filed an Admin upgrade'
 no 'robyn@cedargrowthco.com' "$ROBYN" upgrade "'purchasing'" 'robyn filed a Purchasing upgrade'
 no 'torrie@cedargrowthco.com' "$TORRIE" upgrade "'admin'" 'torrie filed an Admin upgrade'
-no 'rep2@cedargrowthco.com' "$REP2" search "'sales'" 'someone with no portal filed a search'
 no 'rep2@cedargrowthco.com' "$REP2" upgrade "'sales'" 'someone with no portal filed an upgrade'
 no 'gary@cedargrowthco.com' "$GARY" upgrade "'bond'" 'an unknown portal was accepted'
 set +e
@@ -120,13 +120,13 @@ run -f "${ROOT}/scripts/crm-rollback-0165.sql" >/tmp/crm-0165-rollback.log 2>&1 
 GONE=$(run -tA -c "select count(*) from information_schema.columns where table_name = 'crm_portal_requests' and column_name = 'portal';")
 BACK=$(run -tA -c "select count(*) from public.crm_portal_requests_0165_backup;")
 [ "$GONE" = "0" ] || fail 'portal column still exists'
-[ "$BACK" = "12" ] || fail "backup count ${BACK}"
+[ "$BACK" = "13" ] || fail "backup count ${BACK}"
 set +e
 as_user 'ben@cedargrowthco.com' "$BEN" "insert into public.crm_portal_requests (kind, title, body, created_by_email) values ('upgrade', 't', 'b', 'ben@cedargrowthco.com');" >/dev/null 2>&1
 AFTER=$?
 set -e
 [ "$AFTER" -ne 0 ] || fail 'rollback left ben able to insert'
-echo 'ok: rollback keeps 12 backup rows and restores the 0160 allowlist'
+echo 'ok: rollback keeps 13 backup rows and restores the 0160 allowlist'
 
 sudo -u postgres psql -d postgres -v ON_ERROR_STOP=1 -q -c "drop database if exists ${DB};" >/dev/null
 echo 'crm 0165 selftest passed'

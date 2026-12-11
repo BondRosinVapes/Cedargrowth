@@ -144,7 +144,7 @@ export async function handlePortalRequest(
   if (isResult(parsed)) return parsed;
   let input: PortalRequestInput = parsed;
   if (parsed.kind === 'search') {
-    // Search Requests: anyone signed in to a portal (Gary, Dec 11 2026). The
+    // Search Requests: anyone signed in to the CRM (Gary, Dec 11 2026). The
     // portal it came from is kept when the person can open that portal.
     const from = typeof body.portal === 'string' && (REQUEST_PORTALS as readonly string[]).includes(body.portal) ? (body.portal as RequestPortal) : null;
     const opens = from !== null && (ctx.access.isAdmin || (ctx.access.portals as readonly string[]).includes(from));

@@ -51,7 +51,7 @@ Store and account lookups in the chat are part of Sales. Someone without Sales a
 The Chat button is on all four portals (Sales, Purchasing, Marketing and Admin) for anyone signed in to that portal.
 
 - CRM Questions answers from this guide only. Everyone who can open the chat sees this tab, including reps.
-- Search Requests asks the team to look something up (a store, a lead, or market data). It sends a title, an optional area or region, and the details. It does not search the database itself. Everyone signed in to a portal sees this tab.
+- Search Requests asks the team to look something up (a store, a lead, or market data). It sends a title, an optional area or region, and the details. It does not search the database itself. Anyone signed in to the CRM can send one.
 - CRM Upgrade Requests asks for a change to a portal. It sends a title, an optional tab or area, a description, and files if wanted. Who can ask, by portal: Sales, nick@cedargrowthco.com and admins; Purchasing, ben@cedargrowthco.com, thomas@cedargrowthco.com and admins; Marketing, robyn@cedargrowthco.com, torrie@cedargrowthco.com and admins; Admin, admins only. Salespeople do not see this tab. Admins pick the portal. For a larger request, drop a Word file, an Excel file, a PDF or another file into the request box, up to 10 files of 3 MB each. Bigger files go in Google Drive, with the link pasted in the description.
 - Admins see the list of requests, each labelled by portal, for example "Purchasing upgrade".
 
