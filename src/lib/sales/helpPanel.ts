@@ -3,6 +3,8 @@
 export const HELP_PANEL_TABS = ['Search Requests', 'CRM Upgrade Requests', 'CRM Questions'] as const;
 export type HelpPanelTab = (typeof HELP_PANEL_TABS)[number];
 
-export function visibleHelpTabs(canRequest: boolean): readonly HelpPanelTab[] {
-  return canRequest ? HELP_PANEL_TABS : ['CRM Questions'];
+// Search Requests: the request allowlist. CRM Upgrade Requests: anyone who may
+// ask for upgrades to the portal they are on. CRM Questions: everyone.
+export function visibleHelpTabs(canSearch: boolean, canUpgrade: boolean = canSearch): readonly HelpPanelTab[] {
+  return HELP_PANEL_TABS.filter((tab) => (tab === 'Search Requests' ? canSearch : tab === 'CRM Upgrade Requests' ? canUpgrade : true));
 }

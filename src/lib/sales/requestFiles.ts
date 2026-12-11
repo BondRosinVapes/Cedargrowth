@@ -1,9 +1,10 @@
-// Files dropped into a portal request (0163). Gary, Nick, Kevin and ops can
-// attach files to their own requests; admins can download them. Files are kept
+// Files dropped into a portal request (0163). Anyone can attach files to their
+// own CRM Upgrade Request (Gary, Dec 10 2026); on Search Requests only Gary,
+// Nick, Kevin and ops can. Admins can download them. Files are kept
 // in the database so Claude's request runs can read them. No delete here.
 
 import { canDropFiles, normalizeEmail } from '@/lib/portals/model';
-import { isResult, portalAuthGate, readJson, writeCheck, type SalesCtx, type SalesResult } from './handlers';
+import { chatGate, isResult, readJson, writeCheck, type SalesCtx, type SalesResult } from './handlers';
 
 import { FILE_MAX_BYTES, FILES_PER_REQUEST } from './requestFileLimits';
 
@@ -16,7 +17,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 export type StoredFile = { id: string; requestId: string; name: string; mime: string | null; sizeBytes: number; uploadedByEmail: string; createdAt: string };
 
 export type RequestFileStore = {
-  requestOwner(requestId: string): Promise<{ state: 'ok'; email: string | null } | { state: 'absent' | 'failed' }>;
+  requestOwner(requestId: string): Promise<{ state: 'ok'; email: string | null; kind?: 'search' | 'upgrade' | null } | { state: 'absent' | 'failed' }>;
   countFor(requestId: string): Promise<number | null>;
   insert(row: { requestId: string; name: string; mime: string | null; data: Buffer; email: string }): Promise<{ state: 'ok'; id: string } | { state: 'absent' | 'failed' }>;
   listFor?(requestIds: string[]): Promise<{ id: string; requestId: string; name: string; sizeBytes: number }[]>;
@@ -45,10 +46,10 @@ function decodeBase64(value: unknown): Buffer | null {
 }
 
 export async function handleRequestFileUpload(ctx: SalesCtx, store: RequestFileStore): Promise<SalesResult> {
-  const gate = portalAuthGate(ctx);
+  const gate = chatGate(ctx);
   if (gate) return gate;
   const email = normalizeEmail(ctx.access.email ?? ctx.identity.email);
-  if (!email || !canDropFiles(email)) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
+  if (!email) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
   const bad = writeCheck(ctx.request);
   if (bad) return bad;
   const body = await readJson(ctx.request, FILE_JSON_BYTES);
@@ -63,6 +64,7 @@ export async function handleRequestFileUpload(ctx: SalesCtx, store: RequestFileS
   const owner = await store.requestOwner(requestId);
   if (owner.state !== 'ok') return { status: 503, body: { ok: false, reason: "Couldn't attach the file, try again." } };
   if (normalizeEmail(owner.email) !== email) return { status: 404, body: { ok: false, reason: 'Request not found.' } };
+  if (owner.kind !== 'upgrade' && !canDropFiles(email)) return { status: 403, body: { ok: false, reason: 'Not allowed' } };
   const count = await store.countFor(requestId);
   if (count === null) return { status: 503, body: { ok: false, reason: "Couldn't attach the file, try again." } };
   if (count >= FILES_PER_REQUEST) return { status: 400, body: { ok: false, reason: `Up to ${FILES_PER_REQUEST} files per request.` } };
@@ -74,7 +76,7 @@ export async function handleRequestFileUpload(ctx: SalesCtx, store: RequestFileS
 // Admins download any attachment; the person who filed the request can
 // download their own.
 export async function handleRequestFileDownload(ctx: SalesCtx, store: RequestFileStore, id: string): Promise<{ status: number; file?: StoredFile & { data: Buffer }; body?: Record<string, unknown> }> {
-  const gate = portalAuthGate(ctx);
+  const gate = chatGate(ctx);
   if (gate) return gate;
   if (!UUID.test(id)) return { status: 404, body: { ok: false, reason: 'File not found.' } };
   const email = normalizeEmail(ctx.access.email ?? ctx.identity.email);

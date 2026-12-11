@@ -88,6 +88,33 @@ export function canDropFiles(email: unknown): boolean {
   return normalized !== null && FILE_DROP_EMAILS.includes(normalized);
 }
 
+// CRM Upgrade Requests (Gary, Dec 11 2026), by portal:
+//   Sales: the sales manager (nick@) and admins. Salespeople do not file upgrades.
+//   Purchasing: purchasing staff (ben@), thomas@ and admins.
+//   Marketing: the marketing coordinators (robyn@, torrie@) and admins.
+//   Admin: admins only.
+// Admins (thomas@ is one) can file for any portal. The 0165 insert policy
+// repeats this rule.
+export const REQUEST_PORTALS = ['sales', 'purchasing', 'marketing', 'admin'] as const;
+export type RequestPortal = (typeof REQUEST_PORTALS)[number];
+
+const UPGRADE_EMAILS: Record<Exclude<RequestPortal, 'admin'>, () => readonly string[]> = {
+  sales: () => SALES_MANAGER_EMAILS,
+  purchasing: () => [...PURCHASING_EMAILS, 'thomas@cedargrowthco.com'],
+  marketing: () => MARKETING_COORDINATOR_EMAILS,
+};
+
+export function upgradePortalsFor(access: { isAdmin: boolean; email?: string | null }): RequestPortal[] {
+  if (access.isAdmin) return [...REQUEST_PORTALS];
+  const email = normalizeEmail(access.email);
+  if (!email) return [];
+  return (['sales', 'purchasing', 'marketing'] as const).filter((p) => UPGRADE_EMAILS[p]().includes(email));
+}
+
+export function canRequestUpgrade(access: { isAdmin: boolean; email?: string | null }, portal: unknown): portal is RequestPortal {
+  return typeof portal === 'string' && (upgradePortalsFor(access) as string[]).includes(portal);
+}
+
 export function canUseRequestTabs(email: unknown): boolean {
   const normalized = normalizeEmail(email);
   return normalized !== null && REQUEST_TAB_EMAILS.includes(normalized);

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { MessageCircle, Paperclip, X } from 'lucide-react';
-import { canDropFiles, canUseRequestTabs } from '@/lib/portals/model';
+import { canDropFiles, canRequestUpgrade } from '@/lib/portals/model';
 import { FILE_MAX_BYTES, FILES_PER_REQUEST } from '@/lib/sales/requestFileLimits';
 import { visibleHelpTabs, type HelpPanelTab } from '@/lib/sales/helpPanel';
 import { PORTAL_TABS } from '@/lib/sales/portalModel';
@@ -23,7 +23,7 @@ const TAB_LABEL: Record<(typeof PORTAL_TABS)[number], string> = {
 };
 
 type Turn = { role: 'user' | 'assistant'; text: string };
-type Listed = { id: string; kind: string; title: string; area: string | null; status: string; files?: { id: string; name: string; sizeBytes: number }[] };
+type Listed = { id: string; kind: string; title: string; area: string | null; portal?: ChatPortalId | null; status: string; files?: { id: string; name: string; sizeBytes: number }[] };
 
 function sizeLabel(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -74,7 +74,7 @@ function FileDrop({ id, files, onChange, onNotice }: { id: string; files: File[]
         }}
       >
         <Paperclip aria-hidden="true" className="h-4 w-4" strokeWidth={1.5} />
-        <span>Drop files here or click to choose</span>
+        <span>Drop a Word, Excel, PDF or other file here, or click to choose</span>
         <span className={TYPE.meta}>Up to {FILES_PER_REQUEST} files, 3 MB each</span>
       </label>
       <input id={id} type="file" multiple className="sr-only" onChange={(event) => { add(event.target.files); event.target.value = ''; }} />
@@ -96,10 +96,19 @@ function FileDrop({ id, files, onChange, onNotice }: { id: string; files: File[]
 
 const field = 'flex min-h-[44px] w-full border border-hairline bg-clinical px-3 py-2 text-body-s text-primary';
 
-export function HelpChat({ email, isAdmin, portal = 'sales' }: { email: string | null; isAdmin: boolean; portal?: 'sales' | 'purchasing' | 'marketing' | 'admin' }) {
-  const canRequest = canUseRequestTabs(email);
+type ChatPortalId = 'sales' | 'purchasing' | 'marketing' | 'admin';
+const CHAT_PORTAL_IDS: readonly ChatPortalId[] = ['sales', 'purchasing', 'marketing', 'admin'];
+const CHAT_PORTAL_NAME: Record<ChatPortalId, string> = { sales: 'Sales', purchasing: 'Purchasing', marketing: 'Marketing', admin: 'Admin' };
+
+export function HelpChat({ email, isAdmin, portal = 'sales' }: { email: string | null; isAdmin: boolean; portal?: ChatPortalId }) {
+  // Search Requests: anyone on the portal. CRM Upgrade Requests: the portal's
+  // own list (Sales: Nick; Purchasing: Ben and Thomas; Marketing: Robyn and
+  // Torrie) and admins, who can pick any portal. The server checks again.
+  const canRequest = true;
+  const canUpgrade = canRequestUpgrade({ isAdmin, email }, portal);
+  const [upgradePortal, setUpgradePortal] = useState<ChatPortalId>(portal);
   const canDrop = canDropFiles(email);
-  const tabs = visibleHelpTabs(canRequest);
+  const tabs = visibleHelpTabs(canRequest, canUpgrade);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<HelpPanelTab>(tabs[0]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -153,13 +162,13 @@ export function HelpChat({ email, isAdmin, portal = 'sales' }: { email: string |
       const res = await fetch('/api/sales/requests', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-cedargrowth-portal': '1' },
-        body: JSON.stringify({ kind, title, description, area: area.trim() || null }),
+        body: JSON.stringify({ kind, title, description, area: area.trim() || null, portal: kind === 'upgrade' ? upgradePortal : portal }),
       });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; reason?: string; requestId?: string | null };
       if (res.ok && body.ok) {
         const files = kind === 'search' ? searchFiles : upgradeFiles;
         let message = typeof body.message === 'string' ? body.message : 'Sent.';
-        if (canDrop && files.length) {
+        if ((kind === 'upgrade' || canDrop) && files.length) {
           if (!body.requestId) message = `${message} The files were not attached. Send them again in a new request.`;
           else {
             const failed = await attach(body.requestId, files);
@@ -280,14 +289,28 @@ export function HelpChat({ email, isAdmin, portal = 'sales' }: { email: string |
               >
                 <label className={TYPE.label} htmlFor="help-upgrade-title">Title</label>
                 <input id="help-upgrade-title" className={field} value={upgrade.title} onChange={(event) => setUpgrade({ ...upgrade, title: event.target.value })} />
+                {isAdmin ? (
+                  <>
+                    <label className={TYPE.label} htmlFor="help-upgrade-portal">Portal</label>
+                    <select id="help-upgrade-portal" className={field} value={upgradePortal} onChange={(event) => { setUpgradePortal(event.target.value as ChatPortalId); setUpgrade({ ...upgrade, area: '' }); }}>
+                      {CHAT_PORTAL_IDS.map((id) => <option key={id} value={id}>{CHAT_PORTAL_NAME[id]}</option>)}
+                    </select>
+                  </>
+                ) : (
+                  <p className={TYPE.meta}>For the {CHAT_PORTAL_NAME[portal]} portal.</p>
+                )}
                 <label className={TYPE.label} htmlFor="help-upgrade-area">Tab or area (optional)</label>
-                <select id="help-upgrade-area" className={field} value={upgrade.area} onChange={(event) => setUpgrade({ ...upgrade, area: event.target.value })}>
-                  <option value="">No tab</option>
-                  {PORTAL_TABS.map((id) => <option key={id} value={TAB_LABEL[id]}>{TAB_LABEL[id]}</option>)}
-                </select>
+                {upgradePortal === 'sales' ? (
+                  <select id="help-upgrade-area" className={field} value={upgrade.area} onChange={(event) => setUpgrade({ ...upgrade, area: event.target.value })}>
+                    <option value="">No tab</option>
+                    {PORTAL_TABS.map((id) => <option key={id} value={TAB_LABEL[id]}>{TAB_LABEL[id]}</option>)}
+                  </select>
+                ) : (
+                  <input id="help-upgrade-area" className={field} value={upgrade.area} onChange={(event) => setUpgrade({ ...upgrade, area: event.target.value })} />
+                )}
                 <label className={TYPE.label} htmlFor="help-upgrade-body">Description</label>
                 <textarea id="help-upgrade-body" className={`${field} min-h-24`} value={upgrade.description} onChange={(event) => setUpgrade({ ...upgrade, description: event.target.value })} />
-                {canDrop ? <FileDrop id="help-upgrade-files" files={upgradeFiles} onChange={setUpgradeFiles} onNotice={setNotice} /> : null}
+                <FileDrop id="help-upgrade-files" files={upgradeFiles} onChange={setUpgradeFiles} onNotice={setNotice} />
                 <button type="submit" className={`${BTN_BASE} ${BTN_PRIMARY}`} disabled={busy}>Send</button>
               </form>
             ) : null}
@@ -310,7 +333,7 @@ export function HelpChat({ email, isAdmin, portal = 'sales' }: { email: string |
                   <ul className="mt-2 flex flex-col gap-2">
                     {requests.map((row) => (
                       <li key={row.id} className={TYPE.meta}>
-                        {row.kind === 'search' ? 'Search' : 'Upgrade'}: {row.title}{row.area ? ` (${row.area})` : ''}, {row.status}
+                        {row.portal ? `${CHAT_PORTAL_NAME[row.portal]} ${row.kind === 'search' ? 'search' : 'upgrade'}` : row.kind === 'search' ? 'Search' : 'Upgrade'}: {row.title}{row.area ? ` (${row.area})` : ''}, {row.status}
                         {row.files?.length ? (
                           <span className="mt-1 flex flex-col">
                             {row.files.map((file) => (

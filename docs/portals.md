@@ -113,3 +113,7 @@ Stage, then review, then a named approver who is not the uploader, with a source
 ## Chat (all four portals)
 
 The Chat button (renamed from Help) sits bottom-right on Sales, Purchasing, Marketing and Admin. Anyone signed in to a portal can open it. CRM Questions answers from `src/lib/portals/help-guide.md`; store and account lookups stay Sales-scoped, so Purchasing and Marketing users get guide answers only. Search Requests and CRM Upgrade Requests stay limited to the request allowlist.
+
+## Chat requests per portal (0165)
+
+Search Requests: anyone signed in to the CRM; a search is labelled with the portal it came from when the person can open it. CRM Upgrade Requests, by portal: Sales, nick@ and admins; Purchasing, ben@, thomas@ and admins; Marketing, robyn@, torrie@ and admins; Admin, admins only. Salespeople do not file upgrades. Admins pick any of the four portals. Every upgrade request has a file box (Word, Excel, PDF or other, up to 10 files of 3 MB each). The admin list labels each request by portal ("Purchasing upgrade"). Migration 0165 adds `crm_portal_requests.portal` and the matching insert policy; until it is applied, the server retries without the column and only the 0160 allowlist can save requests.
