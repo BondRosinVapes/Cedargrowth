@@ -5,7 +5,7 @@
 import { resolvePortalAccess } from '../src/lib/portals/access.ts';
 import { MemoryPortalStore } from '../src/lib/sales/portalStore.ts';
 import { isOtherPortalRoute } from '../src/lib/sales/routeLabels.ts';
-import { MemoryProducerStore, NOT_ON_STATE_LIST, STATE_PAGE, fetchStateLicenses, parseStateLicenses, planRefresh, stateLicensesQuery, type StateLicense } from '../src/lib/purchasing/producers.ts';
+import { MemoryProducerStore, NOT_ON_STATE_LIST, STATE_PAGE, fetchStateLicenses, parseStateLicenses, planRefresh, stateCountQuery, stateLicensesQuery, type StateLicense } from '../src/lib/purchasing/producers.ts';
 import { groupByCounty, handleProducerFinder, handleProducerLoad, handlePurchasingPlanFile, handlePurchasingRouteEdit, handlePurchasingRoutes, type PurchasingRouteCtx } from '../src/lib/purchasing/routes.ts';
 
 let failed = 0;
@@ -26,24 +26,30 @@ const raw = [
 const state = parseStateLicenses(raw);
 check(state.length === 5, 'only active cultivator, processor, microbusiness and branding licenses are kept');
 check(!JSON.stringify(state).includes('Private Person'), 'contact names on the state list are never kept');
-check(stateLicensesQuery().includes('jskf-tt3q') && decodeURIComponent(stateLicensesQuery()).includes("license_status='Active'") && !stateLicensesQuery().includes('primary_contact'), 'the state query asks for active licenses and no contact names');
+check(stateLicensesQuery('Adult-Use Cultivator License').includes('jskf-tt3q') && new URL(stateLicensesQuery('Adult-Use Cultivator License')).searchParams.get('$where')?.includes("license_status='Active'"), 'the state query asks for active licenses');
 
-// The state site caps each call at 1,000 rows: read every page.
+// The state list is read by license type, page by page, and checked against
+// the state's own count for each type.
 {
-  const all = Array.from({ length: 2345 }, (_, i) => ({ license_number: `OCM-AUCC-${String(i).padStart(5, '0')}`, license_type: 'Adult-Use Cultivator License', license_status: 'Active', entity_name: `Farm ${i}`, county: 'Ulster' }));
-  const offsets: number[] = [];
-  const paged = (async (url: string) => {
+  const types = ['Adult-Use Cultivator License', 'Adult-Use Processor License', 'Adult-Use Microbusiness License', 'Adult-Use Processor Type Three-Branding'];
+  const sizes = [286, 327, 436, 185];
+  const all = types.flatMap((type, t) => Array.from({ length: sizes[t] }, (_, i) => ({ license_number: `OCM-${t}-${String(i).padStart(5, '0')}`, license_type: type, license_status: 'Active', entity_name: `Farm ${t}-${i}`, county: 'Ulster' })));
+  const server = (cap: number, lie = 0) => (async (url: string) => {
     const u = new URL(url);
+    const type = /license_type='([^']+)'/.exec(u.searchParams.get('$where') ?? '')?.[1] ?? '';
+    const rows = all.filter((row) => row.license_type === type);
+    if ((u.searchParams.get('$select') ?? '').startsWith('count')) return new Response(JSON.stringify([{ n: String(rows.length + lie) }]), { status: 200 });
     const offset = Number(u.searchParams.get('$offset'));
-    offsets.push(offset);
-    const limit = Math.min(Number(u.searchParams.get('$limit')), 1000);
-    return new Response(JSON.stringify(all.slice(offset, offset + limit)), { status: 200 });
+    const limit = Math.min(Number(u.searchParams.get('$limit')), cap);
+    return new Response(JSON.stringify(rows.slice(offset, offset + limit)), { status: 200 });
   }) as unknown as typeof fetch;
-  const got = await fetchStateLicenses(paged);
-  check(got?.length === 2345 && offsets.join() === '0,1000,2000' && STATE_PAGE === 1000, 'every page of the state list is read (2,345 licenses over 3 pages)');
+  check((await fetchStateLicenses(server(1000)))?.length === 1234, 'all 1,234 licenses are read, one type at a time');
+  check((await fetchStateLicenses(server(100)))?.length === 1234, 'a site that caps each call at 100 rows is read page by page');
+  check((await fetchStateLicenses(server(1000, 5))) === null, 'a type that comes back short of the state count means no load');
   let calls = 0;
-  const broken = (async () => { calls += 1; return calls === 2 ? new Response('no', { status: 500 }) : new Response(JSON.stringify(all.slice(0, 1000)), { status: 200 }); }) as unknown as typeof fetch;
-  check((await fetchStateLicenses(broken)) === null, 'a failed page means no load, never a partial list');
+  const broken = (async (url: string) => { calls += 1; return calls === 3 ? new Response('no', { status: 500 }) : server(1000)(url); }) as unknown as typeof fetch;
+  check((await fetchStateLicenses(broken)) === null && STATE_PAGE === 1000, 'a failed call means no load, never a partial list');
+  check(stateCountQuery('Adult-Use Cultivator License').includes('count') && !stateLicensesQuery('Adult-Use Cultivator License').includes('primary_contact'), 'the state queries ask for counts and no contact names');
 }
 
 const producers = new MemoryProducerStore();
