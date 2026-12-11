@@ -10,6 +10,7 @@ import { handlePortalRead, handlePortalWrite, handleRoutePlanFile, type PortalCt
 import { MemoryPortalStore } from '../src/lib/sales/portalStore.ts';
 import { matchPlanStores, nameKey, payerRank, planFileKind, planFileText, rankPlanStops, type PaymentTerms } from '../src/lib/sales/routePlanFile.ts';
 import type { PortalRow } from '../src/lib/sales/portalModel.ts';
+import { handleMarketingPlanFile, handleMarketingRouteEdit, handleMarketingRoutes, type MarketingRouteCtx } from '../src/lib/marketing/routes.ts';
 import type { SalesStore } from '../src/lib/sales/store.ts';
 import type { PortalAccount } from '../src/lib/sales/today.ts';
 import type { StoreMetrics } from '../src/lib/sales/market.ts';
@@ -124,6 +125,32 @@ const purchasing = await planPost(ben, { name: 'plan.csv', data: b64('Hudson Ros
 check(purchasing.status === 403, 'Purchasing cannot build a Sales route');
 const noHeader = await handleRoutePlanFile(ctx(rep, new Request(`${ORIGIN}/api/sales/portal/plan-file`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'p.csv', data: b64('Hudson Rosin Co') }) })));
 check(noHeader.status === 403, 'the write header is required');
+
+// Marketing routes: Robyn, Torrie and admins; every open CedarGrowth store;
+// own routes only; no dollar figures; kept out of Sales.
+{
+  const robyn = resolvePortalAccess({ email: 'robyn@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
+  const torrie = resolvePortalAccess({ email: 'torrie@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
+  const targets = accounts.map((row) => ({ id: row.id, displayName: row.displayName, city: row.city, county: row.county, status: 'prospect' as const, licenseRef: row.licenseRef, assignedRep: row.assignedRep, accountStage: row.accountStage, wave: row.wave, priority: row.priority, lastTouchAt: null }));
+  const mkt = { listTargets: async () => ({ state: 'ok' as const, value: targets }), listMarketingNotes: async () => ({ state: 'ok' as const, value: [] }) };
+  const mctx = (access: ReturnType<typeof resolvePortalAccess>, request: Request): MarketingRouteCtx => ({ enabled: true, access, identity: { email: access.email, userId: access.userId }, request, store, today: '2026-12-10', portal, signedIn: true, crm: {} as MarketingRouteCtx['crm'], mkt });
+  const mplan = (access: ReturnType<typeof resolvePortalAccess>, body: unknown) => handleMarketingPlanFile(mctx(access, new Request(`${ORIGIN}/api/marketing/routes/plan-file`, { method: 'POST', headers, body: JSON.stringify(body) })));
+  const built = await mplan(robyn, { name: 'Pop-ups.csv', data: b64(`${planText}\nSomeone Else Store`), routeOn: '2026-12-17' });
+  const order = built.body.order as { accountId: string; totalK: number | null }[];
+  check(built.status === 201 && order.some((stop) => stop.accountId === id(2)), 'Robyn builds a marketing route from a plan');
+  check(order[0].accountId === id(3) && order.every((stop) => stop.totalK === null) && !JSON.stringify(built.body).includes('999'), 'marketing routes keep the payer order and show no dollar figures');
+  const list = await handleMarketingRoutes(mctx(robyn, new Request(`${ORIGIN}/api/marketing/routes`)));
+  const mine = list.body.routes as { id: string; label: string }[];
+  check(list.status === 200 && mine.length === 1 && mine[0].label.startsWith('Pop-ups'), 'Robyn sees her route');
+  const torrieList = await handleMarketingRoutes(mctx(torrie, new Request(`${ORIGIN}/api/marketing/routes`)));
+  check((torrieList.body.routes as unknown[]).length === 0, "Torrie does not see Robyn's route");
+  const medit = (access: ReturnType<typeof resolvePortalAccess>, body: unknown) => handleMarketingRouteEdit(mctx(access, new Request(`${ORIGIN}/api/marketing/routes`, { method: 'POST', headers, body: JSON.stringify(body) })));
+  check((await medit(torrie, { routeId: built.body.id, op: 'delete' })).status === 404, "Torrie cannot change Robyn's route");
+  check((await medit(robyn, { routeId: built.body.id, op: 'visit', accountId: id(3) })).status === 200 && portal.routes.find((row) => row.id === built.body.id)?.stops.find((stop) => stop.accountId === id(3))?.visited === true, 'Robyn marks a stop visited');
+  check((await mplan(rep, { name: 'p.csv', data: b64('Hudson Rosin Co') })).status === 404 && (await mplan(ben, { name: 'p.csv', data: b64('Hudson Rosin Co') })).status === 404, 'salespeople and Purchasing cannot build marketing routes');
+  const nickView = await read(nick);
+  check(!(nickView.body.routes as { id: string }[]).some((row) => row.id === built.body.id), 'marketing routes stay out of the Sales portal, even for Nick');
+}
 
 const ui = src('src/components/sales/SalesPortal.tsx');
 check(ui.includes('<PlanFileDrop endpoint="/api/sales/portal/plan-file"'), 'the Route tab has the plan drop');

@@ -32,7 +32,7 @@ function toBase64(file: File): Promise<string> {
 // Drop a drafted plan to build a day route. Stores named in the file become
 // stops, best payers first (Prepaid, Net 15, Net 30, not set, COD), then by
 // Hoodie total sales. Lines that match no store are listed, never guessed.
-export function PlanFileDrop({ endpoint, routeOn, startFrom, returnToStart, stopWord = 'stores', onDone }: { endpoint: string; routeOn: string; startFrom?: string; returnToStart?: boolean; stopWord?: string; onDone: () => void | Promise<void> }) {
+export function PlanFileDrop({ endpoint, routeOn, startFrom, returnToStart, stopWord = 'stores', order = 'best payers first (Prepaid, Net 15, Net 30, not set, COD), then highest sales first', showSales = true, showTerms = true, onDone }: { endpoint: string; routeOn: string; startFrom?: string; returnToStart?: boolean; stopWord?: string; order?: string; showSales?: boolean; showTerms?: boolean; onDone: () => void | Promise<void> }) {
   const [file, setFile] = useState<File | null>(null);
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,7 +79,7 @@ export function PlanFileDrop({ endpoint, routeOn, startFrom, returnToStart, stop
   return (
     <section className="flex flex-col gap-2 border border-hairline bg-clinical p-4" aria-label="Route from a drafted plan">
       <h2 className={TYPE.title}>Route from a drafted plan</h2>
-      <p className={TYPE.meta}>Drop your plan ({PLAN_FILE_TYPES}). The {stopWord} it names become the stops for the date above, best payers first (Prepaid, Net 15, Net 30, not set, COD), then highest sales first.</p>
+      <p className={TYPE.meta}>Drop your plan ({PLAN_FILE_TYPES}). The {stopWord} it names become the stops for the date above, {order}.</p>
       <label
         htmlFor="plan-file-input"
         data-testid="plan-file-drop"
@@ -107,7 +107,7 @@ export function PlanFileDrop({ endpoint, routeOn, startFrom, returnToStart, stop
           <p className={TYPE.bodyStrong}>Route saved with {result.stops} stop{result.stops === 1 ? '' : 's'}.{result.leftOff ? ` ${result.leftOff} more were left off (40 stops at most).` : ''}</p>
           <ol className="flex flex-col gap-1">
             {result.order.map((stop, index) => (
-              <li key={stop.accountId} className={TYPE.meta}>{index + 1}. {stop.name}, {stop.terms ?? 'terms not set'}, {stop.totalK === null ? 'no sales figure' : `$${stop.totalK}K sales`}</li>
+              <li key={stop.accountId} className={TYPE.meta}>{[`${index + 1}. ${stop.name}`, showTerms ? stop.terms ?? 'terms not set' : null, showSales ? (stop.totalK === null ? 'no sales figure' : `$${stop.totalK}K sales`) : null].filter(Boolean).join(', ')}</li>
             ))}
           </ol>
         </div>

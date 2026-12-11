@@ -13,6 +13,7 @@ import { ACCOUNT_STAGE_LABEL, ACCOUNT_STAGES } from '@/lib/sales/stages';
 import type { Facets, HomeSummary, TargetRow } from '@/lib/marketing/model';
 import { AlertTriangle, CalendarDays, Home as HomeIcon, ListChecks, MapPin, NotebookPen, RefreshCw, Search as SearchIcon, Store, Target, UserPlus, X } from 'lucide-react';
 import { BTN_BASE, BTN_PRIMARY, BTN_QUIET, MODERN_LOOK, TYPE } from '@/components/sales/look';
+import { PlanRoutes } from '@/components/portals/PlanRoutes';
 import { Avatar, BENTO_GRID, BENTO_TILE, BENTO_TILE_HOVER, Chip, EmptyState, NOTICE, SkeletonBlock, Spinner, StatRow, TAB_BAR, priorityTone, stageTone, tabClass, tabSpanClass } from '@/components/sales/ui';
 
 const btn = BTN_BASE;
@@ -33,13 +34,14 @@ function Title({ icon: Icon, level = 2, children }: { icon: typeof Store; level?
   );
 }
 
-const TAB_ICON: Record<string, typeof Store> = { home: HomeIcon, search: SearchIcon, notes: NotebookPen, checklists: ListChecks };
+const TAB_ICON: Record<string, typeof Store> = { home: HomeIcon, search: SearchIcon, notes: NotebookPen, checklists: ListChecks, routes: MapPin };
 
 const TABS = [
   ['home', 'Home'],
   ['search', 'Target search'],
   ['notes', 'Notes'],
   ['checklists', 'Checklists'],
+  ['routes', 'Routes'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -109,6 +111,7 @@ export function MarketingWorkspace() {
         {tab === 'search' ? <Search selected={selected} onSelect={setSelected} /> : null}
         {tab === 'notes' ? <Notes onOpen={(id) => { setSelected(id); setTab('search'); }} /> : null}
         {tab === 'checklists' ? <Checklists /> : null}
+        {tab === 'routes' ? <PlanRoutes listUrl="/api/marketing/routes" planUrl="/api/marketing/routes/plan-file" stopWord="stores" order="best payers first (Prepaid, Net 15, Net 30, not set, COD), then highest sales first" showTerms /> : null}
       </div>
     </section>
   );

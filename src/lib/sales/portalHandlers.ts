@@ -36,6 +36,7 @@ import type { FieldActivity, FieldRoute, PortalContact, PortalStore, RouteStop, 
 import type { PortalAccount } from './today';
 import type { MarketSeries } from './market';
 import { PITCH_PRICE_NOTE, pitchPoints } from './pitch';
+import { isOtherPortalRoute } from './routeLabels';
 import { PAYMENT_TERMS_LABEL, PLAN_FILE_MAX_BYTES, PLAN_FILE_TYPES, PLAN_MAX_STOPS, isPaymentTerms, matchPlanStores, planFileKind, planFileText, rankPlanStops, type PaymentTerms } from './routePlanFile';
 
 export type PortalCtx = SalesCtx & {
@@ -109,7 +110,8 @@ async function load(ctx: PortalCtx): Promise<Loaded | SalesResult> {
   const contacts = contactsRes.state === 'ok' ? contactsRes.value.filter((row) => (row.accountId === null ? seesUnplaced || row.createdBy === self : ids.has(row.accountId))) : [];
   const drops = dropsRes.state === 'ok' ? dropsRes.value.filter((row) => ids.has(row.accountId)) : [];
   const owner = me(ctx);
-  const routes = routesRes.state === 'ok' ? routesRes.value.filter((row) => ctx.access.roles.includes('admin') || ctx.access.roles.includes('sales_manager') || row.ownerEmail === owner) : [];
+  // Routes made in the Marketing or Purchasing portal stay out of Sales.
+  const routes = routesRes.state === 'ok' ? routesRes.value.filter((row) => !isOtherPortalRoute(row) && (ctx.access.roles.includes('admin') || ctx.access.roles.includes('sales_manager') || row.ownerEmail === owner)) : [];
   const office = officeRes.state === 'ok' ? officeRes.value.filter((row) => row.ownerEmail === owner || ctx.access.roles.includes('admin') || ctx.access.roles.includes('sales_manager')) : [];
   const activity = activityRes.state === 'ok' ? activityRes.value.filter((row) => row.accountId === null || ids.has(row.accountId)) : [];
   return {

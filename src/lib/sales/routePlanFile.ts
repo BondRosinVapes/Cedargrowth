@@ -5,7 +5,6 @@
 // total sales, highest first. Lines that match no store are listed back, never
 // guessed. Server only.
 
-import type { PortalRow } from './portalModel';
 
 import { PAYMENT_TERMS, PAYMENT_TERMS_LABEL, PLAN_FILE_MAX_BYTES, PLAN_MAX_STOPS, isPaymentTerms, type PaymentTerms } from './routePlanLimits';
 
@@ -92,15 +91,19 @@ function licenseKey(value: string | null): string | null {
   return key.length >= 6 ? key : null;
 }
 
-export type PlanMatch = { stops: PortalRow[]; unmatched: string[]; ambiguous: string[] };
+// The few fields a plan needs from a store. Sales portal rows and the
+// Marketing target rows both fit.
+export type PlanStore = { id: string; displayName: string; city: string | null; licenseRef: string | null; licenseName?: string | null; hoodieName?: string | null; totalK: number | null };
+
+export type PlanMatch<T extends PlanStore = PlanStore> = { stops: T[]; unmatched: string[]; ambiguous: string[] };
 
 // A line matches a store when it holds the store's license number, or the
 // store's whole name (after dropping words like "dispensary" and "LLC") as
 // whole words. A name shared by several stores (chains) also needs the city
 // on the same line; otherwise the line is listed as unclear.
-export function matchPlanStores(text: string, rows: readonly PortalRow[]): PlanMatch {
-  const byLicense = new Map<string, PortalRow>();
-  const byName = new Map<string, PortalRow[]>();
+export function matchPlanStores<T extends PlanStore>(text: string, rows: readonly T[]): PlanMatch<T> {
+  const byLicense = new Map<string, T>();
+  const byName = new Map<string, T[]>();
   for (const row of rows) {
     const lic = licenseKey(row.licenseRef);
     if (lic) byLicense.set(lic, row);
@@ -114,13 +117,13 @@ export function matchPlanStores(text: string, rows: readonly PortalRow[]): PlanM
   }
   const names = [...byName.keys()].sort((a, b) => b.length - a.length);
   const seen = new Set<string>();
-  const stops: PortalRow[] = [];
+  const stops: T[] = [];
   const unmatched: string[] = [];
   const ambiguous: string[] = [];
   const lines = text.split(/\r?\n/).map((line) => line.replace(/\s+/g, ' ').trim()).filter((line) => line.length >= 3);
   for (const line of lines) {
     const compact = line.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    let found: PortalRow | null = null;
+    let found: T | null = null;
     for (const [lic, row] of byLicense) {
       if (compact.includes(lic)) {
         found = row;
@@ -159,7 +162,7 @@ export function matchPlanStores(text: string, rows: readonly PortalRow[]): PlanM
 
 // Best payers first, then Hoodie total sales highest first. A store with no
 // sales figure goes last in its payer group. Ties keep the file's order.
-export function rankPlanStops(stops: readonly PortalRow[], terms: ReadonlyMap<string, PaymentTerms>): PortalRow[] {
+export function rankPlanStops<T extends PlanStore>(stops: readonly T[], terms: ReadonlyMap<string, PaymentTerms>): T[] {
   return stops
     .map((row, index) => ({ row, index }))
     .sort((a, b) => {
