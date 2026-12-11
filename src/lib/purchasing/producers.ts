@@ -67,16 +67,21 @@ export function parseStateLicenses(rows: unknown): StateLicense[] {
   return [...out.values()];
 }
 
-// The state site returns at most 1,000 rows per call whatever $limit says,
-// so the list is read page by page until a short page comes back.
+// The state list is read one license type at a time (each type is well under
+// 1,000 licenses), page by page in case a page is capped, and each type is
+// checked against the state's own count for it. If any type comes back short
+// or any call fails, nothing is returned, so a partial list is never loaded.
 export const STATE_PAGE = 1000;
 const STATE_MAX_PAGES = 20;
 
-export function stateLicensesQuery(offset = 0): string {
-  const types = Object.keys(PRODUCER_TYPES).map((t) => `'${t}'`).join(',');
+function typeWhere(type: string): string {
+  return `license_status='Active' AND license_type='${type.replace(/'/g, "''")}'`;
+}
+
+export function stateLicensesQuery(type: string, offset = 0): string {
   const params = new URLSearchParams({
     $select: 'license_number,license_type,license_status,entity_name,county,region',
-    $where: `license_status='Active' AND license_type in(${types})`,
+    $where: typeWhere(type),
     $limit: String(STATE_PAGE),
     $offset: String(offset),
     $order: 'license_number',
@@ -84,20 +89,35 @@ export function stateLicensesQuery(offset = 0): string {
   return `${OCM_LICENSES_URL}?${params.toString()}`;
 }
 
-// Null when any page fails or the list never ends, so a partial list is
-// never loaded.
+export function stateCountQuery(type: string): string {
+  const params = new URLSearchParams({ $select: 'count(*) as n', $where: typeWhere(type) });
+  return `${OCM_LICENSES_URL}?${params.toString()}`;
+}
+
+async function getJson(fetchImpl: typeof fetch, url: string): Promise<unknown> {
+  const res = await fetchImpl(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(20_000), redirect: 'error', cache: 'no-store' });
+  if (!res.ok) throw new Error(`state list ${res.status}`);
+  return res.json();
+}
+
 export async function fetchStateLicenses(fetchImpl: typeof fetch = fetch): Promise<StateLicense[] | null> {
-  const rows: unknown[] = [];
   try {
-    for (let page = 0; page < STATE_MAX_PAGES; page += 1) {
-      const res = await fetchImpl(stateLicensesQuery(page * STATE_PAGE), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(20_000), redirect: 'error' });
-      if (!res.ok) return null;
-      const body = (await res.json()) as unknown;
-      if (!Array.isArray(body)) return null;
-      rows.push(...body);
-      if (body.length < STATE_PAGE) return parseStateLicenses(rows);
+    const rows: unknown[] = [];
+    for (const type of Object.keys(PRODUCER_TYPES)) {
+      const countBody = await getJson(fetchImpl, stateCountQuery(type));
+      const expected = Array.isArray(countBody) ? Number((countBody[0] as { n?: unknown } | undefined)?.n) : NaN;
+      if (!Number.isInteger(expected) || expected < 0) return null;
+      const got: unknown[] = [];
+      for (let page = 0; got.length < expected; page += 1) {
+        if (page >= STATE_MAX_PAGES) return null;
+        const body = await getJson(fetchImpl, stateLicensesQuery(type, got.length));
+        if (!Array.isArray(body) || body.length === 0) break;
+        got.push(...body);
+      }
+      if (got.length !== expected) return null;
+      rows.push(...got);
     }
-    return null;
+    return parseStateLicenses(rows);
   } catch {
     return null;
   }

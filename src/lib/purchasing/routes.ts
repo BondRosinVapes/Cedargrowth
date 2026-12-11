@@ -249,7 +249,7 @@ export async function handleProducerLoad(ctx: PurchasingRouteCtx): Promise<Res> 
     if (expect === null) return { status: 400, body: { ok: false, reason: 'Run the count check first.' } };
   }
   const state = await (ctx.fetchState ?? (() => fetchStateLicenses()))();
-  if (!state) return { status: 502, body: { ok: false, reason: 'The state license list could not be reached. Try again later.' } };
+  if (!state) return { status: 502, body: { ok: false, reason: 'The state license list could not be read in full, so nothing was changed. Try again in a few minutes.' } };
   if (state.length === 0) return { status: 502, body: { ok: false, reason: 'The state license list came back empty, so nothing was changed.' } };
   const current = await ctx.producers.list();
   if (current.state !== 'ok') return fail(current.state, 'Farms and producers');
