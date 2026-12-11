@@ -5,7 +5,7 @@
 import { resolvePortalAccess } from '../src/lib/portals/access.ts';
 import { MemoryPortalStore } from '../src/lib/sales/portalStore.ts';
 import { isOtherPortalRoute } from '../src/lib/sales/routeLabels.ts';
-import { MemoryProducerStore, NOT_ON_STATE_LIST, parseStateLicenses, planRefresh, stateLicensesQuery, type StateLicense } from '../src/lib/purchasing/producers.ts';
+import { MemoryProducerStore, NOT_ON_STATE_LIST, STATE_PAGE, fetchStateLicenses, parseStateLicenses, planRefresh, stateLicensesQuery, type StateLicense } from '../src/lib/purchasing/producers.ts';
 import { groupByCounty, handleProducerFinder, handleProducerLoad, handlePurchasingPlanFile, handlePurchasingRouteEdit, handlePurchasingRoutes, type PurchasingRouteCtx } from '../src/lib/purchasing/routes.ts';
 
 let failed = 0;
@@ -27,6 +27,24 @@ const state = parseStateLicenses(raw);
 check(state.length === 5, 'only active cultivator, processor, microbusiness and branding licenses are kept');
 check(!JSON.stringify(state).includes('Private Person'), 'contact names on the state list are never kept');
 check(stateLicensesQuery().includes('jskf-tt3q') && decodeURIComponent(stateLicensesQuery()).includes("license_status='Active'") && !stateLicensesQuery().includes('primary_contact'), 'the state query asks for active licenses and no contact names');
+
+// The state site caps each call at 1,000 rows: read every page.
+{
+  const all = Array.from({ length: 2345 }, (_, i) => ({ license_number: `OCM-AUCC-${String(i).padStart(5, '0')}`, license_type: 'Adult-Use Cultivator License', license_status: 'Active', entity_name: `Farm ${i}`, county: 'Ulster' }));
+  const offsets: number[] = [];
+  const paged = (async (url: string) => {
+    const u = new URL(url);
+    const offset = Number(u.searchParams.get('$offset'));
+    offsets.push(offset);
+    const limit = Math.min(Number(u.searchParams.get('$limit')), 1000);
+    return new Response(JSON.stringify(all.slice(offset, offset + limit)), { status: 200 });
+  }) as unknown as typeof fetch;
+  const got = await fetchStateLicenses(paged);
+  check(got?.length === 2345 && offsets.join() === '0,1000,2000' && STATE_PAGE === 1000, 'every page of the state list is read (2,345 licenses over 3 pages)');
+  let calls = 0;
+  const broken = (async () => { calls += 1; return calls === 2 ? new Response('no', { status: 500 }) : new Response(JSON.stringify(all.slice(0, 1000)), { status: 200 }); }) as unknown as typeof fetch;
+  check((await fetchStateLicenses(broken)) === null, 'a failed page means no load, never a partial list');
+}
 
 const producers = new MemoryProducerStore();
 const portal = new MemoryPortalStore();

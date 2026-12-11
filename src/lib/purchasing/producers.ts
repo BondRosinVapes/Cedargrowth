@@ -67,22 +67,37 @@ export function parseStateLicenses(rows: unknown): StateLicense[] {
   return [...out.values()];
 }
 
-export function stateLicensesQuery(): string {
+// The state site returns at most 1,000 rows per call whatever $limit says,
+// so the list is read page by page until a short page comes back.
+export const STATE_PAGE = 1000;
+const STATE_MAX_PAGES = 20;
+
+export function stateLicensesQuery(offset = 0): string {
   const types = Object.keys(PRODUCER_TYPES).map((t) => `'${t}'`).join(',');
   const params = new URLSearchParams({
     $select: 'license_number,license_type,license_status,entity_name,county,region',
     $where: `license_status='Active' AND license_type in(${types})`,
-    $limit: '10000',
+    $limit: String(STATE_PAGE),
+    $offset: String(offset),
     $order: 'license_number',
   });
   return `${OCM_LICENSES_URL}?${params.toString()}`;
 }
 
+// Null when any page fails or the list never ends, so a partial list is
+// never loaded.
 export async function fetchStateLicenses(fetchImpl: typeof fetch = fetch): Promise<StateLicense[] | null> {
+  const rows: unknown[] = [];
   try {
-    const res = await fetchImpl(stateLicensesQuery(), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(20_000), redirect: 'error' });
-    if (!res.ok) return null;
-    return parseStateLicenses(await res.json());
+    for (let page = 0; page < STATE_MAX_PAGES; page += 1) {
+      const res = await fetchImpl(stateLicensesQuery(page * STATE_PAGE), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(20_000), redirect: 'error' });
+      if (!res.ok) return null;
+      const body = (await res.json()) as unknown;
+      if (!Array.isArray(body)) return null;
+      rows.push(...body);
+      if (body.length < STATE_PAGE) return parseStateLicenses(rows);
+    }
+    return null;
   } catch {
     return null;
   }
