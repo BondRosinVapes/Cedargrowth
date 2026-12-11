@@ -406,7 +406,7 @@ async function main() {
     check(all.filter(([f]) => f.includes('/google/')).every(([, s]) => !/console\.(log|info|warn|error|debug)/.test(s)), 'the Google modules never write to the console');
     check(!all.some(([, s]) => /info@cedargrowthco\.com/.test(s) && /google/i.test(s) && /attendee/i.test(s)), 'no automatic info@ invite');
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { dependencies: Record<string, string> };
-    check(!Object.keys(pkg.dependencies).some((d) => d !== 'jose' && /google|oauth|jose|openid/i.test(d)), 'no new Google or OAuth dependency');
+    check(!Object.keys(pkg.dependencies).some((d) => /google|oauth|jose|openid/i.test(d)), 'no new Google or OAuth dependency');
     check(googleNotice('connected')?.text === 'Google is connected.' && googleNotice('connected')?.ok === true, 'a server caller can run googleNotice');
     check(googleNotice(undefined) === null && googleNotice(['connected']) === null && googleNotice('nope') === null, 'googleNotice ignores missing and unknown codes');
     check(googleNotice('not_set_up')?.text === `${NOT_SET_UP}.`, 'the not set up notice uses the shared line');
