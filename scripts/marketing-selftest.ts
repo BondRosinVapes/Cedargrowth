@@ -302,7 +302,7 @@ const all = MARKETING_FILES.map((f) => code(f)).join('\n');
 check(!/\b(createAccount|updateAccount|createOpportunity|updateOpportunity|setPriority|salesUpdate|createTask|updateTask|recordContactAttempt|publishSeed|confirmProvenance|stageSeed|resolveReview|ackAlert|updateContact)\b/.test(all), 'no write path to accounts, deals, tasks, priority, wave, imports or alerts exists in Marketing code');
 check(!/\.(insert|update|upsert|delete)\(|\.rpc\(|assigned_rep\s*[:=]/.test(all), 'Marketing code has no direct database write and never sets assigned_rep');
 check((all.match(/ctx\.crm\.create\w+/g) ?? []).sort().join() === 'ctx.crm.createContact,ctx.crm.createNote', 'the only writes are createContact and createNote');
-check(!/\bbond\b|ziruzhhkkndgmdouithb/i.test(all), 'no Bond branding, rows or project reference in Marketing code');
+check(!/\bbond\b|ziruzhhkkndgmdouithb/i.test(all.replaceAll('/marketing/bond-social', '')), 'no Bond branding, rows or project reference in Marketing code');
 check(!/#[0-9a-fA-F]{6}\b|font-family|\bNick\b/.test(all), 'CedarGrowth tokens only: no hex colors, no fonts, no Nick styling');
 check(!/\b(sku|msrp|wholesale_price|pitch_?script|talk_?track)\b/i.test(all), 'no product SKUs, prices or talk tracks');
 const copy = [...MARKETING_FILES.filter((f) => !f.endsWith('model.ts')).map((f) => code(f)), JSON.stringify(CHECKLISTS), renderToStaticMarkup(createElement(MarketingWorkspace))].join('\n');

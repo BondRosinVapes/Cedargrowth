@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CHECKLISTS } from '@/lib/marketing/checklists';
 import { ACCOUNT_STAGE_LABEL, ACCOUNT_STAGES } from '@/lib/sales/stages';
 import type { Facets, HomeSummary, TargetRow } from '@/lib/marketing/model';
-import { AlertTriangle, CalendarDays, Home as HomeIcon, ListChecks, MapPin, NotebookPen, RefreshCw, Search as SearchIcon, Store, Target, UserPlus, X } from 'lucide-react';
+import { AlertTriangle, CalendarDays, ExternalLink, Home as HomeIcon, ListChecks, MapPin, NotebookPen, RefreshCw, Search as SearchIcon, Store, Target, UserPlus, X } from 'lucide-react';
 import { BTN_BASE, BTN_PRIMARY, BTN_QUIET, MODERN_LOOK, TYPE } from '@/components/sales/look';
 import { PlanRoutes } from '@/components/portals/PlanRoutes';
 import { Avatar, BENTO_GRID, BENTO_TILE, BENTO_TILE_HOVER, Chip, EmptyState, NOTICE, SkeletonBlock, Spinner, StatRow, TAB_BAR, priorityTone, stageTone, tabClass, tabSpanClass } from '@/components/sales/ui';
@@ -105,6 +105,10 @@ export function MarketingWorkspace() {
             </button>
           );
         })}
+        <a href="/marketing/bond-social" target="_blank" rel="noopener noreferrer" className={`${tabClass(false)} col-span-2 md:col-auto`}>
+          <ExternalLink aria-hidden="true" className="h-4 w-4 shrink-0 text-tertiary" strokeWidth={1.75} />
+          Social Admin
+        </a>
       </nav>
       <div key={tab} className="flex flex-col gap-4 motion-safe:animate-fade">
         {tab === 'home' ? <Home onSearch={() => setTab('search')} onOpen={(id) => { setSelected(id); setTab('search'); }} /> : null}
