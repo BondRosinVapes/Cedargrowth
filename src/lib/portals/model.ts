@@ -8,8 +8,7 @@ export type Portal = (typeof PORTALS)[number];
 
 // salesperson: Sales portal, own accounts only.
 // sales_manager: Sales portal, all CedarGrowth accounts, sets per-rep targets.
-//   Nobody is assigned this role yet (Gary has not named the person). It exists
-//   so targets can be modeled without a rewrite later.
+//   nick@cedargrowthco.com holds this role (SALES_MANAGER_EMAILS).
 // purchasing: Purchasing portal only.
 // marketing: Marketing portal only (the marketing coordinator).
 // admin: all four portals.

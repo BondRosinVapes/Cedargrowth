@@ -2,7 +2,7 @@
 
 Status: draft. Slice 1 of the Sales portal sits on top of P1 (PR #90).
 
-Feature flag `PORTALS_ENABLED`: ON by default on the development site only (`VERCEL_PROJECT_PRODUCTION_URL` = `cedargrowth.vercel.app`; Gary, Dec 3 2026: "start full data mode with features on"). OFF everywhere else unless set to `true`/`1`. `false`/`0` is the kill switch, also on the dev site.
+Feature flag `PORTALS_ENABLED`: ON by default only on the production deployment of the development site (`VERCEL_ENV` = `production` and `VERCEL_PROJECT_PRODUCTION_URL` = `cedargrowth.vercel.app`; Gary, Dec 3 2026: "start full data mode with features on"). Preview deploys keep that host and stay OFF. OFF everywhere else unless set to `true`/`1` (local dev and tests use that). `false`/`0` is the kill switch, also on production.
 
 Migrations `0150` to `0154` are applied to the hosted CedarGrowth project (`gncuknpulgzqnpxtxtry`), each after Gary's explicit approval: 0150 (Dec 3 2026), 0151 and 0152 (Dec 3, 3:58 PM ET approval), 0153 (Dec 3) and 0154 (Dec 3, 9:45 PM ET approval; structure only, no data, no target metric active until Gary picks one). Local proofs: `scripts/crm-0150-selftest.sh` and its siblings. The hosted project is the only one these touch; the Bond project is never touched.
 

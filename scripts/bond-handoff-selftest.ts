@@ -15,6 +15,7 @@ import {
   HANDOFF_UNAVAILABLE,
   companyEmail,
   handleBondHandoff,
+  handoffFetchSiteAllowed,
   handoffHeaders,
   type HandoffInput,
 } from '../src/lib/marketing/bondHandoff.ts';
@@ -43,6 +44,7 @@ function input(over: Partial<HandoffInput> = {}): HandoffInput {
     roles: ['marketing'],
     canOpenMarketing: true,
     env: { CRM_HANDOFF_PRIVATE_KEY: pem },
+    fetchSite: 'same-origin',
     now: NOW,
     jti: JTI,
     ...over,
@@ -131,7 +133,15 @@ check(companyEmail('torrie@notcedargrowthco.com') === null && companyEmail('torr
   const route = readFileSync(join(root, 'src/app/marketing/bond-social/route.ts'), 'utf8');
   const ui = readFileSync(join(root, 'src/components/marketing/MarketingWorkspace.tsx'), 'utf8');
   const example = readFileSync(join(root, '.env.example'), 'utf8');
-  check(route.includes('resolvePortalSession') && route.includes('handleBondHandoff') && !/getSupabaseServerClient|SUPABASE_SECRET_KEY|service_role/.test(lib + route), 'the route uses the portal session and not a service-role client');
+  check(route.includes('resolvePortalSession') && route.includes('handleBondHandoff') && route.includes("request.headers.get('sec-fetch-site')") && !/getSupabaseServerClient|SUPABASE_SECRET_KEY|service_role/.test(lib + route), 'the route uses the portal session, passes Sec-Fetch-Site, and does not use a service-role client');
+  check(handoffFetchSiteAllowed(null) && handoffFetchSiteAllowed('') && handoffFetchSiteAllowed('same-origin') && handoffFetchSiteAllowed('none'), 'same-origin, direct navigation, and a missing Sec-Fetch-Site header are allowed');
+  check(!handoffFetchSiteAllowed('cross-site') && !handoffFetchSiteAllowed('same-site'), 'cross-site and same-site requests are rejected');
+  const cross = await handleBondHandoff(input({ fetchSite: 'cross-site' }));
+  const sameSite = await handleBondHandoff(input({ fetchSite: 'same-site' }));
+  const direct = await handleBondHandoff(input({ fetchSite: 'none', jti: '33333333-3333-4333-8333-333333333333' }));
+  const missingSite = await handleBondHandoff(input({ fetchSite: null, jti: '44444444-4444-4444-8444-444444444444' }));
+  check(cross.status === 403 && cross.body === 'Request was rejected.' && !cross.body.includes('eyJ') && sameSite.status === 403 && !sameSite.body.includes('eyJ'), 'a cross-site or same-site handoff is refused and mints no token');
+  check(direct.status === 200 && direct.body.includes('name="token"') && missingSite.status === 200 && missingSite.body.includes('name="token"'), 'direct navigation and a missing header still mint a token');
   check(!/console\.(log|info|warn|error|debug)/.test(lib + route), 'the handoff never writes to the console');
   check(!ui.includes('CRM_HANDOFF_PRIVATE_KEY') && ui.includes('href="/marketing/bond-social"') && ui.includes('BOND Social Admin') && ui.includes('target="_blank"') && ui.includes('rel="noopener noreferrer"') && !ui.includes('bondvapes.com'), 'the nav button is labeled BOND Social Admin and carries no key');
   check(example.includes('CRM_HANDOFF_PRIVATE_KEY=') && !/CRM_HANDOFF_PRIVATE_KEY=.+/.test(example), '.env.example lists the key with an empty value');

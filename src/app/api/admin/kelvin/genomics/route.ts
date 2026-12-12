@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
+import { GENOMICS_COLUMNS } from '@/lib/admin/genomics';
+import { kelvinGenomicsBody } from '@/lib/admin/kelvinGenomics';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import { currentAdmin } from '@/lib/kelvinSession';
 
-// Reads the kit lifecycle status only. Selects the operational columns
-// explicitly, never a result, so the read cannot leak data even by accident.
+// Counts by kit status only. The select is the status column and nothing else,
+// and the JSON is rebuilt from those counts. No kit, subject, consent, lab,
+// date, delivery, or result leaves this route, including for the owner.
 
 export const runtime = 'nodejs';
 
@@ -14,10 +17,10 @@ export async function GET() {
   const supabase = getSupabaseServerClient();
   if (!supabase) return NextResponse.json({ error: 'Not configured' }, { status: 503 });
 
-  const { data } = await supabase
-    .from('kelvin_kits')
-    .select('id, subject, status, consent, lab, ordered, result, delivery')
-    .order('id');
+  const { data, error } = await supabase.from('kelvin_kits').select(GENOMICS_COLUMNS).limit(100000);
+  if (error || !Array.isArray(data)) {
+    return NextResponse.json({ error: 'Genomics status could not be read.' }, { status: 503 });
+  }
 
-  return NextResponse.json({ kits: data || [] });
+  return NextResponse.json(kelvinGenomicsBody(data));
 }
