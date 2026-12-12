@@ -237,7 +237,7 @@ export default function KelvinConsole() {
           ) : wing === 'evidence' ? (
             <EvidenceWing view={view} addEvent={addEvent} flash={flash} now={nowTime} />
           ) : wing === 'genomics' ? (
-            <GenomicsWing view={view} addEvent={addEvent} flash={flash} now={nowTime} />
+            <GenomicsWing view={view} />
           ) : wing === 'security' ? (
             <SecurityWing view={view} addEvent={addEvent} flash={flash} now={nowTime} />
           ) : wing === 'warrant' ? (

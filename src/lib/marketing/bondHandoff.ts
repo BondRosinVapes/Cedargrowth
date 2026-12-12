@@ -26,9 +26,19 @@ export type HandoffInput = {
   roles: readonly string[];
   canOpenMarketing: boolean;
   env: Record<string, string | undefined>;
+  // Sec-Fetch-Site from the request. null when the header is absent.
+  fetchSite: string | null;
   now?: number;
   jti?: string;
 };
+
+// Same-origin clicks (including the Marketing tab) and direct navigation
+// (Sec-Fetch-Site: none) may mint a token. A missing header is allowed, matching
+// the portal write helpers, which treat an absent value as not cross-site.
+// same-site and cross-site are rejected. The token format is unchanged.
+export function handoffFetchSiteAllowed(site: string | null): boolean {
+  return !site || site === 'same-origin' || site === 'none';
+}
 
 export type HandoffResult = {
   status: number;
@@ -106,6 +116,7 @@ function plain(status: number, body: string, location?: string): HandoffResult {
 }
 
 export async function handleBondHandoff(input: HandoffInput): Promise<HandoffResult> {
+  if (!handoffFetchSiteAllowed(input.fetchSite)) return plain(403, 'Request was rejected.');
   if (!input.portalsEnabled) return plain(404, 'Not found');
   if (!input.signedIn) return plain(307, '', SALES_SIGNIN_PATH);
   if (input.mustChangePassword) return plain(307, '', MUST_CHANGE_PATH);

@@ -109,7 +109,7 @@ export default function LinePage({ params }: Params) {
               Cannabis DNA Test. The trait mapping opens with the test and is not
               published here yet.
             </p>
-            <ButtonLink href="/dna/traits" variant="ghost">
+            <ButtonLink href="/dna#panel" variant="ghost">
               See the thirteen traits
             </ButtonLink>
           </div>

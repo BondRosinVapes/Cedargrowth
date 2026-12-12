@@ -21,6 +21,7 @@ export async function GET(request: Request) {
     roles: session.access.roles,
     canOpenMarketing: canOpenPortal(session.access, 'marketing'),
     env: process.env,
+    fetchSite: request.headers.get('sec-fetch-site'),
   });
   const headers = handoffHeaders(result);
   if (result.location) headers.location = new URL(result.location, request.url).toString();

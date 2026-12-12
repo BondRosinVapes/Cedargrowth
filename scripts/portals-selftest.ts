@@ -53,13 +53,19 @@ const ID = (email: string | null, extra: Partial<PortalIdentity> = {}): PortalId
 });
 const CEDAR_SALES = { brand: 'cedargrowth', deskRole: 'salesperson', revokedAt: null };
 
-// ---- feature flag: ON by default on the development site only, kill switch everywhere
-check(isPortalsEnabled({}) === false, 'flag is OFF when unset and not on the development site');
-check(isPortalsEnabled({ VERCEL_PROJECT_PRODUCTION_URL: 'cedargrowth.vercel.app' }) === true, 'flag is ON by default on cedargrowth.vercel.app');
-check(isPortalsEnabled({ VERCEL_PROJECT_PRODUCTION_URL: 'cedargrowthco.com' }) === false, 'flag stays OFF by default on any other host');
-check(isPortalsEnabled({ VERCEL_PROJECT_PRODUCTION_URL: 'cedargrowth.vercel.app.evil.test' }) === false, 'host match is exact');
+// ---- feature flag: ON by default only on the production deployment of the dev host
+const PROD = { VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'cedargrowth.vercel.app' };
+check(isPortalsEnabled({}) === false, 'flag is OFF when unset and not on the production deployment');
+check(isPortalsEnabled(PROD) === true, 'flag is ON on the production deployment of cedargrowth.vercel.app');
+check(isPortalsEnabled({ VERCEL_PROJECT_PRODUCTION_URL: 'cedargrowth.vercel.app' }) === false, 'the production host alone does not turn the flag on');
+check(isPortalsEnabled({ VERCEL_PROJECT_PRODUCTION_URL: 'cedargrowth.vercel.app', VERCEL_ENV: 'preview' }) === false, 'a preview deploy stays OFF even when the production host is set');
+check(isPortalsEnabled({ VERCEL_PROJECT_PRODUCTION_URL: 'cedargrowth.vercel.app', VERCEL_ENV: 'development' }) === false, 'VERCEL_ENV development stays OFF without PORTALS_ENABLED');
+check(isPortalsEnabled({ VERCEL_ENV: 'production' }) === false, 'production on any other host stays OFF');
+check(isPortalsEnabled({ VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'cedargrowthco.com' }) === false, 'flag stays OFF by default on any other host');
+check(isPortalsEnabled({ VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'cedargrowth.vercel.app.evil.test' }) === false, 'host match is exact');
+check(isPortalsEnabled({ PORTALS_ENABLED: 'true', VERCEL_ENV: 'preview', VERCEL_PROJECT_PRODUCTION_URL: 'cedargrowth.vercel.app' }) === true, 'PORTALS_ENABLED true still turns it on for local dev and preview');
 for (const kill of ['0', 'false']) {
-  check(isPortalsEnabled({ PORTALS_ENABLED: kill, VERCEL_PROJECT_PRODUCTION_URL: 'cedargrowth.vercel.app' }) === false, `kill switch ${JSON.stringify(kill)} turns it off on the development site`);
+  check(isPortalsEnabled({ PORTALS_ENABLED: kill, ...PROD }) === false, `kill switch ${JSON.stringify(kill)} turns it off on the production deployment`);
 }
 for (const bad of ['', 'TRUE', 'yes', ' true', 'on', 'enabled']) {
   check(isPortalsEnabled({ PORTALS_ENABLED: bad }) === false, `flag stays OFF for ${JSON.stringify(bad)} off the development site`);

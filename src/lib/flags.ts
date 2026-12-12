@@ -22,16 +22,18 @@ export function isAgeGateEnabled(): boolean {
 // into the browser bundle and a deploy is not needed to flip it).
 //
 // Gary, Dec 3 2026: "start full data mode with features on". The flag is ON
-// by default on the development site only, cedargrowth.vercel.app (Vercel sets
-// VERCEL_PROJECT_PRODUCTION_URL to the project's production host). Everywhere
-// else it defaults OFF. PORTALS_ENABLED='true' or '1' turns it on anywhere;
-// PORTALS_ENABLED='false' or '0' is the kill switch and turns it off even on
-// the development site. Any other value is ignored.
+// by default only for the production deployment of cedargrowth.vercel.app.
+// Vercel also sets VERCEL_PROJECT_PRODUCTION_URL on preview deploys, so the
+// host match is not enough: VERCEL_ENV must be exactly 'production'. Preview
+// deploys stay off. PORTALS_ENABLED='true' or '1' turns it on anywhere,
+// including local dev and tests. PORTALS_ENABLED='false' or '0' is the kill
+// switch and turns it off even on production. Any other value is ignored.
 export const PORTALS_DEV_HOST = 'cedargrowth.vercel.app';
 
 export function isPortalsEnabled(env: Record<string, string | undefined> = process.env): boolean {
   const raw = env.PORTALS_ENABLED;
   if (raw === 'false' || raw === '0') return false;
   if (readBooleanFlag(raw)) return true;
-  return (env.VERCEL_PROJECT_PRODUCTION_URL ?? '').trim().toLowerCase() === PORTALS_DEV_HOST;
+  const host = (env.VERCEL_PROJECT_PRODUCTION_URL ?? '').trim().toLowerCase();
+  return host === PORTALS_DEV_HOST && env.VERCEL_ENV === 'production';
 }
