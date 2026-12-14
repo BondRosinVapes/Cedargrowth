@@ -52,6 +52,8 @@ export const TYPE = {
   LINK_ variants (an <a> is never :disabled).
 */
 export const BTN_BASE = `inline-flex min-h-[44px] items-center justify-center gap-2 rounded-tile border px-4 py-2 text-body-s font-medium leading-none cursor-pointer select-none active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 ${MOTION}`;
+// Same metrics as a button. Tabs stay square.
+export const TAB_BTN = BTN_BASE.replace('rounded-tile', 'rounded-none');
 export const BTN_PRIMARY = 'border-ink bg-ink text-inverse enabled:hover:border-cedar enabled:hover:bg-cedar enabled:hover:shadow-card enabled:active:bg-cedar/85';
 export const BTN_OUTLINE = 'border-ink bg-clinical text-primary enabled:hover:border-cedar enabled:hover:bg-cedar/10 enabled:hover:text-cedar enabled:active:bg-cedar/20';
 export const BTN_QUIET = 'border-hairline bg-clinical text-primary enabled:hover:border-cedar/50 enabled:hover:bg-cedar/5 enabled:hover:text-cedar enabled:active:bg-cedar/10';
@@ -62,13 +64,13 @@ export const LINK_BTN_QUIET = 'border-cedar/30 bg-cedar/5 text-cedar hover:borde
 
 export const MODERN_LOOK: Look = {
   btn: BTN_BASE,
-  card: 'flex flex-col gap-4 rounded-card border border-hairline/60 bg-clinical p-5 shadow-card md:p-6',
+  card: 'flex flex-col gap-4 rounded-none border border-hairline/60 bg-clinical p-5 shadow-card md:p-6',
   h2: TYPE.title,
   input: `min-h-[44px] rounded-tile border border-hairline bg-clinical px-3 py-2 text-body-s text-primary hover:border-tertiary focus:border-cedar ${MOTION}`,
-  row: 'flex flex-wrap items-center justify-between gap-3 rounded-tile bg-parchment/70 px-4 py-3 text-caption text-secondary motion-safe:transition hover:bg-bone/60',
-  notice: 'rounded-tile border border-attention/40 bg-attention/10 p-4 text-body-s text-primary',
+  row: 'flex flex-wrap items-center justify-between gap-3 rounded-none bg-parchment/70 px-4 py-3 text-caption text-secondary motion-safe:transition hover:bg-bone/60',
+  notice: 'rounded-none border border-attention/40 bg-attention/10 p-4 text-body-s text-primary',
 };
 
 // A list item tile with a gentle lift and a cedar-tinted edge on hover.
-export const ITEM_CARD = `group flex flex-wrap items-center justify-between gap-4 rounded-card border border-hairline/60 bg-clinical p-5 shadow-card motion-safe:hover:-translate-y-0.5 hover:border-cedar/40 hover:shadow-lift ${MOTION}`;
+export const ITEM_CARD = `group flex flex-wrap items-center justify-between gap-4 rounded-none border border-hairline/60 bg-clinical p-5 shadow-card motion-safe:hover:-translate-y-0.5 hover:border-cedar/40 hover:shadow-lift ${MOTION}`;
 export const ITEM_GRID = 'grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12';

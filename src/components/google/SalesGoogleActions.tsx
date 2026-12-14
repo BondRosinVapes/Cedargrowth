@@ -12,7 +12,7 @@ import { Spinner } from '@/components/sales/ui';
 import { MAX_BODY, MAX_RECIPIENTS, MAX_SUBJECT, MEETING_DURATIONS } from '@/lib/google/shared';
 
 const input = MODERN_LOOK.input;
-const PANEL = 'flex w-full max-w-editorial flex-col gap-4 rounded-card border border-cedar/40 bg-clinical p-5 shadow-lift md:p-6';
+const PANEL = 'flex w-full max-w-editorial flex-col gap-4 rounded-none border border-cedar/40 bg-clinical p-5 shadow-lift md:p-6';
 
 async function post(path: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
   try {

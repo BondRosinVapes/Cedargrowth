@@ -10,7 +10,7 @@ const btn = MODERN_LOOK.btn;
 const input = MODERN_LOOK.input;
 const card = `${BENTO_TILE} flex flex-col gap-4 p-5 hover:border-cedar/30 hover:shadow-lift motion-safe:transition motion-safe:duration-hover md:p-6`;
 const h2 = TYPE.title;
-const itemRow = 'flex flex-wrap items-center justify-between gap-3 rounded-tile bg-parchment/70 px-4 py-3 hover:bg-bone/60 motion-safe:transition motion-safe:duration-hover';
+const itemRow = 'flex flex-wrap items-center justify-between gap-3 rounded-none bg-parchment/70 px-4 py-3 hover:bg-bone/60 motion-safe:transition motion-safe:duration-hover';
 
 function Title({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
   return (
@@ -140,7 +140,7 @@ function ImportsSection({ imports, onResult }: { imports: Json | null; onResult:
         Store-level sales stay hidden until someone other than the uploader confirms they are an official Hoodie share or MCP pull. Market figures, buyer details and anything Bond-related are stripped from the target list.
       </p>
       <form
-        className="flex flex-wrap items-center gap-2 rounded-tile bg-parchment/70 p-4"
+        className="flex flex-wrap items-center gap-2 rounded-none bg-parchment/70 p-4"
         onSubmit={async (event) => {
           event.preventDefault();
           if (!file) return;

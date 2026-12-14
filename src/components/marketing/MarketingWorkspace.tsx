@@ -21,7 +21,7 @@ const input = MODERN_LOOK.input;
 const card = MODERN_LOOK.card;
 const h2 = TYPE.title;
 const lbl = `flex flex-col gap-1.5 ${TYPE.label}`;
-const inner = 'rounded-tile bg-parchment/70 p-4';
+const inner = 'rounded-none bg-parchment/70 p-4';
 const tile = `${card} hover:border-cedar/30 hover:shadow-lift motion-safe:transition motion-safe:duration-hover`;
 
 function Title({ icon: Icon, level = 2, children }: { icon: typeof Store; level?: 2 | 3; children: React.ReactNode }) {
@@ -169,7 +169,7 @@ function Home({ onSearch, onOpen }: { onSearch: () => void; onOpen: (id: string)
       </section>
       <section className={`${tile} md:col-span-6 xl:col-span-4`}>
         <Title icon={CalendarDays}>Schedule</Title>
-        <div className="flex flex-1 flex-col justify-center gap-2 rounded-tile border border-dashed border-hairline bg-parchment/50 p-5">
+        <div className="flex flex-1 flex-col justify-center gap-2 rounded-none border border-dashed border-hairline bg-parchment/50 p-5">
           <p className={TYPE.bodyStrong}>Nothing scheduled yet.</p>
           <p className={TYPE.body}>{data.schedule?.reason}</p>
         </div>
@@ -229,7 +229,7 @@ function Search({ selected, onSelect }: { selected: string | null; onSelect: (id
     <div className="flex flex-col gap-4">
       <form className={card} onSubmit={(e) => { e.preventDefault(); apply(); }}>
         <Title icon={SearchIcon}>Find stores</Title>
-        <div className="grid gap-3 rounded-tile bg-parchment/70 p-4 md:grid-cols-4 2xl:grid-cols-6">
+        <div className="grid gap-3 rounded-none bg-parchment/70 p-4 md:grid-cols-4 2xl:grid-cols-6">
           <label className={`${lbl} md:col-span-2`}>Store name or license number
             <input className={input} value={filters.q} onChange={(e) => set('q', e.target.value)} maxLength={80} />
           </label>
@@ -302,7 +302,7 @@ function Search({ selected, onSelect }: { selected: string | null; onSelect: (id
                     <Chip tone={stageTone(row.stage)}>{row.stageLabel}</Chip>
                     <Chip tone="neutral" dot={false}>Rep: {row.assignedRep ?? 'none'}</Chip>
                   </div>
-                  {row.inContact ? <p className="rounded-tile border border-attention/40 bg-attention/10 p-3 text-caption font-medium leading-normal text-primary">Already in contact: {IN_CONTACT_LABEL[row.inContact]}. Check with the assigned rep first.</p> : null}
+                  {row.inContact ? <p className="rounded-none border border-attention/40 bg-attention/10 p-3 text-caption font-medium leading-normal text-primary">Already in contact: {IN_CONTACT_LABEL[row.inContact]}. Check with the assigned rep first.</p> : null}
                   <p className={TYPE.body}>
                     {row.tier ? `Market tier ${row.tier}${row.rosinRank ? ` · rosin #${row.rosinRank} in NY` : ''}${row.vapeRank ? ` · vape #${row.vapeRank} in NY` : ''}${row.trend && row.trend !== 'unknown' ? ` · ${row.trend}` : ''}. ` : ''}{row.why}
                   </p>
@@ -355,7 +355,7 @@ function AccountDetail({ id }: { id: string }) {
           {(data.contacts ?? []).length === 0 ? <p className={TYPE.body}>No contacts yet.</p> : (
             <ul className="flex flex-col gap-2">
               {(data.contacts ?? []).map((c) => (
-                <li key={c.id} className="flex items-center gap-3 rounded-tile bg-clinical p-3 shadow-card hover:bg-cedar/5 motion-safe:transition motion-safe:duration-hover">
+                <li key={c.id} className="flex items-center gap-3 rounded-none bg-clinical p-3 shadow-card hover:bg-cedar/5 motion-safe:transition motion-safe:duration-hover">
                   <Avatar name={c.name} />
                   <div className="min-w-0">
                     <p className={TYPE.bodyStrong}>{c.name}{c.title ? `, ${c.title}` : ''}</p>
@@ -380,7 +380,7 @@ function AccountDetail({ id }: { id: string }) {
           {(data.notes ?? []).length === 0 ? <p className={TYPE.body}>No marketing notes yet.</p> : (
             <ul className="flex flex-col gap-2">
               {(data.notes ?? []).map((n) => (
-                <li key={n.id} className="flex flex-col gap-1 rounded-tile bg-clinical p-3 shadow-card hover:bg-cedar/5 motion-safe:transition motion-safe:duration-hover">
+                <li key={n.id} className="flex flex-col gap-1 rounded-none bg-clinical p-3 shadow-card hover:bg-cedar/5 motion-safe:transition motion-safe:duration-hover">
                   <p className={`${TYPE.bodyStrong} font-normal`}>{n.body}</p>
                   <p className={TYPE.meta}>{n.actor} · {n.createdAt.slice(0, 10)}</p>
                 </li>
@@ -435,7 +435,7 @@ function Checklists() {
           <div><Chip tone="cedar" dot={false}>{c.when}</Chip></div>
           <ul className="flex flex-col gap-2">
             {c.items.map((item) => (
-              <li key={item} className={`flex gap-3 rounded-tile bg-parchment/70 px-3 py-2 hover:bg-bone/60 motion-safe:transition motion-safe:duration-hover ${TYPE.bodyStrong} font-normal`}>
+              <li key={item} className={`flex gap-3 rounded-none bg-parchment/70 px-3 py-2 hover:bg-bone/60 motion-safe:transition motion-safe:duration-hover ${TYPE.bodyStrong} font-normal`}>
                 <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-pill bg-cedar" />
                 {item}
               </li>

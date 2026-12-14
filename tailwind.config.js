@@ -59,13 +59,14 @@ module.exports = {
       restore: rgb('--line-restore'),
     },
 
-    // Square geometry. Everything is rounded-none, chip is the only exception.
+    // Portal cards, tiles, and tabs use rounded-none.
+    // tile, card, and pill stay for buttons, inputs, chips, avatars,
+    // and for surfaces outside the portals (the public site).
+    // Zeroing these tokens would square those too, so the values stay.
     borderRadius: {
       none: 'var(--radius-none)',
       DEFAULT: 'var(--radius-none)',
       chip: 'var(--radius-chip)',
-      // Sales portal only (KCCC-10): soft geometry for cards, tiles and pills.
-      // Admin, Purchasing and Marketing keep square corners and never use these.
       tile: '14px',
       card: '24px',
       pill: '9999px',

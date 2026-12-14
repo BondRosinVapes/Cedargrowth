@@ -169,7 +169,7 @@ export function PurchasingWorkspace() {
 
             <section className={card}>
               <Title icon={ClipboardList}>Supplier inquiries{filter.category === 'all' ? '' : `: ${CATEGORY_LABEL[filter.category]}`}</Title>
-              <div className="flex flex-wrap items-end gap-3 rounded-tile bg-parchment/70 p-4">
+              <div className="flex flex-wrap items-end gap-3 rounded-none bg-parchment/70 p-4">
                 <label className={`min-w-[12rem] flex-1 ${lbl}`}>Search
                   <span className="relative block">
                     <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-tertiary" />
@@ -192,7 +192,7 @@ export function PurchasingWorkspace() {
                 <button type="button" className={`${btn} ${BTN_QUIET}`} onClick={() => void load()}><RefreshCw aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />Refresh</button>
               </div>
               {ranges.length > 0 ? (
-                <div className="flex flex-col gap-1 rounded-tile bg-cedar/5 p-4">
+                <div className="flex flex-col gap-1 rounded-none bg-cedar/5 p-4">
                   <p className={TYPE.meta}>Quoted prices in this category (declined left out; compared only within the same unit)</p>
                   {ranges.map((r) => <p key={r.basis} className={TYPE.bodyStrong}>{formatRange(r)}</p>)}
                 </div>
@@ -208,8 +208,8 @@ export function PurchasingWorkspace() {
                       </div>
                       <div><Chip tone="neutral" dot={false}>{categoryLabel(r)}</Chip></div>
                       <dl className="grid grid-cols-2 gap-3">
-                        <div className="rounded-tile bg-parchment/70 p-3"><dt className={TYPE.meta}>Quantity</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{qty(r)}</dd></div>
-                        <div className="rounded-tile bg-parchment/70 p-3"><dt className={TYPE.meta}>Quoted price</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{formatPrice(r.quotedPriceCents, r.priceBasis)}</dd></div>
+                        <div className="rounded-none bg-parchment/70 p-3"><dt className={TYPE.meta}>Quantity</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{qty(r)}</dd></div>
+                        <div className="rounded-none bg-parchment/70 p-3"><dt className={TYPE.meta}>Quoted price</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{formatPrice(r.quotedPriceCents, r.priceBasis)}</dd></div>
                       </dl>
                       <div className="mt-auto flex items-center justify-between gap-3">
                         <p className={TYPE.meta}>Updated <span className="tabular-nums">{r.updatedAt.slice(0, 10)}</span></p>
@@ -247,10 +247,10 @@ function InquiryDetail({ inquiry, canEdit, onClose, onSave }: { inquiry: Inquiry
         </div>
       </div>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-tile bg-parchment/70 p-4"><dt className={TYPE.meta}>Quantity</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{qty(inquiry)}</dd></div>
-        <div className="rounded-tile bg-parchment/70 p-4"><dt className={TYPE.meta}>Quoted price</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{formatPrice(inquiry.quotedPriceCents, inquiry.priceBasis)}</dd></div>
-        <div className="rounded-tile bg-parchment/70 p-4"><dt className={TYPE.meta}>Added</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{inquiry.createdAt.slice(0, 10)} by {inquiry.createdBy}</dd></div>
-        <div className="rounded-tile bg-parchment/70 p-4"><dt className={TYPE.meta}>Last change</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{inquiry.updatedAt.slice(0, 10)} by {inquiry.updatedBy}</dd></div>
+        <div className="rounded-none bg-parchment/70 p-4"><dt className={TYPE.meta}>Quantity</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{qty(inquiry)}</dd></div>
+        <div className="rounded-none bg-parchment/70 p-4"><dt className={TYPE.meta}>Quoted price</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{formatPrice(inquiry.quotedPriceCents, inquiry.priceBasis)}</dd></div>
+        <div className="rounded-none bg-parchment/70 p-4"><dt className={TYPE.meta}>Added</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{inquiry.createdAt.slice(0, 10)} by {inquiry.createdBy}</dd></div>
+        <div className="rounded-none bg-parchment/70 p-4"><dt className={TYPE.meta}>Last change</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{inquiry.updatedAt.slice(0, 10)} by {inquiry.updatedBy}</dd></div>
       </dl>
       {canEdit ? (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Change status">
@@ -260,7 +260,7 @@ function InquiryDetail({ inquiry, canEdit, onClose, onSave }: { inquiry: Inquiry
           ))}
         </div>
       ) : null}
-      <div className="rounded-tile bg-parchment/70 p-4"><p className={TYPE.meta}>Notes</p><p className={`whitespace-pre-wrap ${TYPE.bodyStrong} font-normal`}>{inquiry.notes || 'No notes.'}</p></div>
+      <div className="rounded-none bg-parchment/70 p-4"><p className={TYPE.meta}>Notes</p><p className={`whitespace-pre-wrap ${TYPE.bodyStrong} font-normal`}>{inquiry.notes || 'No notes.'}</p></div>
     </section>
   );
 }

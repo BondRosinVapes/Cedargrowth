@@ -114,7 +114,7 @@ export function SalesWorkspace({ scope, google = null }: { scope: 'all' | 'own';
 
   if (!data) return <SkeletonBlock label="Loading your accounts." />;
   const salesError = !data.ok && !DESK_TABS.includes(tab) && !MANAGER_TABS.includes(tab) && tab !== 'targets' ? (
-    <section className="flex flex-col gap-1 rounded-card border border-hairline/70 bg-clinical p-5 shadow-card">
+    <section className="flex flex-col gap-1 rounded-none border border-hairline/70 bg-clinical p-5 shadow-card">
       <p className={TYPE.bodyStrong}>{data.reason ?? 'Sales data could not be read.'}</p>
       {data.detail === 'schema_absent' ? <p className={TYPE.meta}>The Sales tables arrive with migration 0150. Nothing is missing from your accounts.</p> : null}
     </section>
@@ -266,7 +266,7 @@ export function SalesWorkspace({ scope, google = null }: { scope: 'all' | 'own';
 
         {showRecords && data.ok && tab === 'market' ? (
           <section className="flex flex-col gap-4">
-            {!data.marketReviewed ? <p className={`rounded-tile bg-parchment/70 px-4 py-3 ${TYPE.body}`}>No reviewed market data yet. Store-level sales stay hidden until Hoodie provenance is confirmed and the file is published by a named approver.</p> : null}
+            {!data.marketReviewed ? <p className={`rounded-none bg-parchment/70 px-4 py-3 ${TYPE.body}`}>No reviewed market data yet. Store-level sales stay hidden until Hoodie provenance is confirmed and the file is published by a named approver.</p> : null}
             {market === null ? <SkeletonBlock label="Loading." /> : null}
             <ol className={ITEM_GRID}>
               {(market ?? []).map((row, index, all) => (
@@ -310,7 +310,7 @@ function AccountCard({ row, scope, span, onUpdate, google = null, onGoogle }: { 
         <p className={TYPE.body}>Next: {row.nextAction}</p>
         <p className={TYPE.meta}>Why: {row.why}</p>
         {open ? (
-          <dl id={detailId} className="flex flex-wrap gap-x-6 gap-y-1 rounded-tile bg-parchment/70 px-4 py-3">
+          <dl id={detailId} className="flex flex-wrap gap-x-6 gap-y-1 rounded-none bg-parchment/70 px-4 py-3">
             <div className="flex gap-2"><dt className={TYPE.meta}>Last touch</dt><dd className={TYPE.bodyStrong}>{row.lastTouchAt ? row.lastTouchAt.slice(0, 10) : 'None yet'}</dd></div>
             {row.tier !== null ? <div className="flex gap-2"><dt className={TYPE.meta}>Tier</dt><dd className={`${TYPE.bodyStrong} tabular-nums`}>{row.tier}</dd></div> : null}
           </dl>
@@ -349,7 +349,7 @@ function InContactTab({ rows, scope, onMessage }: { rows: InContact[]; scope: 'a
         ))}
       </ul>
       <form
-        className="flex flex-col gap-3 rounded-card border border-hairline/70 bg-clinical p-5 shadow-card"
+        className="flex flex-col gap-3 rounded-none border border-hairline/70 bg-clinical p-5 shadow-card"
         onSubmit={async (event) => {
           event.preventDefault();
           setChecking(true);
@@ -363,7 +363,7 @@ function InContactTab({ rows, scope, onMessage }: { rows: InContact[]; scope: 'a
           <button type="submit" disabled={checking} className={`${btn} ${BTN_PRIMARY}`}>{checking ? <Spinner /> : null}Check</button>
         </div>
         {check ? (
-          <div className={`rounded-tile bg-parchment/70 p-4 ${TYPE.bodyStrong} font-normal`}>
+          <div className={`rounded-none bg-parchment/70 p-4 ${TYPE.bodyStrong} font-normal`}>
             {check.status === 'other_rep' ? (
               <>
                 <p>Already in contact: {String(check.otherRep)}.</p>
@@ -392,7 +392,7 @@ function UpdateForm({ account, onDone, onCancel }: { account: AccountRow; onDone
   const [busy, setBusy] = useState(false);
   return (
     <form
-      className="flex w-full max-w-editorial flex-col gap-4 rounded-card border border-cedar/40 bg-clinical p-5 shadow-lift md:p-6"
+      className="flex w-full max-w-editorial flex-col gap-4 rounded-none border border-cedar/40 bg-clinical p-5 shadow-lift md:p-6"
       onSubmit={async (event) => {
         event.preventDefault();
         setBusy(true);

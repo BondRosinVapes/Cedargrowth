@@ -124,7 +124,7 @@ export function Ring({ percent, label, size = 96, tone = 'cedar', children }: { 
 
 // Bento grid and tile. Spans are chosen by the caller (BENTO_SPAN helpers below).
 export const BENTO_GRID = 'grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12';
-export const BENTO_TILE = 'rounded-card border border-hairline/60 bg-clinical shadow-card';
+export const BENTO_TILE = 'rounded-none border border-hairline/60 bg-clinical shadow-card';
 export const BENTO_TILE_HOVER = 'motion-safe:hover:-translate-y-0.5 hover:border-hairline hover:shadow-lift motion-safe:transition motion-safe:duration-hover';
 
 // Varied spans for a list of tiles on the 12-column bento grid: the first two
@@ -165,7 +165,7 @@ export function CollapsibleTile({ title, icon: Icon, defaultOpen = true, classNa
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className={`${BENTO_TILE} ${className}`}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-card px-5 py-4 text-left md:px-6">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-none px-5 py-4 text-left md:px-6">
         <span className={`flex items-center gap-3 ${TYPE.title}`}>
           {Icon ? <span className="flex h-8 w-8 items-center justify-center rounded-tile bg-cedar/10 text-cedar"><Icon aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} /></span> : null}
           {title}
@@ -210,7 +210,7 @@ export function SkeletonBlock({ label, rows = 3 }: { label: string; rows?: numbe
     <div role="status" className="flex flex-col gap-3">
       <span className="sr-only">{label}</span>
       <div aria-hidden="true" className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: rows }, (_, i) => <div key={i} className="h-28 rounded-card bg-bone/70 motion-safe:animate-pulse" />)}
+        {Array.from({ length: rows }, (_, i) => <div key={i} className="h-28 rounded-none bg-bone/70 motion-safe:animate-pulse" />)}
       </div>
     </div>
   );
@@ -218,7 +218,7 @@ export function SkeletonBlock({ label, rows = 3 }: { label: string; rows?: numbe
 
 export function EmptyState({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-card border border-dashed border-hairline bg-parchment/50 px-6 py-10 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-none border border-dashed border-hairline bg-parchment/50 px-6 py-10 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-pill bg-clinical text-cedar shadow-card"><Icon aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} /></span>
       <p className={`max-w-prose ${TYPE.intro}`}>{children}</p>
     </div>
@@ -238,7 +238,7 @@ export function SectionHeader({ icon: Icon, title, children }: { icon?: LucideIc
 }
 
 // A quiet message strip (status lines, errors).
-export const NOTICE = 'rounded-tile border border-hairline bg-clinical p-4 text-body-s leading-relaxed text-primary shadow-card';
+export const NOTICE = 'rounded-none border border-hairline bg-clinical p-4 text-body-s leading-relaxed text-primary shadow-card';
 
 // Spinner for a button whose action is already running (UI state only).
 export function Spinner() {
@@ -252,20 +252,20 @@ export function Spinner() {
 // original wrapping row. Hover and press tints run only for a fine pointer,
 // so a tap cannot leave a highlight on a tab that is not selected.
 const FINE = '[@media(hover:hover)_and_(pointer:fine)]';
-export const TAB_BAR = 'grid w-full grid-cols-2 gap-2 rounded-card border border-hairline/60 bg-bone/50 p-2 md:flex md:flex-wrap md:items-center md:gap-1.5 md:p-1.5';
+export const TAB_BAR = 'grid w-full grid-cols-2 gap-2 rounded-none border border-hairline/60 bg-bone/50 p-2 md:flex md:flex-wrap md:items-center md:gap-1.5 md:p-1.5';
 export function tabSpanClass(index: number, count: number): string {
   return index === count - 1 && count % 2 === 1 ? ' col-span-2 md:col-auto' : '';
 }
 
 export function tabClass(active: boolean): string {
-  const base = `inline-flex min-h-[44px] w-full min-w-0 cursor-pointer items-center justify-start gap-2 whitespace-nowrap rounded-tile px-1.5 py-2 font-medium leading-none max-md:text-caption-m max-md:tracking-[0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar motion-safe:transition motion-safe:duration-hover md:w-auto md:px-3.5 md:text-body-s ${FINE}:active:translate-y-px`;
+  const base = `inline-flex min-h-[44px] w-full min-w-0 cursor-pointer items-center justify-start gap-2 whitespace-nowrap rounded-none px-1.5 py-2 font-medium leading-none max-md:text-caption-m max-md:tracking-[0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cedar motion-safe:transition motion-safe:duration-hover md:w-auto md:px-3.5 md:text-body-s ${FINE}:active:translate-y-px`;
   return active
     ? `${base} bg-clinical text-primary shadow-card ring-1 ring-hairline/70 ${FINE}:hover:bg-clinical ${FINE}:hover:text-cedar`
     : `${base} text-secondary ${FINE}:hover:bg-cedar/10 ${FINE}:hover:text-cedar ${FINE}:active:bg-cedar/20`;
 }
 
-// Card-framed table: rounded frame, calm header, roomy rows, row hover.
-export const TABLE_FRAME = 'overflow-x-auto rounded-card border border-hairline/60 bg-clinical';
+// Card-framed table: square frame, calm header, roomy rows, row hover.
+export const TABLE_FRAME = 'overflow-x-auto rounded-none border border-hairline/60 bg-clinical';
 export const TABLE = 'w-full min-w-[640px] border-collapse text-left';
 export const TH = 'bg-parchment/70 px-4 py-3 text-caption font-medium text-tertiary';
 export const TR = 'border-t border-hairline/50 align-top hover:bg-cedar/5 motion-safe:transition motion-safe:duration-hover';
@@ -287,7 +287,7 @@ export function SortHead({ label, active, dir, onSort }: { label: string; active
 // A label and a value on one line, with an optional share bar underneath.
 export function StatRow({ label, value, share }: { label: ReactNode; value: ReactNode; share?: number }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-tile px-3 py-2 hover:bg-cedar/5 motion-safe:transition motion-safe:duration-hover">
+    <div className="flex flex-col gap-1.5 rounded-none px-3 py-2 hover:bg-cedar/5 motion-safe:transition motion-safe:duration-hover">
       <p className="flex items-baseline justify-between gap-3">
         <span className={TYPE.body}>{label}</span>
         <span className={`${TYPE.bodyStrong} text-right tabular-nums`}>{value}</span>

@@ -104,7 +104,7 @@ export function TargetsPanel({ modern = false }: { modern?: boolean } = {}) {
       {message ? <p role="status" className={modern ? TYPE.bodyStrong : 'text-body-s text-primary'}>{message}</p> : null}
 
       {data.canChooseMetric ? (
-        <div className={modern ? 'flex flex-wrap items-end gap-3 rounded-tile bg-parchment/70 p-4' : 'flex flex-wrap items-end gap-2 border-t border-hairline pt-3'}>
+        <div className={modern ? 'flex flex-wrap items-end gap-3 rounded-none bg-parchment/70 p-4' : 'flex flex-wrap items-end gap-2 border-t border-hairline pt-3'}>
           <label className={modern ? `flex flex-col gap-1.5 ${TYPE.label}` : 'flex flex-col gap-1 text-caption text-secondary'}>Choose the active metric (admins)
             <select className={input} value={pick} onChange={(e) => setPick(e.target.value)}>
               <option value="">Pick a metric</option>
@@ -119,7 +119,7 @@ export function TargetsPanel({ modern = false }: { modern?: boolean } = {}) {
         modern ? (
           <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             {(data.reps ?? []).flatMap((r) => (r.lines.length === 0 ? [{ rep: r.rep, line: null as Line | null }] : r.lines.map((line) => ({ rep: r.rep, line })))).map(({ rep, line }, i) => (
-              <li key={`${rep}-${line?.metricId ?? 'none'}-${i}`} className="flex flex-col gap-3 rounded-card border border-hairline/70 bg-parchment/50 p-4">
+              <li key={`${rep}-${line?.metricId ?? 'none'}-${i}`} className="flex flex-col gap-3 rounded-none border border-hairline/70 bg-parchment/50 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-col gap-1.5">
                     {data.scope === 'own' ? null : <p className={TYPE.title}>{rep}</p>}
@@ -157,7 +157,7 @@ export function TargetsPanel({ modern = false }: { modern?: boolean } = {}) {
       )}
 
       {form ? (
-        <div className={modern ? 'flex flex-wrap items-end gap-3 rounded-tile bg-parchment/70 p-4' : 'flex flex-wrap items-end gap-2 border-t border-hairline pt-3'}>
+        <div className={modern ? 'flex flex-wrap items-end gap-3 rounded-none bg-parchment/70 p-4' : 'flex flex-wrap items-end gap-2 border-t border-hairline pt-3'}>
           <p className={modern ? `w-full ${TYPE.bodyStrong}` : 'w-full text-body-s text-primary'}>Target for {form.rep}, {data.period} starting {data.start}</p>
           <label className={modern ? `flex flex-col gap-1.5 ${TYPE.label}` : 'flex flex-col gap-1 text-caption text-secondary'}>Metric
             <select className={input} value={form.metric} onChange={(e) => setForm({ ...form, metric: e.target.value })}>

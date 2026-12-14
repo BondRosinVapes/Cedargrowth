@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
-import { BTN_GHOST, BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, MODERN_LOOK, TYPE } from './look';
+import { BTN_GHOST, BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, MODERN_LOOK, TAB_BTN, TYPE } from './look';
 import { Chip, EmptyState, SectionHeader, SkeletonBlock, priorityTone, stageTone } from './ui';
 import { ACCOUNT_STAGE_LABEL, ACCOUNT_STAGES, CHANNEL_LABEL, UPDATE_CHANNELS, UPDATE_OUTCOMES } from '@/lib/sales/stages';
 import { NY_REGIONS } from '@/lib/crm/nyRegions';
@@ -113,7 +113,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
         <div className="flex flex-col gap-3 border border-hairline bg-clinical p-3 md:flex-row md:items-center md:justify-between">
           <nav aria-label="Sales portal" className="flex flex-wrap gap-1">
             {TABS.filter((item) => !MANAGER_TABS.includes(item.id)).map((item) => (
-              <button key={item.id} type="button" data-testid={`cg-tab-${item.id}`} aria-pressed={tab === item.id} onClick={() => choose(item.id)} className={`${btn} ${tab === item.id ? BTN_PRIMARY : BTN_GHOST}`}>{item.label}</button>
+              <button key={item.id} type="button" data-testid={`cg-tab-${item.id}`} aria-pressed={tab === item.id} onClick={() => choose(item.id)} className={`${TAB_BTN} ${tab === item.id ? BTN_PRIMARY : BTN_GHOST}`}>{item.label}</button>
             ))}
           </nav>
         </div>
@@ -136,7 +136,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
       <div className="flex flex-col gap-3 border border-hairline bg-clinical p-3 md:flex-row md:items-center md:justify-between">
         <nav aria-label="Sales portal" className="flex flex-wrap gap-1">
           {tabs.map((item) => (
-            <button key={item.id} type="button" data-testid={`cg-tab-${item.id}`} aria-pressed={tab === item.id} onClick={() => choose(item.id)} className={`${btn} ${tab === item.id ? BTN_PRIMARY : BTN_GHOST}`}>{item.label}</button>
+            <button key={item.id} type="button" data-testid={`cg-tab-${item.id}`} aria-pressed={tab === item.id} onClick={() => choose(item.id)} className={`${TAB_BTN} ${tab === item.id ? BTN_PRIMARY : BTN_GHOST}`}>{item.label}</button>
           ))}
         </nav>
         <div className="flex flex-wrap items-center gap-2">

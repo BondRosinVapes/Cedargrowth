@@ -7,7 +7,7 @@ import { Chip } from '@/components/sales/ui';
 
 // Same as BENTO_TILE in sales/ui (a 'use client' module, whose constants a
 // server component cannot read).
-const BENTO_TILE = 'rounded-card border border-hairline/60 bg-clinical shadow-card';
+const BENTO_TILE = 'rounded-none border border-hairline/60 bg-clinical shadow-card';
 
 // The connect step body (P21). Server component.
 export function ConnectGoogleStep({ status, landing, email }: { status: 'not_configured' | 'unavailable' | 'disconnected' | 'connected'; landing: string; email: string | null }) {
@@ -36,7 +36,7 @@ export function ConnectGoogleStep({ status, landing, email }: { status: 'not_con
         <div className={`${BENTO_TILE} flex flex-col gap-4 p-5 md:p-6`}>
           {status === 'connected' ? <Chip tone="pass">Google is already connected</Chip> : null}
           {status === 'not_configured' || status === 'unavailable' ? (
-            <p className={`rounded-tile bg-parchment/70 px-4 py-3 ${TYPE.bodyStrong}`}>{status === 'not_configured' ? `${NOT_SET_UP}. You can connect later from your portal.` : 'The Google connection could not be read right now. You can connect later from your portal.'}</p>
+            <p className={`rounded-none bg-parchment/70 px-4 py-3 ${TYPE.bodyStrong}`}>{status === 'not_configured' ? `${NOT_SET_UP}. You can connect later from your portal.` : 'The Google connection could not be read right now. You can connect later from your portal.'}</p>
           ) : null}
           <div className="flex flex-wrap items-center gap-3">
             {status === 'disconnected' ? <ConnectGoogleButton next={landing} /> : null}

@@ -51,7 +51,7 @@ export function NotificationsPanel({ onChange, modern = false }: { onChange?: ()
   useEffect(() => { void load(); }, [load]);
 
   if (!data) return modern ? <SkeletonBlock label="Loading alerts." /> : <p className={modern ? TYPE.intro : 'text-body-m text-secondary'}>Loading alerts.</p>;
-  if (!data.ok) return <p className={modern ? 'rounded-card border border-hairline/70 bg-clinical p-5 text-body-m text-primary shadow-card' : 'border border-hairline bg-clinical p-4 text-body-m text-primary'}>{data.reason ?? 'Alerts could not be read.'}</p>;
+  if (!data.ok) return <p className={modern ? 'rounded-none border border-hairline/70 bg-clinical p-5 text-body-m text-primary shadow-card' : 'border border-hairline bg-clinical p-4 text-body-m text-primary'}>{data.reason ?? 'Alerts could not be read.'}</p>;
   const items = data.items ?? [];
   const open = items.filter((i) => !i.acknowledged);
   const done = items.filter((i) => i.acknowledged);
@@ -92,7 +92,7 @@ export function NotificationsPanel({ onChange, modern = false }: { onChange?: ()
       {showDone ? (
         <ul className="flex flex-col gap-2">
           {done.map((i) => (
-            <li key={i.key} className={modern ? `${row} rounded-tile` : row}>
+            <li key={i.key} className={row}>
               <span className={modern ? TYPE.body : 'text-body-s text-secondary'}>{i.title}: {i.detail}</span>
               <span className={modern ? TYPE.meta : 'text-caption text-tertiary'}>{i.ackedBy ? `Acknowledged by ${i.ackedBy}` : 'Acknowledged'}{i.ackedAt ? ` · ${i.ackedAt.slice(0, 10)}` : ''}</span>
             </li>
