@@ -8,7 +8,7 @@ import { crmStorageDetail } from '@/lib/crm/engine';
 import type { StoreResult } from '@/lib/crm/store';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import { PAGE_SIZE, pageAll } from '@/lib/crm/paging';
-import { isAccountStage } from './stages';
+import { isAccountStage, type AccountStage } from './stages';
 import { e2eEnabled, e2eSalesStore } from './e2eWorld';
 
 const ACCOUNT_LIST_BOUND = 20_000;
@@ -63,6 +63,8 @@ export type ReviewItem = {
 
 export interface SalesStore {
   listAccounts(): Promise<StoreResult<PortalAccount[]>>;
+  // One account, including closed. Used so a manager update cannot reopen a closed store by changing its stage.
+  accountCore?(accountId: string): Promise<StoreResult<{ status: string; accountStage: AccountStage | null } | null>>;
   salesUpdate(call: SalesUpdateCall): Promise<StoreResult<SalesUpdateResult>>;
   findByLicense(license: string): Promise<StoreResult<{ id: string; displayName: string; assignedRep: string | null } | null>>;
   recordContactAttempt(accountId: string, actorEmail: string, recipients: string[]): Promise<StoreResult<{ otherRep: string | null; alertId: string | null }>>;
@@ -268,6 +270,13 @@ export class SupabaseSalesStore implements SalesStore {
     if (!paged.ok) return failed(paged.error as { code?: string; message?: string } | null);
     if (paged.value.truncated) console.error('sales account list was cut at its bound', { shown: paged.value.rows.length, total: paged.value.total });
     return { state: 'ok', value: paged.value.rows.map(mapAccount).filter((row): row is PortalAccount => row !== null) };
+  }
+
+  async accountCore(accountId: string): Promise<StoreResult<{ status: string; accountStage: AccountStage | null } | null>> {
+    const { data, error } = await this.db.from('crm_accounts').select('status,account_stage').eq('id', accountId).eq('brand', 'cedargrowth').maybeSingle();
+    if (error || !data) return error ? failed(error) : { state: 'ok', value: null };
+    const row = data as Record<string, unknown>;
+    return { state: 'ok', value: { status: String(row.status ?? ''), accountStage: isAccountStage(row.account_stage) ? row.account_stage : null } };
   }
 
   async salesUpdate(call: SalesUpdateCall): Promise<StoreResult<SalesUpdateResult>> {

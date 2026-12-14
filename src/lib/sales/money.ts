@@ -5,7 +5,8 @@ export function formatDollars(dollars: number | null): string {
   if (dollars === null || !Number.isFinite(dollars)) return 'None';
   const sign = dollars < 0 ? '-' : '';
   const abs = Math.abs(dollars);
-  if (abs >= 1_000_000) {
+  // 999,500 rounds to 1000 in the thousands column. Show that as $1M.
+  if (abs >= 999_500) {
     const millions = abs / 1_000_000;
     const digits = millions >= 100 ? 0 : 2;
     return `${sign}$${trimZeros(millions.toFixed(digits))}M`;

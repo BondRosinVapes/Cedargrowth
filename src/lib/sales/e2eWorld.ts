@@ -118,7 +118,7 @@ export function e2ePortalStore(): PortalStore | null {
   return getWorld().portal;
 }
 
-export function e2eCreateAccount(): ((input: { displayName: string; city: string | null; county: string | null; street: string | null; postalCode: string | null; assignedRep: string; notes: string }) => Promise<StoreResult<{ id: string }>>) | undefined {
+export function e2eCreateAccount(): ((input: { displayName: string; city: string | null; county: string | null; street: string | null; postalCode: string | null; assignedRep: string; actor: string; notes: string }) => Promise<StoreResult<{ id: string }>>) | undefined {
   if (!e2eEnabled()) return undefined;
   return async (input) => {
     const { accounts } = getWorld();

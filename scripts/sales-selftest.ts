@@ -54,6 +54,22 @@ check(!('error' in p3) && p3.accountStage === 'not_a_fit' && p3.followUpOn === n
 const p4 = planUpdate({ channel: 'email', outcome: 'left_samples', accountStage: 'vendor_setup', followUpOn: '2026-12-20', nextStep: 'Send menu' }, TODAY);
 check(!('error' in p4) && p4.accountStage === 'vendor_setup' && p4.followUpOn === '2026-12-20' && p4.nextStep === 'Send menu', 'rep overrides stage, date and next step');
 check('error' in planUpdate({ channel: 'fax', outcome: 'pitched' }, TODAY) && 'error' in planUpdate({ channel: 'visit', outcome: 'x' }, TODAY) && 'error' in planUpdate({ channel: 'visit', outcome: 'pitched', followUpOn: '2026-12-01' }, TODAY) && 'error' in planUpdate({ channel: 'visit', outcome: 'pitched', accountStage: 'won' }, TODAY), 'bad channel, outcome, past date and unknown stage are refused');
+const useDate = planUpdate({ channel: 'visit', outcome: 'pitched', followUpOn: '3' }, TODAY);
+check(!('error' in useDate) && useDate.followUpOn === '2026-12-13', 'follow-up option 3 means use the date field, and an empty date keeps the outcome default');
+const noBack = planUpdate({ channel: 'visit', outcome: 'pitched' }, TODAY, 'active_account');
+check(!('error' in noBack) && noBack.accountStage === null, 'a pitch does not move an active account backward');
+const reengage = planUpdate({ channel: 'visit', outcome: 'pitched' }, TODAY, 'lapsed');
+check(!('error' in reengage) && reengage.accountStage === 'pitched', 'a pitch can bring a lapsed store back');
+const reorderLapsed = planUpdate({ channel: 'visit', outcome: 'placed_order' }, TODAY, 'lapsed');
+check(!('error' in reorderLapsed) && reorderLapsed.accountStage === 'active_account', 'an order on a lapsed store resolves to active account');
+const firstOrder = planUpdate({ channel: 'visit', outcome: 'placed_order' }, TODAY, 'pitched');
+check(!('error' in firstOrder) && firstOrder.accountStage === 'first_order', 'a first order on an earlier store stays first order');
+const notNow = planUpdate({ channel: 'visit', outcome: 'not_now' }, TODAY, 'active_account');
+check(!('error' in notNow) && notNow.accountStage === 'not_now', 'not now applies as chosen');
+const notFit = planUpdate({ channel: 'visit', outcome: 'not_a_fit' }, TODAY, 'sampling');
+check(!('error' in notFit) && notFit.accountStage === 'not_a_fit', 'not a fit applies as chosen');
+const picked = planUpdate({ channel: 'visit', outcome: 'pitched', accountStage: 'target' }, TODAY, 'active_account');
+check(!('error' in picked) && picked.accountStage === 'target', 'a stage the rep picks on purpose is kept');
 
 // ---- Today
 const A = (over: Partial<PortalAccount>): PortalAccount => ({
@@ -161,7 +177,7 @@ if (seedDir && existsSync(join(seedDir, files.target_list))) {
 
 // ---- handlers with a fake store
 type Calls = { updates: SalesUpdateCall[]; staged: number; published: string[]; priority: number; attempts: number };
-function fakeStore(accounts: PortalAccount[], metrics: StoreMetrics[] = [], calls: Calls = { updates: [], staged: 0, published: [], priority: 0, attempts: 0 }): SalesStore & { calls: Calls } {
+function fakeStore(accounts: PortalAccount[], metrics: StoreMetrics[] = [], calls: Calls = { updates: [], staged: 0, published: [], priority: 0, attempts: 0 }, cores?: Record<string, { status: string; accountStage: PortalAccount['accountStage'] }>): SalesStore & { calls: Calls } {
   return {
     calls,
     async listAccounts() { return { state: 'ok', value: accounts }; },
@@ -185,6 +201,7 @@ function fakeStore(accounts: PortalAccount[], metrics: StoreMetrics[] = [], call
     async listSeedRuns() { return { state: 'ok', value: [] }; },
     async reviewOpen() { return { state: 'ok', value: [] }; },
     async resolveReview() { return { state: 'ok', value: 'ok' }; },
+    ...(cores ? { async accountCore(id: string) { return { state: 'ok' as const, value: cores[id] ?? null }; } } : {}),
   };
 }
 const U1 = '11111111-1111-4111-8111-111111111111';
@@ -227,6 +244,10 @@ check(deny.status === 404, 'a rep cannot update another rep\'s account');
 const st2 = fakeStore(ACCTS);
 await handleUpdate(ctx(admin, req('POST', '/api/sales/update', { accountId: U2, channel: 'call', outcome: 'got_buyer' }), st2));
 check(st2.calls.updates[0].enforceOwner === false && st2.calls.updates[0].detectCrossover === false, 'an admin update skips the owner check and crossover detection');
+const closedCalls: Calls = { updates: [], staged: 0, published: [], priority: 0, attempts: 0 };
+const closedStore = fakeStore(ACCTS, [], closedCalls, { [U1]: { status: 'closed', accountStage: 'pitched' } });
+const closedUpd = await handleUpdate(ctx(admin, req('POST', '/api/sales/update', { accountId: U1, channel: 'visit', outcome: 'pitched' }), closedStore));
+check(closedUpd.status === 409 && closedCalls.updates.length === 0, 'a manager cannot update a closed store');
 
 const cc = await handleContactCheck(ctx(rep, req('POST', '/api/sales/contact-check', { license: 'ocm-t-2' }), st1));
 check(cc.body.status === 'other_rep' && cc.body.otherRep === 'rep2@cedargrowthco.com' && cc.body.recorded === false && st1.calls.attempts === 0, 'contact check names the rep already on the store and records nothing until asked');

@@ -68,6 +68,7 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
   const [notes, setNotes] = useState('');
   const [pending, setPending] = useState<Pending[]>([]);
   const [message, setMessage] = useState('');
+  const [checkingIn, setCheckingIn] = useState(false);
   const [recorder, setRecorder] = useState<MediaRecorder | null>(null);
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const today = new Date().toISOString().slice(0, 10);
@@ -119,7 +120,9 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
   const account = accounts.find((row) => row.id === accountId) ?? null;
 
   async function checkIn() {
-    if (!account) return;
+    if (!account || checkingIn) return;
+    setCheckingIn(true);
+    try {
     const json = await trySend({
       label: 'Check in',
       path: '/api/admin/crm/visits',
@@ -128,6 +131,9 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
     });
     const visit = json?.visit as { id?: string } | undefined;
     if (visit?.id) setVisitId(visit.id);
+    } finally {
+      setCheckingIn(false);
+    }
   }
 
   async function addLocation() {
@@ -234,7 +240,7 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
           </div>
           <textarea value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={2000} className={`${field} min-h-[88px] py-3`} placeholder="Notes" />
           <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-            <button type="button" onClick={checkIn} className={solid}>Check in</button>
+            <button type="button" onClick={checkIn} className={solid} disabled={checkingIn}>Check in</button>
             <button type="button" onClick={addLocation} className={tap}>Add my location</button>
             <label className={tapLabel}>Add shelf photo
               <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(event) => uploadPhoto(event.target.files?.[0])} />

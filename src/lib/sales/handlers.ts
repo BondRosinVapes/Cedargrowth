@@ -11,7 +11,7 @@ import { denyUnlessAdmin } from '@/lib/portals/adminOnly';
 import { normalizeEmail } from '@/lib/portals/model';
 import { filterAccountsForViewer, type RepIdentity } from '@/lib/portals/ownership';
 import type { StoreResult } from '@/lib/crm/store';
-import { ACCOUNT_STAGE_LABEL, nextActionFor, planUpdate } from './stages';
+import { ACCOUNT_STAGE_LABEL, nextActionFor, planUpdate, type AccountStage } from './stages';
 import { buildToday, type PortalAccount } from './today';
 import { findOpportunities, rankStores, tierFor, whyLine, momentum, type StoreMetrics } from './market';
 import { AUTO_APPROVAL_ENABLED, suggestPriority } from './thresholds';
@@ -198,7 +198,14 @@ export async function handleUpdate(ctx: SalesCtx): Promise<SalesResult> {
   if (isResult(body)) return body;
   const accountId = typeof body.accountId === 'string' ? body.accountId : '';
   if (!UUID.test(accountId)) return { status: 400, body: { ok: false, reason: 'Pick an account.' } };
-  const plan = planUpdate(body, ctx.today);
+  let currentStage: AccountStage | null = null;
+  if (ctx.store.accountCore) {
+    const core = await ctx.store.accountCore(accountId);
+    if (core.state !== 'ok') return storeFail(core.state);
+    if (core.value?.status === 'closed') return { status: 409, body: { ok: false, reason: 'That store is closed.' } };
+    currentStage = core.value?.accountStage ?? null;
+  }
+  const plan = planUpdate(body, ctx.today, currentStage);
   if ('error' in plan) return { status: 400, body: { ok: false, reason: plan.error } };
   const scope = accountScopeFor(ctx.access);
   if (scope === 'none') return NOT_FOUND;

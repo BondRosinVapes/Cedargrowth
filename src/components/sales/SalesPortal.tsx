@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { BTN_GHOST, BTN_OUTLINE, BTN_PRIMARY, BTN_QUIET, MODERN_LOOK, TYPE } from './look';
 import { Chip, EmptyState, SectionHeader, SkeletonBlock, priorityTone, stageTone } from './ui';
@@ -39,6 +39,7 @@ type Bundle = {
 };
 
 const btn = MODERN_LOOK.btn;
+const SaveFlight = createContext<string | null>(null);
 const input = MODERN_LOOK.input;
 const TABS: { id: PortalTab; label: string }[] = [
   { id: 'today', label: 'Today' }, { id: 'pipeline', label: 'Pipeline' }, { id: 'accounts', label: 'Accounts' }, { id: 'contacts', label: 'Contacts' },
@@ -67,6 +68,8 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
   }
   const [data, setData] = useState<Bundle | null>(null);
   const [status, setStatus] = useState('All changes saved');
+  const flightRef = useRef<string | null>(null);
+  const [flight, setFlight] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<null | 'update' | 'contact' | 'editContact' | 'store' | 'add' | 'samples' | 'activity' | 'pitch' | 'quick'>(null);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [quickId, setQuickId] = useState<string | null>(null);
@@ -93,17 +96,25 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
     return () => window.removeEventListener('hashchange', apply);
   }, [controlled]);
 
-  async function run(body: Record<string, unknown>, done: string) {
-    setStatus('Saving');
-    const res = await post(body);
-    if (!res.ok && res.persisted !== true) {
-      setStatus(String(res.reason ?? 'Not saved'));
+  async function run(body: Record<string, unknown>, done: string, id = String(body.action ?? 'save')) {
+    if (flightRef.current) return { ok: false, reason: 'Saving' };
+    flightRef.current = id;
+    setFlight(id);
+    try {
+      setStatus('Saving');
+      const res = await post(body);
+      if (!res.ok && res.persisted !== true) {
+        setStatus(String(res.reason ?? 'Not saved'));
+        return res;
+      }
+      const extra = [res.priorityReason, res.termsReason].filter((v): v is string => typeof v === 'string').map((v) => ` ${v}`).join('') || (typeof res.message === 'string' ? ` ${res.message}` : '');
+      setStatus(`${done}${extra}`.trim());
+      await load();
       return res;
+    } finally {
+      flightRef.current = null;
+      setFlight(null);
     }
-    const extra = [res.priorityReason, res.termsReason].filter((v): v is string => typeof v === 'string').map((v) => ` ${v}`).join('') || (typeof res.message === 'string' ? ` ${res.message}` : '');
-    setStatus(`${done}${extra}`.trim());
-    await load();
-    return res;
   }
 
   if (!data) return <SkeletonBlock label="Loading your accounts." />;
@@ -132,6 +143,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
   const tabs = TABS.filter((item) => !MANAGER_TABS.includes(item.id) || data.canSetPriority === true);
 
   return (
+    <SaveFlight.Provider value={flight}>
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3 border border-hairline bg-clinical p-3 md:flex-row md:items-center md:justify-between">
         <nav aria-label="Sales portal" className="flex flex-wrap gap-1">
@@ -159,15 +171,16 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
       {tab === 'salespeople' && data.canSetPriority ? <Salespeople districts={data.districts ?? null} run={run} /> : null}
 
       {drawer === 'update' ? <Drawer title="Update a store" onClose={() => setDrawer(null)}><UpdateSearch rows={rows} onPick={(id) => { setQuickId(id); setDrawer('quick'); }} /></Drawer> : null}
-      {drawer === 'quick' && quickId ? <Drawer title="Quick update" onClose={() => setDrawer(null)}><Quick row={rows.find((item) => item.id === quickId) ?? null} onSave={async (body) => { const res = await run({ action: 'quick_update', accountId: quickId, ...body }, 'Update saved'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
-      {drawer === 'contact' ? <Drawer title="Add a contact" onClose={() => setDrawer(null)}><ContactForm rows={rows} accountId={storeId} onSave={async (body) => { const res = await run({ action: 'add_contact', ...body }, 'Contact saved'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
-      {drawer === 'editContact' && editing ? <Drawer title={editing.accountId ? 'Edit contact' : 'Link contact to a store'} onClose={() => setDrawer(null)}><ContactForm key={editing.id} rows={rows} accountId={editing.accountId} initial={editing} onSave={async (body) => { const res = await run({ action: 'edit_contact', id: editing.id, ...body }, body.accountId && body.accountId !== editing.accountId ? 'Contact linked' : 'Contact saved'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
-      {drawer === 'add' ? <Drawer title="Add a store" onClose={() => setDrawer(null)}><AddStore canPriority={!!data.canSetPriority} onSave={async (body) => { const res = await run({ action: 'add_store', ...body }, 'Store added'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
+      {drawer === 'quick' && quickId ? <Drawer title="Quick update" onClose={() => setDrawer(null)}><Quick row={rows.find((item) => item.id === quickId) ?? null} onSave={async (body) => { const res = await run({ action: 'quick_update', accountId: quickId, ...body }, 'Update saved', 'quick_update'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
+      {drawer === 'contact' ? <Drawer title="Add a contact" onClose={() => setDrawer(null)}><ContactForm rows={rows} accountId={storeId} onSave={async (body) => { const res = await run({ action: 'add_contact', ...body }, 'Contact saved', 'add_contact'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
+      {drawer === 'editContact' && editing ? <Drawer title={editing.accountId ? 'Edit contact' : 'Link contact to a store'} onClose={() => setDrawer(null)}><ContactForm key={editing.id} rows={rows} accountId={editing.accountId} initial={editing} onSave={async (body) => { const res = await run({ action: 'edit_contact', id: editing.id, ...body }, body.accountId && body.accountId !== editing.accountId ? 'Contact linked' : 'Contact saved', 'edit_contact'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
+      {drawer === 'add' ? <Drawer title="Add a store" onClose={() => setDrawer(null)}><AddStore canPriority={!!data.canSetPriority} onSave={async (body) => { const res = await run({ action: 'add_store', ...body }, 'Store added', 'add_store'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
       {drawer === 'pitch' ? <Drawer title="Pitch sheet" onClose={() => setDrawer(null)}><Pitch rows={rows} route={data.todayRoute ?? null} /></Drawer> : null}
-      {drawer === 'store' && store ? <Drawer title={store.displayName} onClose={() => setDrawer(null)} wide><StorePanel row={store} rows={rows} market={market} linked={linked} today={todayIso} allContacts={data.contacts ?? []} lastActivity={(data.activity ?? []).find((a) => a.accountId === store.id) ?? null} canPriority={!!data.canSetPriority} terms={data.paymentTerms === undefined ? undefined : data.paymentTerms === null ? null : data.paymentTerms[store.id] ?? ''} fieldReady={fieldReady} drops={(data.drops ?? []).filter((item) => item.accountId === store.id)} contacts={(data.contacts ?? []).filter((item) => item.accountId === store.id)} onSave={(body) => run({ action: 'save_account', accountId: store.id, ...body }, 'Account saved')} onContact={() => setDrawer('contact')} onSamples={() => setDrawer('samples')} onActivity={() => setDrawer('activity')} onRoute={() => { setDrawer(null); choose('route'); }} /></Drawer> : null}
-      {drawer === 'samples' && storeId ? <Drawer title="Drop samples" onClose={() => setDrawer('store')}><SampleForm onSave={async (body) => { const res = await run({ action: 'drop_samples', accountId: storeId, ...body }, 'Samples logged'); if (res.ok) setDrawer('store'); }} /></Drawer> : null}
-      {drawer === 'activity' && storeId ? <Drawer title="Log activity" onClose={() => setDrawer('store')}><ActivityForm onSave={async (body) => { const res = await run({ action: 'log_activity', accountId: storeId, touch: true, ...body }, 'Activity logged'); if (res.ok) setDrawer('store'); }} /></Drawer> : null}
+      {drawer === 'store' && store ? <Drawer title={store.displayName} onClose={() => setDrawer(null)} wide><StorePanel row={store} rows={rows} market={market} linked={linked} today={todayIso} allContacts={data.contacts ?? []} lastActivity={(data.activity ?? []).find((a) => a.accountId === store.id) ?? null} canPriority={!!data.canSetPriority} terms={data.paymentTerms === undefined ? undefined : data.paymentTerms === null ? null : data.paymentTerms[store.id] ?? ''} fieldReady={fieldReady} drops={(data.drops ?? []).filter((item) => item.accountId === store.id)} contacts={(data.contacts ?? []).filter((item) => item.accountId === store.id)} onSave={(body) => run({ action: 'save_account', accountId: store.id, ...body }, 'Account saved', 'save_account')} onContact={() => setDrawer('contact')} onSamples={() => setDrawer('samples')} onActivity={() => setDrawer('activity')} onRoute={() => { setDrawer(null); choose('route'); }} /></Drawer> : null}
+      {drawer === 'samples' && storeId ? <Drawer title="Drop samples" onClose={() => setDrawer('store')}><SampleForm onSave={async (body) => { const res = await run({ action: 'drop_samples', accountId: storeId, ...body }, 'Samples logged', 'drop_samples'); if (res.ok) setDrawer('store'); }} /></Drawer> : null}
+      {drawer === 'activity' && storeId ? <Drawer title="Log activity" onClose={() => setDrawer('store')}><ActivityForm onSave={async (body) => { const res = await run({ action: 'log_activity', accountId: storeId, touch: true, ...body }, 'Activity logged', 'log_activity'); if (res.ok) setDrawer('store'); }} /></Drawer> : null}
     </div>
+    </SaveFlight.Provider>
   );
 }
 
@@ -395,7 +408,8 @@ function Contacts({ rows, contacts, fieldReady, filter, setFilter, page, setPage
   );
 }
 
-function FutureContacts({ future, run }: { future: Future[] | null; run: (body: Record<string, unknown>, done: string) => Promise<Record<string, unknown>> }) {
+function FutureContacts({ future, run }: { future: Future[] | null; run: (body: Record<string, unknown>, done: string, id?: string) => Promise<Record<string, unknown>> }) {
+  const flight = useContext(SaveFlight);
   const [q, setQ] = useState('');
   const [page, setPage] = useState(PAGE_SIZE);
   if (future === null) return <EmptyState icon={Check}>Future contacts could not be read right now.</EmptyState>;
@@ -411,7 +425,7 @@ function FutureContacts({ future, run }: { future: Future[] | null; run: (body: 
         {list.slice(0, page).map((row) => (
           <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 border border-hairline bg-clinical p-3">
             <span><span className="block text-body-s">{row.displayName}</span><span className={TYPE.meta}>{[row.city, row.county ? `${row.county} County` : null, row.licenseRef].filter(Boolean).join(' · ')}</span></span>
-            <button type="button" data-testid={`cg-future-restore-${row.id}`} className={`${btn} ${BTN_OUTLINE}`} onClick={() => run({ action: 'restore_future', accountId: row.id }, 'Moved to the working list')}>Move to working list</button>
+            <button type="button" data-testid={`cg-future-restore-${row.id}`} className={`${btn} ${BTN_OUTLINE}`} disabled={flight === `restore:${row.id}`} onClick={() => run({ action: 'restore_future', accountId: row.id }, 'Moved to the working list', `restore:${row.id}`)}>Move to working list</button>
           </li>
         ))}
       </ul>
@@ -420,7 +434,8 @@ function FutureContacts({ future, run }: { future: Future[] | null; run: (body: 
   );
 }
 
-function Salespeople({ districts, run }: { districts: Districts | null; run: (body: Record<string, unknown>, done: string) => Promise<Record<string, unknown>> }) {
+function Salespeople({ districts, run }: { districts: Districts | null; run: (body: Record<string, unknown>, done: string, id?: string) => Promise<Record<string, unknown>> }) {
+  const flight = useContext(SaveFlight);
   const [repEmail, setRepEmail] = useState('');
   const [region, setRegion] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
@@ -430,7 +445,7 @@ function Salespeople({ districts, run }: { districts: Districts | null; run: (bo
   const assign = async () => {
     const body: Record<string, unknown> = { action: 'assign_district', repEmail };
     if (picked.length > 0) body.counties = picked; else if (region) body.region = region;
-    const res = await run(body, 'District assigned.');
+    const res = await run(body, 'District assigned.', 'assign_district');
     if (res.ok) { setPicked([]); setRegion(''); }
   };
   return (
@@ -448,7 +463,7 @@ function Salespeople({ districts, run }: { districts: Districts | null; run: (bo
             <li key={row.county}><label className={TYPE.meta}><input type="checkbox" data-testid={`cg-county-${row.county}`} checked={picked.includes(row.county)} onChange={() => toggle(row.county)} /> {row.county} ({row.stores})</label></li>
           ))}
         </ul>
-        <button type="button" data-testid="cg-assign-district" disabled={!repEmail || (!region && picked.length === 0)} className={`${btn} ${BTN_PRIMARY}`} onClick={() => void assign()}>{picked.length > 0 ? `Assign ${picked.length} counties` : region ? `Assign ${region}` : 'Assign district'}</button>
+        <button type="button" data-testid="cg-assign-district" disabled={!repEmail || (!region && picked.length === 0) || flight === 'assign_district'} className={`${btn} ${BTN_PRIMARY}`} onClick={() => void assign()}>{picked.length > 0 ? `Assign ${picked.length} counties` : region ? `Assign ${region}` : 'Assign district'}</button>
       </div>
       <SectionHeader title="Team" />
       {districts.reps.length === 0 ? <p className={TYPE.meta}>No districts yet.</p> : (
@@ -470,7 +485,8 @@ function Salespeople({ districts, run }: { districts: Districts | null; run: (bo
   );
 }
 
-function RouteTab({ rows, routes, past, fieldReady, kind, setKind, plan, setPlan, today, onOpen, run, onContact, onSamples, onReload }: { onReload: () => void | Promise<void>; rows: Row[]; routes: Route[]; past: Route[]; fieldReady: boolean; kind: 'day' | 'week' | 'month'; setKind: (k: 'day' | 'week' | 'month') => void; plan: { startFrom: string; stops: number; radius: number; routeOn: string; returnToStart: boolean }; setPlan: (p: typeof plan) => void; today: string; onOpen: (id: string) => void; run: (body: Record<string, unknown>, done: string) => Promise<Record<string, unknown>>; onContact: (id: string) => void; onSamples: (id: string) => void }) {
+function RouteTab({ rows, routes, past, fieldReady, kind, setKind, plan, setPlan, today, onOpen, run, onContact, onSamples, onReload }: { onReload: () => void | Promise<void>; rows: Row[]; routes: Route[]; past: Route[]; fieldReady: boolean; kind: 'day' | 'week' | 'month'; setKind: (k: 'day' | 'week' | 'month') => void; plan: { startFrom: string; stops: number; radius: number; routeOn: string; returnToStart: boolean }; setPlan: (p: typeof plan) => void; today: string; onOpen: (id: string) => void; run: (body: Record<string, unknown>, done: string, id?: string) => Promise<Record<string, unknown>>; onContact: (id: string) => void; onSamples: (id: string) => void }) {
+  const flight = useContext(SaveFlight);
   const visible = routes.filter((row) => row.kind === kind || (kind === 'day' && row.kind === 'day'));
   const current = visible.find((row) => row.routeOn === (plan.routeOn || today) && row.status === 'planned') ?? visible.find((row) => row.status === 'planned');
   const links = current ? mapsLinks(current.startFrom, current.stops.map((stop) => { const row = rows.find((item) => item.id === stop.accountId); return { label: row?.displayName ?? 'Stop', address: [row?.street, row?.city].filter(Boolean).join(', ') }; })) : [];
@@ -487,16 +503,16 @@ function RouteTab({ rows, routes, past, fieldReady, kind, setKind, plan, setPlan
         <Select testid="cg-radius" label="Within" value={String(plan.radius)} onChange={(radius) => setPlan({ ...plan, radius: Number(radius) })} options={RADIUS_CHOICES.map((item) => [String(item), `${item} miles`])} />
         <input data-testid="cg-route-date" className={input} type="date" aria-label="Route date" value={plan.routeOn || today} onChange={(e) => setPlan({ ...plan, routeOn: e.target.value })} />
         <label className={TYPE.meta}><input data-testid="cg-return" type="checkbox" checked={plan.returnToStart} onChange={(e) => setPlan({ ...plan, returnToStart: e.target.checked })} /> Return to start</label>
-        <button type="button" data-testid="cg-plan" className={`${btn} ${BTN_PRIMARY}`} onClick={() => run({ action: 'plan_route', kind, startFrom: plan.startFrom, stops: plan.stops, radius: plan.radius, routeOn: plan.routeOn || today, returnToStart: plan.returnToStart }, 'Route planned')}>Plan next route</button>
+        <button type="button" data-testid="cg-plan" className={`${btn} ${BTN_PRIMARY}`} disabled={flight === 'plan_route'} onClick={() => run({ action: 'plan_route', kind, startFrom: plan.startFrom, stops: plan.stops, radius: plan.radius, routeOn: plan.routeOn || today, returnToStart: plan.returnToStart }, 'Route planned', 'plan_route')}>Plan next route</button>
       </div>
       {fieldReady ? <PlanFileDrop endpoint="/api/sales/portal/plan-file" routeOn={plan.routeOn || today} startFrom={plan.startFrom} returnToStart={plan.returnToStart} onDone={() => { setKind('day'); return onReload(); }} /> : null}
       {current ? (
         <div className="flex flex-col gap-2 border border-hairline bg-clinical p-4">
           <p className={TYPE.bodyStrong}>{current.label}, {current.miles ?? 0} mi, {current.driveMinutes ?? 0} min, {current.stops.filter((stop) => stop.visited).length} of {current.stops.length} visited</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" data-testid="cg-optimize" className={`${btn} ${BTN_OUTLINE}`} onClick={() => run({ action: 'optimize_route', routeId: current.id }, 'Order optimized')}>Optimize order</button>
-            <button type="button" data-testid="cg-clear-route" className={`${btn} ${BTN_QUIET}`} onClick={() => run({ action: 'route_edit', routeId: current.id, op: 'clear' }, 'Route cleared')}>Clear</button>
-            <button type="button" data-testid="cg-finish-route" className={`${btn} ${BTN_OUTLINE}`} onClick={() => run({ action: 'route_edit', routeId: current.id, op: 'finish' }, 'Route finished')}>Finish route</button>
+            <button type="button" data-testid="cg-optimize" className={`${btn} ${BTN_OUTLINE}`} disabled={flight === 'optimize_route'} onClick={() => run({ action: 'optimize_route', routeId: current.id }, 'Order optimized', 'optimize_route')}>Optimize order</button>
+            <button type="button" data-testid="cg-clear-route" className={`${btn} ${BTN_QUIET}`} disabled={flight === 'clear_route'} onClick={() => run({ action: 'route_edit', routeId: current.id, op: 'clear' }, 'Route cleared', 'clear_route')}>Clear</button>
+            <button type="button" data-testid="cg-finish-route" className={`${btn} ${BTN_OUTLINE}`} disabled={flight === 'finish_route'} onClick={() => run({ action: 'route_edit', routeId: current.id, op: 'finish' }, 'Route finished', 'finish_route')}>Finish route</button>
             {links.map((link) => <a key={link.part} data-testid={`cg-maps-${link.part}`} className={`${btn} ${BTN_PRIMARY}`} href={link.href} target="_blank" rel="noreferrer">Open in Google Maps part {link.part}</a>)}
           </div>
           <ol className="flex flex-col gap-2">
@@ -524,8 +540,8 @@ function RouteTab({ rows, routes, past, fieldReady, kind, setKind, plan, setPlan
         {past.length === 0 ? <p className={TYPE.meta}>No past routes yet.</p> : past.map((row) => (
           <div key={row.id} className="flex flex-wrap items-center gap-2 border-t border-hairline pt-2">
             <span className={TYPE.body}>{row.routeOn}, {row.stops.filter((stop) => stop.visited).length} of {row.stops.length} visited, {row.miles ?? 0} mi</span>
-            <button type="button" data-testid="cg-reuse" className={`${btn} ${BTN_OUTLINE}`} onClick={() => run({ action: 'reuse_route', routeId: row.id, routeOn: today }, 'Route reused')}>Reuse</button>
-            <button type="button" data-testid="cg-delete" className={`${btn} ${BTN_QUIET}`} onClick={() => run({ action: 'delete_route', routeId: row.id }, 'Route deleted')}>Delete</button>
+            <button type="button" data-testid="cg-reuse" className={`${btn} ${BTN_OUTLINE}`} disabled={flight === `reuse:${row.id}`} onClick={() => run({ action: 'reuse_route', routeId: row.id, routeOn: today }, 'Route reused', `reuse:${row.id}`)}>Reuse</button>
+            <button type="button" data-testid="cg-delete" className={`${btn} ${BTN_QUIET}`} disabled={flight === `delete:${row.id}`} onClick={() => run({ action: 'delete_route', routeId: row.id }, 'Route deleted', `delete:${row.id}`)}>Delete</button>
           </div>
         ))}
       </section>
@@ -569,6 +585,7 @@ function UpdateSearch({ rows, onPick }: { rows: Row[]; onPick: (id: string) => v
 }
 
 function Quick({ row, onSave }: { row: Row | null; onSave: (body: Record<string, unknown>) => void }) {
+  const flight = useContext(SaveFlight);
   const [channel, setChannel] = useState('visit');
   const [outcome, setOutcome] = useState('');
   const [note, setNote] = useState('');
@@ -584,12 +601,13 @@ function Quick({ row, onSave }: { row: Row | null; onSave: (body: Record<string,
       <Select testid="cg-quick-stage" label="Stage" value={stage} onChange={setStage} options={[['', 'Stage from outcome'], ...ACCOUNT_STAGES.map((item) => [item, ACCOUNT_STAGE_LABEL[item]] as [string, string])]} />
       <Select testid="cg-quick-follow" label="Follow up" value={follow} onChange={setFollow} options={[['', 'Outcome default'], ['3', 'Use the date field']]} />
       <input data-testid="cg-quick-date" className={input} type="date" aria-label="Follow-up date" value={follow.length === 10 ? follow : ''} onChange={(e) => setFollow(e.target.value)} />
-      <button type="submit" data-testid="cg-quick-save" className={`${btn} ${BTN_PRIMARY}`} disabled={!outcome}>Save update</button>
+      <button type="submit" data-testid="cg-quick-save" className={`${btn} ${BTN_PRIMARY}`} disabled={!outcome || flight === 'quick_update'}>Save update</button>
     </form>
   );
 }
 
 function ContactForm({ rows, accountId, initial, onSave }: { rows: Row[]; accountId: string | null; initial?: Contact; onSave: (body: Record<string, unknown>) => void }) {
+  const flight = useContext(SaveFlight);
   const [form, setForm] = useState(initial
     ? { accountId: initial.accountId ?? '', name: initial.name, title: initial.title ?? '', phone: initial.phone ?? '', email: initial.email ?? '', notes: initial.notes ?? '', isBuyer: initial.isBuyer === true }
     : { accountId: accountId ?? '', name: '', title: 'Buyer', phone: '', email: '', notes: '', isBuyer: true });
@@ -606,7 +624,7 @@ function ContactForm({ rows, accountId, initial, onSave }: { rows: Row[]; accoun
       <input className={input} placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
       <label className={TYPE.meta}><input type="checkbox" checked={form.isBuyer} onChange={(e) => setForm({ ...form, isBuyer: e.target.checked })} /> This contact is the buyer</label>
       <textarea className={input} placeholder="Note" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-      <button type="submit" data-testid="cg-contact-save" className={`${btn} ${BTN_PRIMARY}`}>Save contact</button>
+      <button type="submit" data-testid="cg-contact-save" className={`${btn} ${BTN_PRIMARY}`} disabled={flight === 'add_contact' || flight === 'edit_contact'}>Save contact</button>
     </form>
   );
 }
@@ -625,6 +643,7 @@ function storeOptions(rows: Row[], find: string, picked: string): [string, strin
 }
 
 function AddStore({ canPriority, onSave }: { canPriority: boolean; onSave: (body: Record<string, unknown>) => void }) {
+  const flight = useContext(SaveFlight);
   const [form, setForm] = useState({ displayName: '', city: '', county: 'Erie', street: '', postalCode: '', wave: '1', priority: 'B' });
   return (
     <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); onSave({ ...form, wave: Number(form.wave), county: form.county }); }}>
@@ -634,12 +653,13 @@ function AddStore({ canPriority, onSave }: { canPriority: boolean; onSave: (body
       <input className={input} placeholder="Address" value={form.street} onChange={(e) => setForm({ ...form, street: e.target.value })} />
       <input className={input} placeholder="ZIP" value={form.postalCode} onChange={(e) => setForm({ ...form, postalCode: e.target.value })} />
       {canPriority ? <Select testid="cg-new-priority" label="Priority" value={form.priority} onChange={(priority) => setForm({ ...form, priority })} options={[['A', 'A'], ['B', 'B'], ['C', 'C']]} /> : <p className={TYPE.meta}>Wave and priority are set by the sales manager.</p>}
-      <button type="submit" data-testid="cg-add-store-save" className={`${btn} ${BTN_PRIMARY}`}>Add store</button>
+      <button type="submit" data-testid="cg-add-store-save" className={`${btn} ${BTN_PRIMARY}`} disabled={flight === 'add_store'}>Add store</button>
     </form>
   );
 }
 
 function StorePanel({ row, rows, market, linked, today, allContacts, lastActivity, canPriority, terms, fieldReady, drops, contacts, onSave, onContact, onSamples, onActivity, onRoute }: { terms?: string | null; row: Row; rows: Row[]; market: MarketSeries | null; linked: Set<string>; today: string; allContacts: Contact[]; lastActivity: { happenedOn: string; kind: string; summary: string } | null; canPriority: boolean; fieldReady: boolean; drops: Drop[]; contacts: Contact[]; onSave: (body: Record<string, unknown>) => void; onContact: () => void; onSamples: () => void; onActivity: () => void; onRoute: () => void }) {
+  const flight = useContext(SaveFlight);
   const [form, setForm] = useState({ accountStage: row.stage ?? 'target', priority: row.priority ?? '', wave: row.wave ? String(row.wave) : '', followUpOn: row.followUpOn ?? '', openingPackage: row.openingPackage ?? '', nextStep: row.nextStep, buyerName: row.buyerName ?? '', storePhone: row.storePhone ?? '', storeEmail: row.storeEmail ?? '', notes: row.notes, website: row.website ?? '', paymentTerms: terms ?? '' });
   return (
     <div className="flex flex-col gap-3">
@@ -653,7 +673,7 @@ function StorePanel({ row, rows, market, linked, today, allContacts, lastActivit
         <button type="button" data-testid="cg-activity-open" className={`${btn} ${BTN_OUTLINE}`} onClick={onActivity}>Log activity</button>
       </div>
       <StoreInsights row={row} rows={rows} market={market} contacts={allContacts} linked={linked} today={today} lastActivity={lastActivity} priceLine={PITCH_PRICE_NOTE} />
-      <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const { storePhone, website, paymentTerms, ...rest } = form; onSave({ ...rest, ...(canPriority && typeof terms === 'string' && paymentTerms !== terms ? { paymentTerms } : {}), wave: form.wave ? Number(form.wave) : null, priority: form.priority || null, openingPackage: form.openingPackage || null, ...(fieldReady ? { storePhone, website } : {}) }); }}>
+      <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const { storePhone, website, paymentTerms, wave, priority, ...rest } = form; onSave({ ...rest, ...(canPriority ? { wave: wave ? Number(wave) : null, priority: priority || null } : {}), ...(canPriority && typeof terms === 'string' && paymentTerms !== terms ? { paymentTerms } : {}), openingPackage: form.openingPackage || null, ...(fieldReady ? { storePhone, website } : {}) }); }}>
         <Select testid="cg-stage" label="Stage" value={form.accountStage} onChange={(accountStage) => setForm({ ...form, accountStage })} options={ACCOUNT_STAGES.map((item) => [item, ACCOUNT_STAGE_LABEL[item]])} />
         <Select testid="cg-priority" label="Priority" value={form.priority} onChange={(priority) => setForm({ ...form, priority })} options={[['', 'Not set'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['verify_open', 'Verify open']]} />
         {!canPriority ? <p className={TYPE.meta}>Only the sales manager or an admin sets wave and priority. Other fields still save.</p> : null}
@@ -668,7 +688,7 @@ function StorePanel({ row, rows, market, linked, today, allContacts, lastActivit
         <input className={input} aria-label="Store email" value={form.storeEmail} onChange={(e) => setForm({ ...form, storeEmail: e.target.value })} />
         {fieldReady ? <input data-testid="cg-website" className={input} aria-label="Website" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} /> : null}
         <textarea data-testid="cg-notes" className={input} aria-label="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-        <button type="submit" data-testid="cg-panel-save" className={`${btn} ${BTN_PRIMARY}`}>Save</button>
+        <button type="submit" data-testid="cg-panel-save" className={`${btn} ${BTN_PRIMARY}`} disabled={flight === 'save_account'}>Save</button>
       </form>
       <p className={TYPE.meta}>Samples: {drops.length}. Contacts: {contacts.map((item) => item.name).join(', ') || 'none'}.</p>
       <p className={TYPE.meta}>Package on file: {packageLabel(row.openingPackage)}</p>
@@ -677,6 +697,7 @@ function StorePanel({ row, rows, market, linked, today, allContacts, lastActivit
 }
 
 function SampleForm({ onSave }: { onSave: (body: Record<string, unknown>) => void }) {
+  const flight = useContext(SaveFlight);
   const [givenTo, setGivenTo] = useState('');
   const [notes, setNotes] = useState('');
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -687,19 +708,20 @@ function SampleForm({ onSave }: { onSave: (body: Record<string, unknown>) => voi
       {SAMPLE_PRODUCTS.map((item) => <label key={item.id} className={TYPE.body}>{item.label}<input data-testid={`cg-sample-${item.id}`} className={input} type="number" min={0} value={counts[item.id] ?? 0} onChange={(e) => setCounts({ ...counts, [item.id]: Number(e.target.value) })} /></label>)}
       <textarea className={input} placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
       <label className={TYPE.meta}><input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Set a follow-up 8 days out</label>
-      <button type="submit" data-testid="cg-drop-save" className={`${btn} ${BTN_PRIMARY}`}>Log sample drop</button>
+      <button type="submit" data-testid="cg-drop-save" className={`${btn} ${BTN_PRIMARY}`} disabled={flight === 'drop_samples'}>Log sample drop</button>
     </form>
   );
 }
 
 function ActivityForm({ onSave }: { onSave: (body: Record<string, unknown>) => void }) {
+  const flight = useContext(SaveFlight);
   const [kind, setKind] = useState('call');
   const [summary, setSummary] = useState('');
   return (
     <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); onSave({ kind, summary }); }}>
       <Select testid="cg-activity-kind" label="Type" value={kind} onChange={setKind} options={[['call', 'Call'], ['visit', 'Visit'], ['email', 'Email'], ['sample', 'Sample drop'], ['order', 'Order'], ['note', 'Note']]} />
       <textarea data-testid="cg-activity-text" className={input} required placeholder="What happened" value={summary} onChange={(e) => setSummary(e.target.value)} />
-      <button type="submit" data-testid="cg-activity-save" className={`${btn} ${BTN_PRIMARY}`}>Log it</button>
+      <button type="submit" data-testid="cg-activity-save" className={`${btn} ${BTN_PRIMARY}`} disabled={flight === 'log_activity'}>Log it</button>
     </form>
   );
 }

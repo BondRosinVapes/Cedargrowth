@@ -11,6 +11,7 @@ import { ADMIN_EMAILS, PURCHASING_EMAILS, SALES_MANAGER_EMAILS } from '@/lib/por
 import type { StoreResult } from '@/lib/crm/store';
 import { metricsByLicense, me, portalAuthGate, readJson, storeFail, visibleAccounts, writeCheck, isResult, type SalesCtx, type SalesResult } from './handlers';
 import { normalizeLicense } from './seedParsers';
+import { crossoverRecipients } from './crossover';
 import { planUpdate } from './stages';
 import { waveForRegion } from './thresholds';
 import {
@@ -41,7 +42,7 @@ import { PAYMENT_TERMS_LABEL, PLAN_FILE_MAX_BYTES, PLAN_FILE_TYPES, PLAN_MAX_STO
 
 export type PortalCtx = SalesCtx & {
   portal: PortalStore;
-  createAccount?: (input: { displayName: string; city: string | null; county: string | null; street: string | null; postalCode: string | null; assignedRep: string; notes: string }) => Promise<StoreResult<{ id: string }>>;
+  createAccount?: (input: { displayName: string; city: string | null; county: string | null; street: string | null; postalCode: string | null; assignedRep: string; actor: string; notes: string }) => Promise<StoreResult<{ id: string }>>;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -233,7 +234,7 @@ async function quickUpdate(ctx: PortalCtx, body: Record<string, unknown>): Promi
   const accountId = typeof body.accountId === 'string' ? body.accountId : '';
   const owned = await ownedRow(ctx, accountId);
   if (isLoad(owned)) return owned;
-  const plan = planUpdate(body, ctx.today);
+  const plan = planUpdate(body, ctx.today, owned.accountStage);
   if ('error' in plan) return { status: 400, body: { ok: false, reason: plan.error } };
   const scopeAll = canSetTargets(ctx.access);
   const saved = await ctx.store.salesUpdate({
@@ -249,7 +250,7 @@ async function quickUpdate(ctx: PortalCtx, body: Record<string, unknown>): Promi
     accountStage: plan.accountStage,
     followUpOn: plan.followUpOn,
     nextStep: plan.nextStep,
-    recipients: [],
+    recipients: crossoverRecipients(ctx.env),
   });
   if (saved.state !== 'ok') return storeFail(saved.state);
   if (!saved.value.ok) return { status: 404, body: { ok: false, reason: 'That account is not one of yours.' } };
@@ -280,56 +281,85 @@ async function saveAccount(ctx: PortalCtx, body: Record<string, unknown>): Promi
     patch.notes = body.notes;
   }
   if (body.openingPackage && body.openingPackage !== '' && !isOpeningPackage(body.openingPackage)) return { status: 400, body: { ok: false, reason: 'That opening package is not recognized.' } };
-  const saved = await ctx.portal.patchAccount(accountId, patch, me(ctx));
-  if (saved.state !== 'ok') return storeFail(saved.state);
-  const existingProfiles = await ctx.portal.listProfiles();
-  const current = existingProfiles.state === 'ok' ? existingProfiles.value.find((row) => row.accountId === accountId) ?? null : null;
   const phoneParsed = body.storePhone === undefined ? null : parseAccountPhone(body.storePhone);
   if (phoneParsed && !phoneParsed.ok) return { status: 400, body: { ok: false, reason: 'Phone can use digits, spaces, and + ( ) - . x, up to 32 characters.' } };
   const siteParsed = body.website === undefined ? null : parseAccountWebsite(body.website);
   if (siteParsed && !siteParsed.ok) return { status: 400, body: { ok: false, reason: 'Website must start with http:// or https:// and be at most 500 characters.' } };
-  const profile: FieldProfile = {
-    accountId,
-    website: siteParsed ? siteParsed.value : current?.website ?? null,
-    openingPackage: body.openingPackage === undefined ? current?.openingPackage ?? null : body.openingPackage === '' || body.openingPackage === null ? null : isOpeningPackage(body.openingPackage) ? body.openingPackage : null,
-    buyerName: body.buyerName === undefined ? current?.buyerName ?? null : optionalText(body.buyerName, 160) ?? null,
-    storePhone: phoneParsed ? phoneParsed.value : current?.storePhone ?? null,
-    storeEmail: body.storeEmail === undefined ? current?.storeEmail ?? null : optionalText(body.storeEmail, 200) ?? null,
-    licenseName: body.licenseName === undefined ? current?.licenseName ?? null : optionalText(body.licenseName, 200) ?? null,
-    isChain: body.isChain === undefined ? current?.isChain ?? false : body.isChain === true,
-  };
-  const profileSaved = await ctx.portal.saveProfile(profile, me(ctx));
-  let prioritySaved = false;
+  const buyerName = body.buyerName === undefined ? undefined : optionalText(body.buyerName, 160) ?? null;
+  const storeEmail = body.storeEmail === undefined ? undefined : optionalText(body.storeEmail, 200) ?? null;
+  const licenseName = body.licenseName === undefined ? undefined : optionalText(body.licenseName, 200) ?? null;
+  let wave: 1 | 2 | 3 | null | undefined;
+  let priority: string | null | undefined;
   let priorityReason: string | null = null;
   if (body.priority !== undefined || body.wave !== undefined) {
     if (!canSetTargets(ctx.access)) priorityReason = 'Only the sales manager or an admin sets wave and priority.';
     else {
-      const wave = body.wave === null || body.wave === '' || body.wave === undefined ? owned.wave : body.wave;
-      const priority = body.priority === null || body.priority === '' || body.priority === undefined ? owned.priority : body.priority;
+      wave = body.wave === null || body.wave === '' || body.wave === undefined ? owned.wave : body.wave as 1 | 2 | 3 | null;
+      priority = body.priority === null || body.priority === '' || body.priority === undefined ? owned.priority : body.priority as string | null;
       if (wave !== null && wave !== 1 && wave !== 2 && wave !== 3) return { status: 400, body: { ok: false, reason: 'Wave must be 1, 2 or 3.' } };
       if (priority !== null && priority !== 'A' && priority !== 'B' && priority !== 'C' && priority !== 'verify_open') return { status: 400, body: { ok: false, reason: 'Priority must be A, B, C or verify open.' } };
-      const set = await ctx.store.setPriority(accountId, wave as 1 | 2 | 3 | null, priority as string | null, me(ctx));
-      if (set.state !== 'ok') return storeFail(set.state);
-      prioritySaved = set.value === true;
     }
   }
-  if (profileSaved.state !== 'ok' && profileSaved.state !== 'absent') return storeFail(profileSaved.state);
-  // Payment terms: the sales manager and admins only (Gary, Dec 10 2026).
-  let termsSaved = false;
+  let terms: PaymentTerms | null | undefined;
   let termsReason: string | null = null;
   if (body.paymentTerms !== undefined) {
-    const terms = body.paymentTerms === '' || body.paymentTerms === null ? null : body.paymentTerms;
-    if (terms !== null && !isPaymentTerms(terms)) return { status: 400, body: { ok: false, reason: 'Payment terms must be Prepaid, Net 15, Net 30 or COD.' } };
+    const parsedTerms = body.paymentTerms === '' || body.paymentTerms === null ? null : body.paymentTerms;
+    if (parsedTerms !== null && !isPaymentTerms(parsedTerms)) return { status: 400, body: { ok: false, reason: 'Payment terms must be Prepaid, Net 15, Net 30 or COD.' } };
     if (!canSetTargets(ctx.access)) termsReason = 'Only the sales manager or an admin sets payment terms.';
     else if (!ctx.portal.savePaymentTerms) termsReason = 'Payment terms are not set up yet.';
-    else {
-      const set = await ctx.portal.savePaymentTerms(accountId, terms as PaymentTerms | null, me(ctx));
-      if (set.state === 'ok') termsSaved = true;
-      else termsReason = 'Payment terms are not set up yet.';
-    }
+    else terms = parsedTerms as PaymentTerms | null;
   }
-  await ctx.portal.saveActivity({ accountId, kind: 'note', summary: 'Account details saved', note: '', happenedOn: ctx.today, actor: me(ctx) });
-  return { status: 200, body: { ok: true, persisted: true, prioritySaved, priorityReason, termsSaved, termsReason, profileSaved: profileSaved.state === 'ok' } };
+
+  const saved = await ctx.portal.patchAccount(accountId, patch, me(ctx));
+  if (saved.state !== 'ok') return storeFail(saved.state);
+  const profileSent = body.storePhone !== undefined || body.website !== undefined || body.openingPackage !== undefined || body.buyerName !== undefined || body.storeEmail !== undefined || body.licenseName !== undefined || body.isChain !== undefined;
+  let profileSaved: StoreResult<boolean> = { state: 'ok', value: false };
+  let profileChanged = false;
+  if (profileSent) {
+    const existingProfiles = await ctx.portal.listProfiles();
+    const current = existingProfiles.state === 'ok' ? existingProfiles.value.find((row) => row.accountId === accountId) ?? null : null;
+    const profile: FieldProfile = {
+      accountId,
+      website: siteParsed ? siteParsed.value : current?.website ?? null,
+      openingPackage: body.openingPackage === undefined ? current?.openingPackage ?? null : body.openingPackage === '' || body.openingPackage === null ? null : isOpeningPackage(body.openingPackage) ? body.openingPackage : null,
+      buyerName: buyerName === undefined ? current?.buyerName ?? null : buyerName,
+      storePhone: phoneParsed ? phoneParsed.value : current?.storePhone ?? null,
+      storeEmail: storeEmail === undefined ? current?.storeEmail ?? null : storeEmail,
+      licenseName: licenseName === undefined ? current?.licenseName ?? null : licenseName,
+      isChain: body.isChain === undefined ? current?.isChain ?? false : body.isChain === true,
+    };
+    profileChanged = !current
+      || profile.website !== current.website
+      || profile.openingPackage !== current.openingPackage
+      || profile.buyerName !== current.buyerName
+      || profile.storePhone !== current.storePhone
+      || profile.storeEmail !== current.storeEmail
+      || profile.licenseName !== current.licenseName
+      || profile.isChain !== current.isChain;
+    profileSaved = await ctx.portal.saveProfile(profile, me(ctx));
+    if (profileSaved.state !== 'ok' && profileSaved.state !== 'absent') return storeFail(profileSaved.state);
+  }
+  let prioritySaved = false;
+  if (wave !== undefined || priority !== undefined) {
+    const set = await ctx.store.setPriority(accountId, (wave === undefined ? owned.wave : wave) as 1 | 2 | 3 | null, (priority === undefined ? owned.priority : priority) as string | null, me(ctx));
+    if (set.state !== 'ok') return storeFail(set.state);
+    prioritySaved = set.value === true;
+  }
+  let termsSaved = false;
+  if (terms !== undefined && ctx.portal.savePaymentTerms) {
+    const set = await ctx.portal.savePaymentTerms(accountId, terms, me(ctx));
+    if (set.state === 'ok') termsSaved = true;
+    else termsReason = 'Payment terms are not set up yet.';
+  }
+  const coreChanged = (patch.accountStage !== undefined && patch.accountStage !== owned.accountStage)
+    || (patch.nextStep !== undefined && (patch.nextStep ?? null) !== (owned.nextStep ?? null))
+    || (patch.followUpOn !== undefined && patch.followUpOn !== owned.followUpOn)
+    || (patch.notes !== undefined && patch.notes !== (owned.notes ?? ''))
+    || (prioritySaved && (wave !== owned.wave || priority !== owned.priority))
+    || profileChanged
+    || termsSaved;
+  if (coreChanged) await ctx.portal.saveActivity({ accountId, kind: 'note', summary: 'Account details saved', note: '', happenedOn: ctx.today, actor: me(ctx) });
+  return { status: 200, body: { ok: true, persisted: true, prioritySaved, priorityReason, termsSaved, termsReason, profileSaved: profileSaved.state === 'ok' && profileSent } };
 }
 
 async function addStore(ctx: PortalCtx, body: Record<string, unknown>): Promise<SalesResult> {
@@ -341,8 +371,14 @@ async function addStore(ctx: PortalCtx, body: Record<string, unknown>): Promise<
   const street = optionalText(body.street, 120) ?? null;
   const postalCode = optionalText(body.postalCode, 10) ?? null;
   if (!ctx.createAccount) return { status: 503, body: { ok: false, reason: 'Adding a store needs CRM storage.' } };
-  const assignedRep = canSetTargets(ctx.access) && typeof body.assignedRep === 'string' && body.assignedRep.includes('@') ? body.assignedRep.trim().toLowerCase() : me(ctx);
-  const created = await ctx.createAccount({ displayName, city: city ?? null, county: countyParsed.county, street, postalCode, assignedRep, notes: '' });
+  const actor = me(ctx);
+  let assignedRep = actor;
+  if (canSetTargets(ctx.access) && typeof body.assignedRep === 'string' && body.assignedRep.trim() !== '') {
+    const parsed = parseRepEmail(body.assignedRep);
+    if (!parsed.ok) return { status: 400, body: { ok: false, reason: parsed.reason } };
+    assignedRep = parsed.email;
+  }
+  const created = await ctx.createAccount({ displayName, city: city ?? null, county: countyParsed.county, street, postalCode, assignedRep, actor, notes: '' });
   if (created.state !== 'ok') return created.state === 'rejected' ? { status: 400, body: { ok: false, reason: 'The store could not be saved.' } } : storeFail(created.state === 'missing' ? 'unavailable' : created.state);
   if (street || postalCode || countyParsed.county || city) {
     await ctx.portal.patchAccount(created.value.id, { street, postalCode, county: countyParsed.county, city }, me(ctx));
