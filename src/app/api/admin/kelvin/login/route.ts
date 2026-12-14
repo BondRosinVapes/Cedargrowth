@@ -2,17 +2,11 @@ import { NextResponse } from 'next/server';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import { KELVIN_COOKIE, KELVIN_MAX_AGE, createSessionToken, isAdmin } from '@/lib/kelvinAuth';
 import { verifyCode } from '@/lib/kelvinPassword';
+import { kelvinLoginKey } from '@/lib/kelvinLogin';
 import { SigninLimiter, supabaseRateHit } from '@/lib/portals/signinRate';
 
-// Same window and count as Sales sign-in. The bucket is IP plus email, so one
-// address cannot lock every admin and one email is limited per address.
+// Same window and count as Sales sign-in.
 const limiter = new SigninLimiter(supabaseRateHit(getSupabaseServerClient));
-
-export function kelvinLoginKey(ip: string, email: string): string {
-  const cleanIp = ip.trim().slice(0, 80) || 'unknown';
-  const cleanEmail = email.trim().toLowerCase().slice(0, 200);
-  return `kelvin:${cleanIp}:${cleanEmail}`;
-}
 
 function requestIp(request: Request): string {
   const forwarded = request.headers.get('x-forwarded-for');

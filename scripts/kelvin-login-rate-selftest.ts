@@ -1,7 +1,8 @@
 // KELVIN owner sign-in uses SigninLimiter, keyed by IP and email, before the
 // access code is checked. No database and no real code.
 
-import { POST, kelvinLoginKey } from '../src/app/api/admin/kelvin/login/route.ts';
+import { POST } from '../src/app/api/admin/kelvin/login/route.ts';
+import { kelvinLoginKey } from '../src/lib/kelvinLogin.ts';
 import { SIGNIN_LIMIT } from '../src/lib/portals/signinRate.ts';
 
 let failed = 0;
