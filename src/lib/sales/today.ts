@@ -2,6 +2,7 @@
 // Three kinds of item, in this order: follow-ups due, accounts gone quiet in a
 // stage, and priority targets nobody has contacted yet.
 
+import { nyDay } from './nyDate';
 import { ACCOUNT_STAGE_LABEL, STALE_DAYS, nextActionFor, type AccountStage } from './stages';
 
 export type PortalAccount = {
@@ -43,8 +44,11 @@ export type TodayItem = {
 const PRIORITY_ORDER: Record<string, number> = { A: 0, B: 1, C: 2, verify_open: 3 };
 
 function daysBetween(fromIso: string, toIso: string): number {
-  const a = Date.parse(fromIso.length === 10 ? `${fromIso}T00:00:00Z` : fromIso);
-  const b = Date.parse(`${toIso}T00:00:00Z`);
+  const from = nyDay(fromIso);
+  const to = nyDay(toIso);
+  if (!from || !to) return 0;
+  const a = Date.parse(`${from}T00:00:00Z`);
+  const b = Date.parse(`${to}T00:00:00Z`);
   if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
   return Math.floor((b - a) / 86_400_000);
 }

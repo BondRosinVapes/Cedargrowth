@@ -6,18 +6,16 @@ import { isPortalsEnabled } from '@/lib/flags';
 import { MUST_CHANGE_REASON } from '@/lib/portals/mustChange';
 import { resolvePortalSession } from '@/lib/portals/session';
 import type { SalesCtx, SalesResult } from './handlers';
+import { nyToday } from './nyDate';
 import { getSalesStore } from './store';
+
+export { nyToday };
 
 const headers = {
   'cache-control': 'private, no-store',
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
 };
-
-// Today's date in New York, where the team works.
-export function nyToday(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-}
 
 export async function runSales(request: Request, handle: (ctx: SalesCtx) => Promise<SalesResult>): Promise<NextResponse> {
   const enabled = isPortalsEnabled();

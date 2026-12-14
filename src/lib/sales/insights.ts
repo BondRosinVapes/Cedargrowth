@@ -37,6 +37,13 @@ export const priorityLabel = (p: string | null) => (p === 'verify_open' ? 'Verif
 
 // Period labels from the published market months ("Nov 2025" ... "Oct 2026").
 export type Periods = { HP: string; HPY: string; HL: string; HLL: string; HQ: string; HPRV: string };
+// Missing market data, or a published row without a monthly series, must not
+// throw. A complete series is returned unchanged.
+export function monthlyAll(market: MarketSeries | null | undefined, kind: 'rosin' | 'vape'): number[] {
+  const all = market?.monthly?.[kind]?.all;
+  return Array.isArray(all) ? all : [];
+}
+
 export function periods(market: MarketSeries | null): Periods {
   const M = market?.months ?? [];
   const n = M.length;
@@ -183,8 +190,8 @@ export function pitchPointsFor(a: InsightRow, p: Periods, contacts: InsightConta
 export function keyData(rows: InsightRow[], market: MarketSeries | null, p: Periods, kief: Set<string>, linked: Set<string>, today: string): { text: string; ids: string[] }[] {
   const out: { text: string; ids: string[] }[] = [];
   const sum = (x: number[]) => x.reduce((a, b) => a + b, 0);
-  const m = market?.monthly.rosin.all ?? [];
-  const vv = market?.monthly.vape.all ?? [];
+  const m = monthlyAll(market, 'rosin');
+  const vv = monthlyAll(market, 'vape');
   if (m.length >= 6 && vv.length === m.length) {
     const l3 = sum(m.slice(-3));
     const p3 = sum(m.slice(-6, -3));
@@ -204,7 +211,8 @@ export function keyData(rows: InsightRow[], market: MarketSeries | null, p: Peri
     const gap = W1.filter((a) => live(a) && a.preroll?.n === 0 && (a.rosinK ?? 0) >= 10).sort((x, y) => (y.rosinK ?? 0) - (x.rosinK ?? 0)).slice(0, 3);
     if (gap.length) out.push({ text: `Pre-roll gap: ${gap.map((a) => `${a.displayName} (${kFmt(a.rosinK)} rosin vapes)`).join(', ')} sell rosin vapes but list no hash/rosin pre-rolls. Open the category with the CedarGrowth 1g.`, ids: gap.map((a) => a.id) });
   }
-  const BW = (market?.brands.w1 ?? market?.brands.all ?? []).filter((b) => b.b !== 'Other / unbranded' && b.p3 >= 10).map((b) => ({ ...b, g: b.l3 / b.p3 - 1 }));
+  const brandTable = market?.brands;
+  const BW = (brandTable?.w1 ?? brandTable?.all ?? []).filter((b) => b.b !== 'Other / unbranded' && b.p3 >= 10).map((b) => ({ ...b, g: b.l3 / b.p3 - 1 }));
   if (BW.length) {
     const up = [...BW].sort((a, b) => b.g - a.g)[0];
     const dn = [...BW].sort((a, b) => a.g - b.g)[0];

@@ -58,7 +58,7 @@ check(currentPeriodStart('month', TODAY) === '2026-12-01' && currentPeriodStart(
 check(actualFor('forecast_cents', 'rep1@cedargrowthco.com', dec, input) === 750000, 'forecast: open and won deals closing in the period on the rep\'s accounts; lost, next-period, other-rep and test deals left out');
 check(actualFor('deals_won', 'rep1@cedargrowthco.com', dec, input) === 1, 'deals won: won deals updated in the period');
 check(actualFor('new_accounts', 'rep1@cedargrowthco.com', dec, input) === 1, 'new accounts: created in the period and assigned to the rep; test and Bond rows excluded');
-check(actualFor('activities', 'rep1@cedargrowthco.com', dec, input) === 2, 'activities: entries the rep logged in the period, any case; Bond and next-period entries excluded');
+check(actualFor('activities', 'rep1@cedargrowthco.com', dec, input) === 3, 'activities: entries the rep logged in the New York month, any case; Bond excluded. Jan 1 00:00 UTC is still Dec 31 in New York');
 check(actualFor('samples', 'rep1@cedargrowthco.com', dec, input) === 1 && actualFor('samples', 'rep1@cedargrowthco.com', dec, { ...input, samples: null }) === null, 'samples counted in the period; unreadable samples are unknown, not zero');
 check(actualFor('invoiced_revenue', 'rep1@cedargrowthco.com', dec, input) === null, 'invoiced revenue has no actual');
 const noSourceLine = lineFor('invoiced_revenue', true, { id: 'r', repEmail: 'rep1@cedargrowthco.com', metricId: 'invoiced_revenue', period: 'month', periodStart: '2026-12-01', targetValue: 1000000, setBy: 'n', setAt: '', updatedBy: 'n', updatedAt: '' }, 12345, 'month', '2026-12-01', TODAY, true);

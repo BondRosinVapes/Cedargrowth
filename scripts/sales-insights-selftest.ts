@@ -25,6 +25,15 @@ check(['Who to see', 'Open with', 'Competition', 'Pre-rolls', 'Timing', 'Their c
 check(pitch.find(([k]) => k === 'The ask')?.[1].startsWith('Ask Jane') === true && pitch.find(([k]) => k === 'The numbers')?.[1] === 'Prices not on file.', 'the ask uses the buyer name; the price line is CedarGrowth’s');
 const kd = keyData([base], market, p, new Set(['KIEF CO']), new Set(), '2026-12-10').map((x) => x.text);
 check(kd.some((t) => t.startsWith('Market:')) && kd.some((t) => t.startsWith('Pre-rolls (Wave 1)')) && kd.some((t) => t.startsWith('Whole-lineup pitch')) && kd.some((t) => t.startsWith('Competition:')) && kd.some((t) => t.startsWith('Contacts:')), 'worth knowing lines');
+const missingMarket = { months: market.months } as MarketSeries;
+let missingThrew = false;
+let missingLines: string[] = [];
+try {
+  missingLines = keyData([base], missingMarket, p, new Set(['KIEF CO']), new Set(), '2026-12-10').map((x) => x.text);
+} catch {
+  missingThrew = true;
+}
+check(!missingThrew && !missingLines.some((t) => t.startsWith('Market:')) && kd.some((t) => t.startsWith('Market:')), 'a market row without monthly series does not crash, and a complete series still shows the market line');
 check(topTargets([{ ...base, id: 'lo', rosinK: 20, preroll: null }, base, { ...base, id: 'done', stage: 'pitched' }]).map((a) => a.id).join() === 'a1,lo', 'top targets: A + Target only, ranked by rosin and pre-rolls');
 check(!/[–—]/.test(JSON.stringify({ r, pitch, kd })), 'no em or en dashes in generated text');
 if (fails) { console.log(`${fails} failed`); process.exit(1); }

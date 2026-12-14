@@ -6,6 +6,7 @@
 
 import type { Account, Activity, Opportunity, Sample } from '@/lib/crm/store';
 import { normalizeEmail } from '@/lib/portals/model';
+import { nyDay } from './nyDate';
 
 export type TargetMetricId = 'forecast_cents' | 'deals_won' | 'new_accounts' | 'activities' | 'samples' | 'invoiced_revenue';
 
@@ -61,7 +62,8 @@ export type ActualsInput = {
 
 function inRange(value: string | null | undefined, b: { start: string; end: string }): boolean {
   if (!value) return false;
-  const day = value.slice(0, 10);
+  const day = nyDay(value);
+  if (!day) return false;
   return day >= b.start && day < b.end;
 }
 

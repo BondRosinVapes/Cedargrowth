@@ -148,6 +148,8 @@ function build(maxRows: number) {
     createOpportunity: (_b: never, _a: never, input: never) => { writes.push({ op: 'deal', ...(input as Row) }); return Promise.resolve({ state: 'ok', value: { id: 'new-deal' } }); },
     updateOpportunity: (_b: never, _a: never, id: never, patch: never) => { writes.push({ op: 'deal-update', id, ...(patch as Row) }); return Promise.resolve({ state: 'ok', value: { id } }); },
     checkIn: (_b: never, _a: never, input: never) => { writes.push({ op: 'visit', ...(input as Row) }); return Promise.resolve({ state: 'ok', value: { id: 'new-visit' } }); },
+    readSalesStage: () => Promise.resolve({ state: 'ok', value: { accountStage: null } }),
+    applyFieldTouch: () => Promise.resolve({ state: 'ok', value: true }),
     checkOut: (_b: never, id: never) => { writes.push({ op: 'checkout', id }); return Promise.resolve({ state: 'ok', value: { id } }); },
     createSample: (_b: never, _a: never, input: never) => { writes.push({ op: 'sample', ...(input as Row) }); return Promise.resolve({ state: 'ok', value: { sample: { id: 'new-sample' }, task: { id: 'new-sample-task' } } }); },
     createMedia: (_b: never, _a: never, input: never) => { writes.push({ op: 'media', ...(input as Row) }); return Promise.resolve({ state: 'ok', value: { id: 'new-media' } }); },
