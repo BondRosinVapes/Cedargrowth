@@ -21,7 +21,7 @@ const solid = `${BTN_BASE} ${BTN_PRIMARY} w-full py-3`;
 const tapLabel = `${BTN_BASE} w-full cursor-pointer justify-start border-hairline bg-clinical py-3 text-left text-primary hover:border-cedar/50 hover:bg-cedar/5 hover:text-cedar active:bg-cedar/10 focus-within:outline focus-within:outline-2 focus-within:outline-cedar`;
 const solidLink = `${BTN_BASE} w-full border-ink bg-ink py-3 text-center text-inverse hover:border-cedar hover:bg-cedar hover:shadow-card active:bg-cedar/85`;
 const field = `${MODERN_LOOK.input} w-full`;
-const tile = 'rounded-none border border-hairline/60 bg-clinical p-5 shadow-card md:p-6';
+const tile = 'rounded-card border border-hairline/60 bg-clinical p-5 shadow-card md:p-6';
 
 async function send(path: string, method: 'GET' | 'POST' | 'PATCH', body?: Record<string, unknown>) {
   const res = await fetch(path, {
@@ -194,7 +194,7 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
         </div>
         <Link href="/admin/crm" className="inline-flex min-h-[44px] items-center self-start rounded-tile px-2 text-body-s font-medium text-secondary underline-offset-4 hover:bg-cedar/10 hover:text-cedar hover:underline active:bg-cedar/20 motion-safe:transition motion-safe:duration-hover">Desk</Link>
       </header>
-      {message ? <p role="status" className="rounded-none border border-attention/40 bg-attention/10 p-4 text-body-s leading-relaxed text-primary">{message}</p> : null}
+      {message ? <p role="status" className="rounded-tile border border-attention/40 bg-attention/10 p-4 text-body-s leading-relaxed text-primary">{message}</p> : null}
       {pending.length ? <button type="button" onClick={retry} className={solid}>Not saved yet, retry</button> : null}
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
@@ -202,7 +202,7 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
         <h2 className={TYPE.title}>Today</h2>
         <NextActions brand={brand} />
         {tasks.length === 0 ? <p className={TYPE.intro}>No open tasks for this session.</p> : tasks.map((task) => (
-          <p key={task.id} className="rounded-none bg-parchment/70 px-4 py-3 text-body-s leading-relaxed text-primary hover:bg-bone/60 motion-safe:transition">{task.title}{task.dueOn ? `. Due ${task.dueOn}` : ''}</p>
+          <p key={task.id} className="rounded-tile bg-parchment/70 px-4 py-3 text-body-s leading-relaxed text-primary hover:bg-bone/60 motion-safe:transition">{task.title}{task.dueOn ? `. Due ${task.dueOn}` : ''}</p>
         ))}
       </section>
 
@@ -216,7 +216,7 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
           </select>
         </label>
         {route.map((row) => (
-          <label key={row.id} className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-none border border-hairline/60 bg-clinical px-4 hover:border-cedar/40 hover:bg-cedar/5 motion-safe:transition motion-safe:duration-hover">
+          <label key={row.id} className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-tile border border-hairline/60 bg-clinical px-4 hover:border-cedar/40 hover:bg-cedar/5 motion-safe:transition motion-safe:duration-hover">
             <input type="checkbox" className="h-5 w-5 accent-cedar" checked={picked.includes(row.id)} onChange={(event) => setPicked((current) => event.target.checked ? [...current, row.id] : current.filter((id) => id !== row.id))} />
             <button type="button" onClick={() => setAccountId(row.id)} className="min-h-[44px] flex-1 text-left text-body-s font-medium text-primary hover:text-cedar">{row.displayName}. {row.days === null ? 'Never visited' : `${row.days} days`}</button>
           </label>
@@ -245,7 +245,7 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
             event.preventDefault();
             const data = new FormData(event.currentTarget);
             await trySend({ label: 'Samples', path: '/api/admin/crm/samples', method: 'POST', body: { brand, accountId: account.id, visitId, productLine: String(data.get('productLine')), quantityUnits: Number(data.get('quantityUnits')), leftOn: String(data.get('leftOn')), followUpOn: String(data.get('followUpOn')), notes: String(data.get('notes') || '') } });
-          }} className="flex flex-col gap-2 rounded-none bg-parchment/60 p-4">
+          }} className="flex flex-col gap-2 rounded-tile bg-parchment/60 p-4">
             <h3 className={TYPE.title}>Log samples left</h3>
             <select name="productLine" className={field}>{PRODUCT_LINES.map((line) => <option key={line} value={line}>{PRODUCT_LINE_LABELS[line]}</option>)}</select>
             <input name="quantityUnits" inputMode="numeric" required placeholder="Units" className={field} />

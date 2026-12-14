@@ -11,9 +11,6 @@ const chip = (active: boolean) => {
     : `${base} border-hairline bg-clinical text-secondary hover:border-cedar/50 hover:bg-cedar/10 hover:text-cedar`;
 };
 
-// AEO and SEO are tabs. Range, engine, and metric controls stay chips.
-const tab = (active: boolean) => chip(active).replace('rounded-pill', 'rounded-none');
-
 const RANGES: { id: RangeKey; label: string }[] = [
   { id: 7, label: '7 days' },
   { id: 30, label: '30 days' },
@@ -29,11 +26,11 @@ const METRICS: { id: MetricKey; label: string }[] = [
 export function AeoControls({ path, query }: { path: '/admin/aeo' | '/admin/aeo/seo'; query: AnalyticsQuery }) {
   const showEngines = path === '/admin/aeo';
   return (
-    <div className="relative z-10 flex flex-col gap-4 rounded-none border border-hairline/60 bg-clinical p-4 shadow-card">
+    <div className="relative z-10 flex flex-col gap-4 rounded-card border border-hairline/60 bg-clinical p-4 shadow-card">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex gap-1 rounded-none border border-hairline bg-clinical p-1" role="navigation" aria-label="AEO or SEO">
-          <Link href={analyticsHref('/admin/aeo', query)} aria-current={path === '/admin/aeo' ? 'page' : undefined} className={tab(path === '/admin/aeo')}>AEO</Link>
-          <Link href={analyticsHref('/admin/aeo/seo', query)} aria-current={path === '/admin/aeo/seo' ? 'page' : undefined} className={tab(path === '/admin/aeo/seo')}>SEO</Link>
+        <div className="inline-flex gap-1 rounded-pill border border-hairline bg-clinical p-1" role="navigation" aria-label="AEO or SEO">
+          <Link href={analyticsHref('/admin/aeo', query)} aria-current={path === '/admin/aeo' ? 'page' : undefined} className={chip(path === '/admin/aeo')}>AEO</Link>
+          <Link href={analyticsHref('/admin/aeo/seo', query)} aria-current={path === '/admin/aeo/seo' ? 'page' : undefined} className={chip(path === '/admin/aeo/seo')}>SEO</Link>
         </div>
         <RefreshButton />
       </div>

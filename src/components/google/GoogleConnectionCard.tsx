@@ -75,12 +75,12 @@ export function GoogleConnectionCard({ status, next, team = null, notice = null 
         {status.kind === 'connected' ? <Chip tone="pass">Connected</Chip> : status.kind === 'disconnected' ? <Chip tone="neutral">Not connected</Chip> : <Chip tone="attention">Not set up</Chip>}
       </div>
 
-      {message ? <p role={message.ok ? 'status' : 'alert'} className={`rounded-none px-4 py-3 text-body-s ${message.ok ? 'bg-pass/10 text-primary' : 'bg-attention/10 text-primary'}`}>{message.text}</p> : null}
+      {message ? <p role={message.ok ? 'status' : 'alert'} className={`rounded-tile px-4 py-3 text-body-s ${message.ok ? 'bg-pass/10 text-primary' : 'bg-attention/10 text-primary'}`}>{message.text}</p> : null}
 
       {status.kind === 'not_configured' ? (
-        <p className={`rounded-none bg-parchment/70 px-4 py-3 ${TYPE.bodyStrong}`}>{NOT_SET_UP}. It turns on once the Google OAuth settings are added and migration 0156 is applied.</p>
+        <p className={`rounded-tile bg-parchment/70 px-4 py-3 ${TYPE.bodyStrong}`}>{NOT_SET_UP}. It turns on once the Google OAuth settings are added and migration 0156 is applied.</p>
       ) : null}
-      {status.kind === 'unavailable' ? <p className={`rounded-none bg-parchment/70 px-4 py-3 ${TYPE.bodyStrong}`}>The Google connection could not be read right now.</p> : null}
+      {status.kind === 'unavailable' ? <p className={`rounded-tile bg-parchment/70 px-4 py-3 ${TYPE.bodyStrong}`}>The Google connection could not be read right now.</p> : null}
 
       {status.kind === 'disconnected' ? (
         <div className="flex flex-wrap items-center gap-3">
@@ -91,12 +91,12 @@ export function GoogleConnectionCard({ status, next, team = null, notice = null 
 
       {status.kind === 'connected' ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="flex flex-col gap-1 rounded-none bg-parchment/70 px-4 py-3">
+          <div className="flex flex-col gap-1 rounded-tile bg-parchment/70 px-4 py-3">
             <p className={TYPE.meta}>Account</p>
             <p className={`${TYPE.bodyStrong} break-all`}>{status.googleEmail}</p>
             {when(status.connectedAt) ? <p className={TYPE.meta}>Since {when(status.connectedAt)}</p> : null}
           </div>
-          <div className="flex flex-col gap-2 rounded-none bg-parchment/70 px-4 py-3 md:col-span-2">
+          <div className="flex flex-col gap-2 rounded-tile bg-parchment/70 px-4 py-3 md:col-span-2">
             <p className={TYPE.meta}>Access granted</p>
             <div className="flex flex-wrap gap-1.5">
               {status.scopes.map((scope) => <Chip key={scope} tone={scope.includes('gmail') || scope.includes('calendar') ? 'cedar' : 'neutral'} dot={false}>{SCOPE_LABEL[scope] ?? scope}</Chip>)}
@@ -122,7 +122,7 @@ export function GoogleConnectionCard({ status, next, team = null, notice = null 
           {team.length === 0 ? <p className={TYPE.meta}>Nobody has connected Google yet.</p> : (
             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {team.map((row) => (
-                <li key={row.ownerEmail} className="flex flex-wrap items-center justify-between gap-2 rounded-none bg-parchment/70 px-4 py-2.5 hover:bg-bone/60 motion-safe:transition motion-safe:duration-hover">
+                <li key={row.ownerEmail} className="flex flex-wrap items-center justify-between gap-2 rounded-tile bg-parchment/70 px-4 py-2.5 hover:bg-bone/60 motion-safe:transition motion-safe:duration-hover">
                   <span className={`${TYPE.bodyStrong} min-w-0 break-all`}>{row.ownerEmail}</span>
                   <Chip tone={row.connected ? 'pass' : 'neutral'}>{row.connected ? 'Connected' : 'Not connected'}</Chip>
                 </li>

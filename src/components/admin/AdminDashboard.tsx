@@ -20,7 +20,7 @@ const btn = MODERN_LOOK.btn;
 const input = MODERN_LOOK.input;
 // Tile = a bento card. Informational tiles take a soft cedar edge and a deeper shadow on hover.
 const tile = `${BENTO_TILE} flex flex-col gap-4 p-5 hover:border-cedar/30 hover:shadow-lift motion-safe:transition motion-safe:duration-hover md:p-6`;
-const inner = 'rounded-none bg-parchment/70 p-4';
+const inner = 'rounded-tile bg-parchment/70 p-4';
 
 type Tab = 'dashboard' | 'targets' | 'reports' | 'accounts' | 'alerts' | 'thresholds' | 'employees';
 const TABS: readonly Tab[] = ['dashboard', 'targets', 'reports', 'accounts', 'alerts', 'thresholds', 'employees'];
@@ -59,7 +59,7 @@ function Panel<T>({ title, icon, section, className = '', children }: { title: s
 }
 
 function Empty({ text }: { text: string }) {
-  return <p className={`rounded-none bg-parchment/70 px-4 py-3 ${TYPE.body}`}>{text}</p>;
+  return <p className={`rounded-tile bg-parchment/70 px-4 py-3 ${TYPE.body}`}>{text}</p>;
 }
 
 function Figure({ value, caption }: { value: number; caption: React.ReactNode }) {
@@ -112,7 +112,7 @@ function Dashboard({ purchasingBuilt, onOpen, alertCount }: { purchasingBuilt: b
       .catch(() => setData({ ok: false, reason: 'The dashboard could not be read.' }));
   }, []);
   const o = data?.overview;
-  if (data && !data.ok) return <p className={`rounded-none border border-hairline/60 bg-clinical p-5 shadow-card ${TYPE.bodyStrong}`}>{data.reason ?? 'The dashboard could not be read.'}</p>;
+  if (data && !data.ok) return <p className={`rounded-card border border-hairline/60 bg-clinical p-5 shadow-card ${TYPE.bodyStrong}`}>{data.reason ?? 'The dashboard could not be read.'}</p>;
 
   return (
     <div className="flex flex-col gap-6">
@@ -352,7 +352,7 @@ function Employees() {
       .catch(() => setData({ ok: false, reason: 'The roster could not be read.' }));
   }, [portal]);
   if (!data) return <SkeletonBlock label="Loading." />;
-  if (!data.ok) return <p className={`rounded-none border border-hairline/60 bg-clinical p-5 shadow-card ${TYPE.bodyStrong}`}>{data.reason ?? 'The roster could not be read.'}</p>;
+  if (!data.ok) return <p className={`rounded-card border border-hairline/60 bg-clinical p-5 shadow-card ${TYPE.bodyStrong}`}>{data.reason ?? 'The roster could not be read.'}</p>;
   const list = data.employees ?? [];
   return (
     <section className="flex flex-col gap-4">
@@ -404,7 +404,7 @@ function Reports() {
       .catch(() => setData({ ok: false, reason: 'Reports could not be read.' }));
   }, []);
   if (!data) return <SkeletonBlock label="Loading." />;
-  if (!data.ok) return <p className={`rounded-none border border-hairline/60 bg-clinical p-5 shadow-card ${TYPE.bodyStrong}`}>{data.reason ?? 'Reports could not be read.'}</p>;
+  if (!data.ok) return <p className={`rounded-card border border-hairline/60 bg-clinical p-5 shadow-card ${TYPE.bodyStrong}`}>{data.reason ?? 'Reports could not be read.'}</p>;
   const funnel = data.funnel ?? [];
   const most = Math.max(...funnel.map((f) => f.count), 1);
   return (
@@ -447,7 +447,7 @@ function Accounts() {
       .catch(() => setData({ ok: false, reason: 'Accounts could not be read.' }));
   }, []);
   if (!data) return <SkeletonBlock label="Loading." />;
-  if (!data.ok) return <p className={`rounded-none border border-hairline/60 bg-clinical p-5 shadow-card ${TYPE.bodyStrong}`}>{data.reason ?? 'Accounts could not be read.'}</p>;
+  if (!data.ok) return <p className={`rounded-card border border-hairline/60 bg-clinical p-5 shadow-card ${TYPE.bodyStrong}`}>{data.reason ?? 'Accounts could not be read.'}</p>;
   const needle = q.trim().toLowerCase();
   const filtered = (data.accounts ?? []).filter((a) => !needle || `${a.displayName} ${a.city ?? ''} ${a.assignedRep ?? ''}`.toLowerCase().includes(needle));
   const list = sort
