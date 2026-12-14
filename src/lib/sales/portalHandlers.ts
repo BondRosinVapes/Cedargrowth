@@ -37,7 +37,8 @@ import type { PortalAccount } from './today';
 import type { MarketSeries } from './market';
 import { PITCH_PRICE_NOTE, pitchPoints } from './pitch';
 import { isOtherPortalRoute } from './routeLabels';
-import { PAYMENT_TERMS_LABEL, PLAN_FILE_MAX_BYTES, PLAN_FILE_TYPES, PLAN_MAX_STOPS, isPaymentTerms, matchPlanStores, planFileKind, planFileText, rankPlanStops, type PaymentTerms } from './routePlanFile';
+import { PAYMENT_TERMS_LABEL, PLAN_FILE_MAX_BYTES, PLAN_FILE_TYPES, PLAN_MAX_STOPS, matchPlanStores, planFileKind, planFileText, rankPlanStops, type PaymentTerms } from './routePlanFile';
+import { EMPTY_COMMERCIAL, applyCommercial, commercialChanged, commercialHistory, discountDisplay, parseCommercialPatch, wholesaleDisplay, type AccountCommercial } from './commercial';
 
 export type PortalCtx = SalesCtx & {
   portal: PortalStore;
@@ -139,10 +140,16 @@ export async function handlePortalRead(ctx: PortalCtx): Promise<SalesResult> {
   const futureRes = canSetTargets(ctx.access) && ctx.portal.listFuture ? await ctx.portal.listFuture() : null;
   const future = futureRes && futureRes.state === 'ok' ? futureRes.value : null;
   const districts = canSetTargets(ctx.access) ? await districtsFor(ctx, loaded.rows) : null;
-  const termsRes = ctx.portal.listPaymentTerms ? await ctx.portal.listPaymentTerms() : null;
   const visible = new Set(loaded.rows.map((row) => row.id));
-  const paymentTerms = termsRes && termsRes.state === 'ok'
-    ? Object.fromEntries([...termsRes.value].filter(([id]) => visible.has(id)))
+  const commercial = await commercialFor(ctx);
+  const paymentTerms = commercial
+    ? Object.fromEntries([...commercial].filter(([id, row]) => visible.has(id) && row.paymentTerms).map(([id, row]) => [id, row.paymentTerms]))
+    : null;
+  const discounts = commercial
+    ? Object.fromEntries([...commercial].filter(([id, row]) => visible.has(id) && row.discountPercent !== null).map(([id, row]) => [id, discountDisplay(row.discountPercent)]))
+    : null;
+  const wholesalePrices = commercial
+    ? Object.fromEntries([...commercial].filter(([id, row]) => visible.has(id) && row.wholesalePriceCents !== null).map(([id, row]) => [id, wholesaleDisplay(row.wholesalePriceCents)]))
     : null;
   const stats = todayStats(loaded.rows, ctx.today);
   const todayRoute = loaded.routes.find((row) => row.kind === 'day' && row.routeOn === ctx.today && row.status !== 'cleared' && row.status !== 'deleted') ?? null;
@@ -185,6 +192,8 @@ export async function handlePortalRead(ctx: PortalCtx): Promise<SalesResult> {
       future,
       districts,
       paymentTerms,
+      discounts,
+      wholesalePrices,
       me: me(ctx),
     },
   };
@@ -314,22 +323,72 @@ async function saveAccount(ctx: PortalCtx, body: Record<string, unknown>): Promi
     }
   }
   if (profileSaved.state !== 'ok' && profileSaved.state !== 'absent') return storeFail(profileSaved.state);
-  // Payment terms: the sales manager and admins only (Gary, Dec 10 2026).
+  // Payment terms, discount and wholesale price. The account check above
+  // already refused a store the rep is not assigned to. Managers and admins
+  // see every account, so they can set these on any store.
   let termsSaved = false;
   let termsReason: string | null = null;
-  if (body.paymentTerms !== undefined) {
-    const terms = body.paymentTerms === '' || body.paymentTerms === null ? null : body.paymentTerms;
-    if (terms !== null && !isPaymentTerms(terms)) return { status: 400, body: { ok: false, reason: 'Payment terms must be Prepaid, Net 15, Net 30 or COD.' } };
-    if (!canSetTargets(ctx.access)) termsReason = 'Only the sales manager or an admin sets payment terms.';
-    else if (!ctx.portal.savePaymentTerms) termsReason = 'Payment terms are not set up yet.';
-    else {
-      const set = await ctx.portal.savePaymentTerms(accountId, terms as PaymentTerms | null, me(ctx));
-      if (set.state === 'ok') termsSaved = true;
-      else termsReason = 'Payment terms are not set up yet.';
+  let pricingReason: string | null = null;
+  const commercialSent = body.paymentTerms !== undefined || body.discountPercent !== undefined || body.wholesalePrice !== undefined;
+  if (commercialSent) {
+    const parsed = parseCommercialPatch(body);
+    if (!parsed.ok) return { status: 400, body: { ok: false, reason: parsed.reason } };
+    const current = await currentCommercial(ctx, accountId);
+    const next = applyCommercial(current, parsed.patch);
+    if (commercialChanged(current, next)) {
+      const actor = me(ctx);
+      if (ctx.portal.saveCommercial) {
+        const set = await ctx.portal.saveCommercial(accountId, next, actor);
+        if (set.state === 'ok' && set.value === 'saved') {
+          termsSaved = true;
+          for (const summary of commercialHistory(current, next, actor)) {
+            await ctx.portal.saveActivity({ accountId, kind: 'note', summary, note: actor, happenedOn: ctx.today, actor });
+          }
+        } else if (set.state === 'ok' && set.value === 'terms_only') {
+          if (current.paymentTerms !== next.paymentTerms && ctx.portal.savePaymentTerms) {
+            termsSaved = true;
+            for (const summary of commercialHistory(current, { ...current, paymentTerms: next.paymentTerms }, actor)) {
+              await ctx.portal.saveActivity({ accountId, kind: 'note', summary, note: actor, happenedOn: ctx.today, actor });
+            }
+          }
+          if (current.discountPercent !== next.discountPercent || current.wholesalePriceCents !== next.wholesalePriceCents) {
+            pricingReason = 'Discount and wholesale price are not set up yet.';
+          }
+        } else termsReason = 'Payment terms are not set up yet.';
+      } else if (ctx.portal.savePaymentTerms && parsed.patch.paymentTerms !== undefined) {
+        const set = await ctx.portal.savePaymentTerms(accountId, next.paymentTerms, actor);
+        if (set.state === 'ok') {
+          termsSaved = true;
+          for (const summary of commercialHistory(current, { ...current, paymentTerms: next.paymentTerms }, actor)) {
+            await ctx.portal.saveActivity({ accountId, kind: 'note', summary, note: actor, happenedOn: ctx.today, actor });
+          }
+        } else termsReason = 'Payment terms are not set up yet.';
+        if (current.discountPercent !== next.discountPercent || current.wholesalePriceCents !== next.wholesalePriceCents) {
+          pricingReason = 'Discount and wholesale price are not set up yet.';
+        }
+      } else termsReason = 'Payment terms are not set up yet.';
     }
   }
   await ctx.portal.saveActivity({ accountId, kind: 'note', summary: 'Account details saved', note: '', happenedOn: ctx.today, actor: me(ctx) });
-  return { status: 200, body: { ok: true, persisted: true, prioritySaved, priorityReason, termsSaved, termsReason, profileSaved: profileSaved.state === 'ok' } };
+  return { status: 200, body: { ok: true, persisted: true, prioritySaved, priorityReason, termsSaved, termsReason, pricingReason, profileSaved: profileSaved.state === 'ok' } };
+}
+
+async function commercialFor(ctx: PortalCtx): Promise<Map<string, AccountCommercial> | null> {
+  if (ctx.portal.listCommercial) {
+    const listed = await ctx.portal.listCommercial();
+    if (listed.state === 'ok') return listed.value;
+  }
+  if (!ctx.portal.listPaymentTerms) return null;
+  const terms = await ctx.portal.listPaymentTerms();
+  if (terms.state !== 'ok') return null;
+  const out = new Map<string, AccountCommercial>();
+  for (const [id, paymentTerms] of terms.value) out.set(id, { ...EMPTY_COMMERCIAL, paymentTerms });
+  return out;
+}
+
+async function currentCommercial(ctx: PortalCtx, accountId: string): Promise<AccountCommercial> {
+  const rows = await commercialFor(ctx);
+  return rows?.get(accountId) ?? { ...EMPTY_COMMERCIAL };
 }
 
 async function addStore(ctx: PortalCtx, body: Record<string, unknown>): Promise<SalesResult> {
