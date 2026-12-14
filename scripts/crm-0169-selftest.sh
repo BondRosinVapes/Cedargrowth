@@ -139,10 +139,37 @@ SQL
 [ "$(q "select payment_terms from public.crm_account_field where account_id = '${A1}'")" = 'net_30' ] || fail 'service role could not set payment terms'
 echo 'ok: the service role still writes payment terms'
 
+[ "$(q "select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'crm_account_field' and column_name in ('discount_percent', 'wholesale_price_cents')")" = '2' ] || fail 'discount and wholesale columns are missing'
+[ "$(q "select has_column_privilege('authenticated', 'public.crm_account_field', 'discount_percent', 'update')")" = 'f' ] || fail 'authenticated can update discount_percent'
+[ "$(q "select has_column_privilege('authenticated', 'public.crm_account_field', 'wholesale_price_cents', 'update')")" = 'f' ] || fail 'authenticated can update wholesale_price_cents'
+echo 'ok: discount and wholesale price exist and authenticated cannot write them'
+
+cat > /tmp/crm-0169-stmt.sql <<SQL
+set role authenticated;
+select set_config('request.jwt.claims', '{"email":"rep1@cedargrowthco.com","sub":"${REP1}"}', false);
+update public.crm_account_field set discount_percent = 10, wholesale_price_cents = 4500, updated_by = 'rep1@cedargrowthco.com' where account_id = '${A1}';
+SQL
+must_fail 'a rep cannot update discount or wholesale price directly'
+
+cat > /tmp/crm-0169-stmt.sql <<SQL
+set role service_role;
+update public.crm_account_field set discount_percent = 101 where account_id = '${A1}';
+SQL
+must_fail 'a discount over 100 is refused'
+
+run <<SQL >/dev/null
+set role service_role;
+update public.crm_account_field set discount_percent = 12.5, wholesale_price_cents = 4550, updated_by = 'gary@cedargrowthco.com' where account_id = '${A1}';
+SQL
+[ "$(q "select discount_percent = 12.5 and wholesale_price_cents = 4550 from public.crm_account_field where account_id = '${A1}'")" = 't' ] || fail 'service role could not set discount and wholesale price'
+echo 'ok: the service role still writes discount and wholesale price'
+
 run -f "${ROOT}/scripts/crm-rollback-0169.sql" >/tmp/crm-0169-rollback.log 2>&1 || { cat /tmp/crm-0169-rollback.log; fail 'rollback failed'; }
 [ "$(q "select has_table_privilege('authenticated', 'public.crm_account_field', 'update')")" = 't' ] || fail 'rollback did not restore field update'
 [ "$(q "select has_table_privilege('authenticated', 'public.crm_portal_contacts', 'insert')")" = 't' ] || fail 'rollback did not restore contact insert'
 echo 'ok: rollback restores the 0158 grants'
+[ "$(q "select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'crm_account_field' and column_name in ('discount_percent', 'wholesale_price_cents')")" = '0' ] || fail 'rollback left the pricing columns'
+echo 'ok: rollback drops discount and wholesale price'
 
 run <<SQL >/dev/null
 set role authenticated;

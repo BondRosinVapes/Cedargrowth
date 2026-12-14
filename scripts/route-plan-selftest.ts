@@ -90,15 +90,18 @@ const xlsx = Buffer.from(await book.xlsx.writeBuffer());
 const xlsxText = await planFileText('xlsx', xlsx);
 check(matchPlanStores(xlsxText, nickRows).stops.map((row) => row.id).join() === [id(1), id(4)].join(), 'an Excel sheet is read, with the city column settling a shared name');
 
-// Payment terms: Nick and admins set them; a rep cannot.
+// Payment terms, discount and wholesale price. A rep sets them on an assigned
+// store. Another store is refused. Nick can set them on any store.
 const nickTerms = await post(nick, { action: 'save_account', accountId: id(3), paymentTerms: 'prepaid' });
 check(nickTerms.status === 200 && nickTerms.body.termsSaved === true && portal.paymentTerms.get(id(3)) === 'prepaid', 'Nick sets payment terms');
 await post(nick, { action: 'save_account', accountId: id(5), paymentTerms: 'net_15' });
 await post(nick, { action: 'save_account', accountId: id(1), paymentTerms: 'cod' });
-const repTerms = await post(rep, { action: 'save_account', accountId: id(1), paymentTerms: 'prepaid' });
-check(repTerms.status === 200 && repTerms.body.termsSaved === false && portal.paymentTerms.get(id(1)) === 'cod', 'a salesperson cannot change payment terms');
+const refused = await post(rep, { action: 'save_account', accountId: id(6), paymentTerms: 'prepaid', discountPercent: '10', wholesalePrice: '40' });
+check(refused.status === 404 && !portal.paymentTerms.has(id(6)) && !portal.commercial.has(id(6)), 'a rep is refused on a store that is not assigned to them');
 const badTerms = await post(nick, { action: 'save_account', accountId: id(1), paymentTerms: 'net_60' });
-check(badTerms.status === 400, 'unknown payment terms are refused');
+check(badTerms.status === 400 && portal.paymentTerms.get(id(1)) === 'cod', 'unknown payment terms are refused');
+const badDiscount = await post(rep, { action: 'save_account', accountId: id(1), discountPercent: '150' });
+check(badDiscount.status === 400 && portal.commercial.get(id(1))?.discountPercent == null, 'a discount over 100 is refused');
 const nickRead = await read(nick);
 check((nickRead.body.paymentTerms as Record<string, string>)[id(3)] === 'prepaid', 'the read carries payment terms');
 const repRead = await read(rep);
@@ -110,6 +113,19 @@ const built = await planPost(rep, { name: 'Tuesday plan.csv', type: 'text/csv', 
 const order = built.body.order as { accountId: string; terms: string | null }[];
 check(built.status === 201 && built.body.persisted === true, 'a route is saved from the plan');
 check(order.map((stop) => stop.accountId).join() === [id(3), id(5), id(2), id(1)].join(), 'stops run Prepaid, Net 15, not set, COD');
+const before = portal.activity.length;
+const repTerms = await post(rep, { action: 'save_account', accountId: id(1), paymentTerms: 'prepaid', discountPercent: '10', wholesalePrice: '45.50' });
+const lines = portal.activity.slice(0, portal.activity.length - before).map((row) => row.summary);
+check(repTerms.status === 200 && repTerms.body.termsSaved === true && portal.paymentTerms.get(id(1)) === 'prepaid' && portal.commercial.get(id(1))?.discountPercent === 10 && portal.commercial.get(id(1))?.wholesalePriceCents === 4550, 'a rep sets payment terms, discount and wholesale price on their own store');
+check(lines.some((line) => line === 'Payment terms: COD to Prepaid by rep1@cedargrowthco.com') && lines.some((line) => line === 'Discount: Not set to 10% by rep1@cedargrowthco.com') && lines.some((line) => line === 'Wholesale price: Not set to $45.50 by rep1@cedargrowthco.com') && portal.activity.slice(0, lines.length).every((row) => row.actor === 'rep1@cedargrowthco.com' && row.happenedOn === '2026-12-10' && row.accountId === id(1)), 'each pricing change is logged with who, the old value, the new value and the day');
+const pricingLines = () => portal.activity.filter((row) => row.accountId === id(1) && /^(Payment terms|Discount|Wholesale price):/.test(row.summary)).length;
+const priced = pricingLines();
+await post(rep, { action: 'save_account', accountId: id(1), paymentTerms: 'prepaid', discountPercent: '10', wholesalePrice: '45.50' });
+check(pricingLines() === priced, 'saving the same pricing does not add another history line');
+const nickOther = await post(nick, { action: 'save_account', accountId: id(6), paymentTerms: 'net_30', discountPercent: '5', wholesalePrice: '40' });
+check(nickOther.status === 200 && portal.paymentTerms.get(id(6)) === 'net_30' && portal.commercial.get(id(6))?.wholesalePriceCents === 4000, 'the sales manager sets pricing on a store assigned to someone else');
+const portalSrc = src('src/components/sales/SalesPortal.tsx');
+check(portalSrc.includes('testid="cg-terms"') && portalSrc.includes('data-testid="cg-discount"') && portalSrc.includes('data-testid="cg-wholesale"') && !portalSrc.includes('canPriority && typeof terms'), 'the store form shows payment terms, discount and wholesale price to a rep');
 check(!order.some((stop) => stop.accountId === id(6)), "a rep's route never picks up a store that is not theirs");
 const route = portal.routes.find((row) => row.id === built.body.id);
 check(route?.routeOn === '2026-12-15' && route.kind === 'day' && route.label.startsWith('Tuesday plan') && route.stops.length === 4 && route.ownerEmail === 'rep1@cedargrowthco.com', 'the route is a day route on the chosen date, named after the file');

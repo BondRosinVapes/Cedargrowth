@@ -33,6 +33,8 @@ type Bundle = {
   routes?: Route[]; todayRoute?: Route | null; pastRoutes?: Route[]; officeToday?: boolean; activity?: { id: string; summary: string; happenedOn: string; kind: string; accountId: string | null }[];
   vapeAll?: { gaps: string[] };
   paymentTerms?: Record<string, string> | null;
+  discounts?: Record<string, string> | null;
+  wholesalePrices?: Record<string, string> | null;
   market?: MarketSeries | null;
   future?: Future[] | null;
   districts?: Districts | null;
@@ -100,7 +102,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
       setStatus(String(res.reason ?? 'Not saved'));
       return res;
     }
-    const extra = [res.priorityReason, res.termsReason].filter((v): v is string => typeof v === 'string').map((v) => ` ${v}`).join('') || (typeof res.message === 'string' ? ` ${res.message}` : '');
+    const extra = [res.priorityReason, res.termsReason, res.pricingReason].filter((v): v is string => typeof v === 'string').map((v) => ` ${v}`).join('') || (typeof res.message === 'string' ? ` ${res.message}` : '');
     setStatus(`${done}${extra}`.trim());
     await load();
     return res;
@@ -164,7 +166,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
       {drawer === 'editContact' && editing ? <Drawer title={editing.accountId ? 'Edit contact' : 'Link contact to a store'} onClose={() => setDrawer(null)}><ContactForm key={editing.id} rows={rows} accountId={editing.accountId} initial={editing} onSave={async (body) => { const res = await run({ action: 'edit_contact', id: editing.id, ...body }, body.accountId && body.accountId !== editing.accountId ? 'Contact linked' : 'Contact saved'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
       {drawer === 'add' ? <Drawer title="Add a store" onClose={() => setDrawer(null)}><AddStore canPriority={!!data.canSetPriority} onSave={async (body) => { const res = await run({ action: 'add_store', ...body }, 'Store added'); if (res.ok) setDrawer(null); }} /></Drawer> : null}
       {drawer === 'pitch' ? <Drawer title="Pitch sheet" onClose={() => setDrawer(null)}><Pitch rows={rows} route={data.todayRoute ?? null} /></Drawer> : null}
-      {drawer === 'store' && store ? <Drawer title={store.displayName} onClose={() => setDrawer(null)} wide><StorePanel row={store} rows={rows} market={market} linked={linked} today={todayIso} allContacts={data.contacts ?? []} lastActivity={(data.activity ?? []).find((a) => a.accountId === store.id) ?? null} canPriority={!!data.canSetPriority} terms={data.paymentTerms === undefined ? undefined : data.paymentTerms === null ? null : data.paymentTerms[store.id] ?? ''} fieldReady={fieldReady} drops={(data.drops ?? []).filter((item) => item.accountId === store.id)} contacts={(data.contacts ?? []).filter((item) => item.accountId === store.id)} onSave={(body) => run({ action: 'save_account', accountId: store.id, ...body }, 'Account saved')} onContact={() => setDrawer('contact')} onSamples={() => setDrawer('samples')} onActivity={() => setDrawer('activity')} onRoute={() => { setDrawer(null); choose('route'); }} /></Drawer> : null}
+      {drawer === 'store' && store ? <Drawer title={store.displayName} onClose={() => setDrawer(null)} wide><StorePanel row={store} rows={rows} market={market} linked={linked} today={todayIso} allContacts={data.contacts ?? []} lastActivity={(data.activity ?? []).find((a) => a.accountId === store.id) ?? null} canPriority={!!data.canSetPriority} terms={data.paymentTerms === undefined ? undefined : data.paymentTerms === null ? null : data.paymentTerms[store.id] ?? ''} discount={data.discounts == null ? '' : data.discounts[store.id] ?? ''} wholesale={data.wholesalePrices == null ? '' : data.wholesalePrices[store.id] ?? ''} fieldReady={fieldReady} drops={(data.drops ?? []).filter((item) => item.accountId === store.id)} contacts={(data.contacts ?? []).filter((item) => item.accountId === store.id)} onSave={(body) => run({ action: 'save_account', accountId: store.id, ...body }, 'Account saved')} onContact={() => setDrawer('contact')} onSamples={() => setDrawer('samples')} onActivity={() => setDrawer('activity')} onRoute={() => { setDrawer(null); choose('route'); }} /></Drawer> : null}
       {drawer === 'samples' && storeId ? <Drawer title="Drop samples" onClose={() => setDrawer('store')}><SampleForm onSave={async (body) => { const res = await run({ action: 'drop_samples', accountId: storeId, ...body }, 'Samples logged'); if (res.ok) setDrawer('store'); }} /></Drawer> : null}
       {drawer === 'activity' && storeId ? <Drawer title="Log activity" onClose={() => setDrawer('store')}><ActivityForm onSave={async (body) => { const res = await run({ action: 'log_activity', accountId: storeId, touch: true, ...body }, 'Activity logged'); if (res.ok) setDrawer('store'); }} /></Drawer> : null}
     </div>
@@ -639,8 +641,8 @@ function AddStore({ canPriority, onSave }: { canPriority: boolean; onSave: (body
   );
 }
 
-function StorePanel({ row, rows, market, linked, today, allContacts, lastActivity, canPriority, terms, fieldReady, drops, contacts, onSave, onContact, onSamples, onActivity, onRoute }: { terms?: string | null; row: Row; rows: Row[]; market: MarketSeries | null; linked: Set<string>; today: string; allContacts: Contact[]; lastActivity: { happenedOn: string; kind: string; summary: string } | null; canPriority: boolean; fieldReady: boolean; drops: Drop[]; contacts: Contact[]; onSave: (body: Record<string, unknown>) => void; onContact: () => void; onSamples: () => void; onActivity: () => void; onRoute: () => void }) {
-  const [form, setForm] = useState({ accountStage: row.stage ?? 'target', priority: row.priority ?? '', wave: row.wave ? String(row.wave) : '', followUpOn: row.followUpOn ?? '', openingPackage: row.openingPackage ?? '', nextStep: row.nextStep, buyerName: row.buyerName ?? '', storePhone: row.storePhone ?? '', storeEmail: row.storeEmail ?? '', notes: row.notes, website: row.website ?? '', paymentTerms: terms ?? '' });
+function StorePanel({ row, rows, market, linked, today, allContacts, lastActivity, canPriority, terms, discount, wholesale, fieldReady, drops, contacts, onSave, onContact, onSamples, onActivity, onRoute }: { terms?: string | null; discount?: string; wholesale?: string; row: Row; rows: Row[]; market: MarketSeries | null; linked: Set<string>; today: string; allContacts: Contact[]; lastActivity: { happenedOn: string; kind: string; summary: string } | null; canPriority: boolean; fieldReady: boolean; drops: Drop[]; contacts: Contact[]; onSave: (body: Record<string, unknown>) => void; onContact: () => void; onSamples: () => void; onActivity: () => void; onRoute: () => void }) {
+  const [form, setForm] = useState({ accountStage: row.stage ?? 'target', priority: row.priority ?? '', wave: row.wave ? String(row.wave) : '', followUpOn: row.followUpOn ?? '', openingPackage: row.openingPackage ?? '', nextStep: row.nextStep, buyerName: row.buyerName ?? '', storePhone: row.storePhone ?? '', storeEmail: row.storeEmail ?? '', notes: row.notes, website: row.website ?? '', paymentTerms: terms ?? '', discountPercent: discount ?? '', wholesalePrice: wholesale ?? '' });
   return (
     <div className="flex flex-col gap-3">
       <p className={TYPE.meta}>{row.wave ? `Wave ${row.wave}` : 'No wave'}{row.licenseName ? `, Licensed as ${row.licenseName}` : ''}</p>
@@ -653,13 +655,15 @@ function StorePanel({ row, rows, market, linked, today, allContacts, lastActivit
         <button type="button" data-testid="cg-activity-open" className={`${btn} ${BTN_OUTLINE}`} onClick={onActivity}>Log activity</button>
       </div>
       <StoreInsights row={row} rows={rows} market={market} contacts={allContacts} linked={linked} today={today} lastActivity={lastActivity} priceLine={PITCH_PRICE_NOTE} />
-      <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const { storePhone, website, paymentTerms, ...rest } = form; onSave({ ...rest, ...(canPriority && typeof terms === 'string' && paymentTerms !== terms ? { paymentTerms } : {}), wave: form.wave ? Number(form.wave) : null, priority: form.priority || null, openingPackage: form.openingPackage || null, ...(fieldReady ? { storePhone, website } : {}) }); }}>
+      <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const { storePhone, website, paymentTerms, discountPercent, wholesalePrice, ...rest } = form; onSave({ ...rest, ...(typeof terms === 'string' ? { paymentTerms, discountPercent, wholesalePrice } : {}), wave: form.wave ? Number(form.wave) : null, priority: form.priority || null, openingPackage: form.openingPackage || null, ...(fieldReady ? { storePhone, website } : {}) }); }}>
         <Select testid="cg-stage" label="Stage" value={form.accountStage} onChange={(accountStage) => setForm({ ...form, accountStage })} options={ACCOUNT_STAGES.map((item) => [item, ACCOUNT_STAGE_LABEL[item]])} />
         <Select testid="cg-priority" label="Priority" value={form.priority} onChange={(priority) => setForm({ ...form, priority })} options={[['', 'Not set'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['verify_open', 'Verify open']]} />
         {!canPriority ? <p className={TYPE.meta}>Only the sales manager or an admin sets wave and priority. Other fields still save.</p> : null}
- {typeof terms === 'string' ? (canPriority
-          ? <Select testid="cg-terms" label="Payment terms" value={form.paymentTerms} onChange={(paymentTerms) => setForm({ ...form, paymentTerms })} options={[['', 'Not set'], ...PAYMENT_TERMS.map((item) => [item, PAYMENT_TERMS_LABEL[item]] as [string, string])]} />
-          : <p className={TYPE.meta}>Payment terms: {terms ? PAYMENT_TERMS_LABEL[terms as keyof typeof PAYMENT_TERMS_LABEL] ?? 'Not set' : 'Not set'}</p>) : null}
+        {typeof terms === 'string' ? <>
+          <Select testid="cg-terms" label="Payment terms" value={form.paymentTerms} onChange={(paymentTerms) => setForm({ ...form, paymentTerms })} options={[['', 'Not set'], ...PAYMENT_TERMS.map((item) => [item, PAYMENT_TERMS_LABEL[item]] as [string, string])]} />
+          <input data-testid="cg-discount" className={input} inputMode="decimal" aria-label="Discount percent" placeholder="Discount %" value={form.discountPercent} onChange={(e) => setForm({ ...form, discountPercent: e.target.value })} />
+          <input data-testid="cg-wholesale" className={input} inputMode="decimal" aria-label="Wholesale price" placeholder="Wholesale price ($)" value={form.wholesalePrice} onChange={(e) => setForm({ ...form, wholesalePrice: e.target.value })} />
+        </> : null}
         <input data-testid="cg-follow" className={input} type="date" aria-label="Follow-up" value={form.followUpOn} onChange={(e) => setForm({ ...form, followUpOn: e.target.value })} />
         <Select testid="cg-package" label="Opening package" value={form.openingPackage} onChange={(openingPackage) => setForm({ ...form, openingPackage })} options={[['', 'None yet'], ...OPENING_PACKAGES.map((item) => [item.id, item.label] as [string, string])]} />
         <input data-testid="cg-next" className={input} aria-label="Next step" value={form.nextStep} onChange={(e) => setForm({ ...form, nextStep: e.target.value })} />
