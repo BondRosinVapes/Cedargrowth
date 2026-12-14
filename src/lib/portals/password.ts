@@ -58,6 +58,8 @@ export interface PasswordAuth {
   checkPassword(email: string, password: string): Promise<boolean>;
   // Sets the password on the session's own user.
   updatePassword(session: { accessToken: string; refreshToken: string }, password: string): Promise<boolean>;
+  // Signs out every other device. The session that just set the password stays.
+  revokeOtherSessions(session: { accessToken: string; refreshToken: string }): Promise<boolean>;
 }
 
 export type PasswordCtx = {
@@ -128,6 +130,8 @@ export async function handleSetPassword(ctx: PasswordCtx): Promise<PasswordResul
     if (bad) return { status: 400, body: { ok: false, reason: bad } };
     const ok = await ctx.auth.updatePassword(session, b.password);
     if (!ok) return { status: 400, body: { ok: false, reason: 'The password could not be set. Try another one.' } };
+    const others = await revokeOthers(ctx, session);
+    if (others) return others;
     return { status: 200, body: { ok: true, next: '/sales/signin', message: 'Password set. Sign in with your email and new password.' } };
   }
 
@@ -143,10 +147,13 @@ export async function handleSetPassword(ctx: PasswordCtx): Promise<PasswordResul
     if (bad) return { status: 400, body: { ok: false, reason: bad } };
     const reuse = await rejectTemporaryReuse(ctx, user.id ?? null, b.password);
     if (reuse) return reuse;
-    const ok = await ctx.auth.updatePassword({ accessToken: ctx.salesAccessToken, refreshToken: ctx.salesRefreshToken }, b.password);
+    const session = { accessToken: ctx.salesAccessToken, refreshToken: ctx.salesRefreshToken };
+    const ok = await ctx.auth.updatePassword(session, b.password);
     if (!ok) return { status: 400, body: { ok: false, reason: 'The password could not be changed. Try another one.' } };
     const cleared = await clearTemporaryPassword(ctx, user.id ?? null);
     if (cleared) return cleared;
+    const others = await revokeOthers(ctx, session);
+    if (others) return others;
     return { status: 200, body: { ok: true, message: 'Password changed.' } };
   }
 
@@ -166,10 +173,13 @@ export async function handleSetPassword(ctx: PasswordCtx): Promise<PasswordResul
     const bad = validateNewPassword(b.password, email);
     if (bad) return { status: 400, body: { ok: false, reason: bad } };
     if (b.currentPassword === b.password || await temporaryPasswordMatches(b.password, row.passwordHash)) return { status: 400, body: { ok: false, reason: 'Choose a password different from the temporary one.' } };
-    const ok = await ctx.auth.updatePassword({ accessToken: ctx.salesAccessToken, refreshToken: ctx.salesRefreshToken }, b.password);
+    const session = { accessToken: ctx.salesAccessToken, refreshToken: ctx.salesRefreshToken };
+    const ok = await ctx.auth.updatePassword(session, b.password);
     if (!ok) return { status: 400, body: { ok: false, reason: 'The password could not be set. Try another one.' } };
     const cleared = await ctx.invites.clear(userId);
     if (!cleared) return { status: 503, body: { ok: false, reason: 'The password was changed but the portal could not record it. Submit it again.' } };
+    const others = await revokeOthers(ctx, session);
+    if (others) return others;
     return {
       status: 200,
       body: {
@@ -181,6 +191,18 @@ export async function handleSetPassword(ctx: PasswordCtx): Promise<PasswordResul
     };
   }
   return { status: 400, body: { ok: false, reason: 'Request could not be read.' } };
+}
+
+async function revokeOthers(ctx: PasswordCtx, session: { accessToken: string; refreshToken: string }): Promise<PasswordResult | null> {
+  if (!ctx.auth) return { status: 503, body: { ok: false, reason: 'Sign-in is not configured.' } };
+  let revoked = false;
+  try {
+    revoked = await ctx.auth.revokeOtherSessions(session);
+  } catch {
+    revoked = false;
+  }
+  if (revoked) return null;
+  return { status: 503, body: { ok: false, reason: 'The password was changed but other signed-in devices could not be signed out. Sign out of them there.' } };
 }
 
 async function rejectTemporaryReuse(ctx: PasswordCtx, userId: string | null, password: string): Promise<PasswordResult | null> {

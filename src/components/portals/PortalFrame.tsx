@@ -4,6 +4,7 @@ import { CrmDeskFrame } from '@/app/admin/crm/CrmDeskFrame';
 import { PORTAL_LABEL, PORTAL_PATH, type Portal } from '@/lib/portals/model';
 import { builtPortals, type PortalAccess } from '@/lib/portals/access';
 import { PortalSignOut } from './PortalSignOut';
+import { SessionKeepAlive } from './SessionKeepAlive';
 import { PORTAL_HEADER_SHELL, PORTAL_MAIN_SHELL } from './shell';
 import { TYPE } from '@/components/sales/look';
 
@@ -32,6 +33,7 @@ export function PortalFrame({
   const portals = builtPortals(access);
   return (
     <CrmDeskFrame>
+      <SessionKeepAlive />
       <header className="border-b border-hairline/60 bg-clinical shadow-card">
         <div className={PORTAL_HEADER_SHELL}>
           <div className="flex w-full min-w-0 items-center justify-between gap-3 md:w-auto">

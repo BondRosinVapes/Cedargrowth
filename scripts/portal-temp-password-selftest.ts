@@ -207,6 +207,7 @@ function auth(calls: Calls, email = 'nick@cedargrowthco.com', id = 'user-1'): Pa
     async currentUser() { return { id, email }; },
     async checkPassword() { calls.check += 1; return false; },
     async updatePassword(_session, password) { calls.update.push(password); return true; },
+    async revokeOtherSessions() { return true; },
   };
 }
 function sctx(payload: unknown, invites: InviteOps, calls: Calls, id = 'user-1'): PasswordCtx {
@@ -270,7 +271,7 @@ check(unsent.sent === false && unsent.configured === false, 'invite mail does no
 const route = src('src/app/api/sales/signin/route.ts');
 const decideAt = route.indexOf('decidePortalSignIn');
 const expiredAt = route.indexOf("kind === 'expired'");
-const cookieAt = route.indexOf('cookies.set');
+const cookieAt = route.indexOf('writeSalesSession(res');
 check(decideAt > 0 && expiredAt > decideAt && cookieAt > expiredAt, 'sign-in refuses an expired temporary password before it sets a session cookie');
 check(src('src/lib/portals/gate.ts').includes('if (!canOpenPortal(session.access, portal)) notFound();') && src('src/lib/portals/gate.ts').includes('mustChangePassword') && src('src/lib/portals/gate.ts').includes('redirect(MUST_CHANGE_PATH)'), 'portal pages still 404 for the wrong role, and a temporary password redirects to set-password');
 check(src('src/lib/sales/route.ts').includes('mustChangePassword') && src('src/components/admin/AdminDashboard.tsx').includes('Resend temporary password') && src('src/components/admin/AdminDashboard.tsx').includes('fresh: true') === false && src('src/components/admin/AdminDashboard.tsx').includes('fresh'), 'portal APIs block until the password is changed, and admins can send a fresh invite from Employees');

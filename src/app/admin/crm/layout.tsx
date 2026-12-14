@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { SessionKeepAlive } from '@/components/portals/SessionKeepAlive';
 import { CrmDeskFrame } from './CrmDeskFrame';
 
 export const metadata: Metadata = {
@@ -10,6 +11,9 @@ export const metadata: Metadata = {
 
 export default function CrmLayout({ children }: { children: ReactNode }) {
   return (
-    <CrmDeskFrame>{children}</CrmDeskFrame>
+    <CrmDeskFrame>
+      <SessionKeepAlive />
+      {children}
+    </CrmDeskFrame>
   );
 }
