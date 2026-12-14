@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { BTN_OUTLINE, BTN_QUIET, MODERN_LOOK, TYPE } from './look';
 import { Chip, priorityTone } from './ui';
 import type { MarketSeries } from '@/lib/sales/market';
-import { TIER_RULE, WON_STAGES, findLinks, growth, kFmt, keyData, openShelf, pctOf, periods, pitchPointsFor, priorityLabel, reasons, regionOptions, signedPct, tierOf, topTargets, type InsightContact, type InsightRow } from '@/lib/sales/insights';
+import { TIER_RULE, WON_STAGES, findLinks, growth, kFmt, keyData, monthlyAll, openShelf, pctOf, periods, pitchPointsFor, priorityLabel, reasons, regionOptions, signedPct, tierOf, topTargets, type InsightContact, type InsightRow } from '@/lib/sales/insights';
 
 const btn = MODERN_LOOK.btn;
 const input = MODERN_LOOK.input;
@@ -99,11 +99,11 @@ export function VapeData({ rows, market, linked, onOpen }: { rows: InsightRow[];
   };
   const T = [...L].sort(sorters[ds]);
   const wl = dr || 'All of New York';
-  const rv = market?.monthly.rosin.all ?? [];
-  const vv = market?.monthly.vape.all ?? [];
+  const rv = monthlyAll(market, 'rosin');
+  const vv = monthlyAll(market, 'vape');
   const mx = Math.max(1, ...rv);
   // Competition: statewide brand table, or built from each store's top 3 in a region.
-  let BL = market?.brands.all ?? [];
+  let BL = market?.brands?.all ?? [];
   let tot = rv.reduce((a, b) => a + b, 0) || BL.reduce((a, b) => a + b.t, 0);
   if (dr) {
     const g: Record<string, { b: string; t: number; o: number; l3: number; p3: number; n: number }> = {};
@@ -226,7 +226,7 @@ export function PrerollData({ rows, market, onOpen }: { rows: InsightRow[]; mark
   const T = [...L].sort(sorters[ps]);
   const bn = (b: string) => <>{b}{kief.has(b) ? <span className={TYPE.meta}> (kief)</span> : null}</>;
   const week = ALL[0].preroll?.week ?? '';
-  const brandList = market?.prerollBrands.length ? market.prerollBrands.join(', ') : 'the tracked infused pre-roll brands';
+  const brandList = market?.prerollBrands?.length ? market.prerollBrands.join(', ') : 'the tracked infused pre-roll brands';
   return (
     <section className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">

@@ -23,6 +23,7 @@ import { forecastCapacityRequests } from './capacityQuery';
 import { forecastCapacityRows, type ForecastOpportunity } from './forecast';
 import { DISTRIBUTORS, ORDER_SOURCES, ORDER_STATUSES, PAYOUT_STATUSES, RETAILER_PAYMENT_STATUSES, type Distributor, type DistributorOrderDraft, type OrderSource, type OrderStatus, type PayoutStatus, type RetailerPaymentStatus } from './distributor';
 import { sampleTaskTitle, type MediaKind, type VisitOutcome } from './field';
+import { isAccountStage, type AccountStage } from '@/lib/sales/stages';
 import { confirmationFor, currentReleased, defaultExpiry, hashReorderToken, linkAccess, newReorderToken, parseReorderLines, reorderDeal, type ReleasedBatch, type ReorderLine } from './reorder';
 import { knownEmailEvent, type EmailEvent } from './emailStatus';
 import { intakeTestMarker, type IntakeLead } from './intake';
@@ -377,6 +378,9 @@ export interface CrmStore {
   upsertCapacity(brand: CrmBrand, actor: string, input: { month: string; productLine: ProductLine; capacityUnits: number; notes: string }): Promise<StoreResult<Capacity>>;
   listVisits(brand: CrmBrand): Promise<StoreResult<Visit[]>>;
   checkIn(brand: CrmBrand, actor: string, input: { accountId: string; outcome: VisitOutcome; notes: string; latitude: number | null; longitude: number | null }): Promise<StoreResult<Visit>>;
+  // Optional. The field check-in reads the sales stage, then writes the touch.
+  readSalesStage?(brand: CrmBrand, accountId: string): Promise<StoreResult<{ accountStage: AccountStage | null } | null>>;
+  applyFieldTouch?(brand: CrmBrand, actor: string, input: { accountId: string; accountStage: AccountStage | null; stageChanged: boolean; followUpOn: string | null; nextStep: string | null; touchedAt: string }): Promise<StoreResult<boolean>>;
   checkOut(brand: CrmBrand, visitId: string): Promise<StoreResult<Visit>>;
   listSamples(brand: CrmBrand): Promise<StoreResult<Sample[]>>;
   createSample(brand: CrmBrand, actor: string, input: { accountId: string; visitId: string | null; productLine: ProductLine; quantityUnits: number; leftOn: string; followUpOn: string; notes: string }): Promise<StoreResult<{ sample: Sample; task: Task }>>;
@@ -1611,6 +1615,35 @@ export class SupabaseCrmStore implements CrmStore {
       longitude: input.longitude,
     }).select('id,public_id,brand,account_id,rep_actor,checked_in_at,checked_out_at,latitude,longitude,outcome,notes').maybeSingle();
     return this.one(brand, data as Record<string, unknown> | null, error, mapVisit);
+  }
+
+  async readSalesStage(brand: CrmBrand, accountId: string): Promise<StoreResult<{ accountStage: AccountStage | null } | null>> {
+    const { data, error } = await this.db.from('crm_accounts').select('account_stage').eq('id', accountId).eq('brand', brand).maybeSingle();
+    const failed = classify(error);
+    if (failed) return { state: failed };
+    if (!data) return { state: 'ok', value: null };
+    const stage = (data as Record<string, unknown>).account_stage;
+    const accountStage = isAccountStage(stage) ? stage : null;
+    return { state: 'ok', value: { accountStage } };
+  }
+
+  async applyFieldTouch(brand: CrmBrand, actor: string, input: { accountId: string; accountStage: AccountStage | null; stageChanged: boolean; followUpOn: string | null; nextStep: string | null; touchedAt: string }): Promise<StoreResult<boolean>> {
+    const row: Record<string, unknown> = {
+      last_touch_at: input.touchedAt,
+      last_touch_by: actor,
+      updated_by: actor,
+      follow_up_on: input.followUpOn,
+    };
+    if (input.nextStep) row.next_step = input.nextStep;
+    if (input.accountStage) {
+      row.account_stage = input.accountStage;
+      if (input.stageChanged) row.stage_changed_at = input.touchedAt;
+    }
+    const { error } = await this.db.from('crm_accounts').update(row).eq('id', input.accountId).eq('brand', brand);
+    const failed = classify(error);
+    if (failed) return { state: failed };
+    if (error) return { state: 'rejected' };
+    return { state: 'ok', value: true };
   }
 
   async checkOut(brand: CrmBrand, visitId: string): Promise<StoreResult<Visit>> {

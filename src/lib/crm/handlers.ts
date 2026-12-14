@@ -50,6 +50,9 @@ import { assignRequestEmail, type AccountView, type FailedBondSend } from './req
 import { AGENT_ACTOR, AGENT_MAX_BYTES, AGENT_ROW_LIMIT, agentReady, agentSecret, agentSignatureOk, agentTimestampFresh, parseAgentEnvelope, parseAgentRow, type AgentOp } from './agentIntake';
 import { readResendEvent, sendDigestEmail, sendReorderLink } from '@/lib/email';
 import { FIELD_BUCKET, READ_URL_SECONDS, isProductLine, isVisitOutcome, mediaPath, roundLocation, validateMediaUpload } from './field';
+import { planFieldTouch } from './fieldTouch';
+import { nyToday } from '@/lib/sales/nyDate';
+import type { AccountStage } from '@/lib/sales/stages';
 import { BATCH_MISS, COA_BUCKET, COA_READ_SECONDS, LINK_MISS, clientIp, coaPath, consumeRate, parseBatchWrite, parseBuyer, parseReorderLines, productIdOk, tokenShapeOk, validateCoaUpload } from './reorder';
 import { PRODUCTS } from '@/lib/products';
 import { sendReorderRequest } from '@/lib/email';
@@ -968,6 +971,23 @@ export async function handleVisit(ctx: CrmContext, method: 'POST' | 'PATCH'): Pr
   });
   if (saved.state === 'rejected') return { status: 400, body: { ok: false, reason: 'Account is not in this brand.' } };
   if (saved.state !== 'ok') return storageBody(auth.brand, saved.state === 'missing' ? 'unavailable' : saved.state);
+  if (ctx.store.readSalesStage && ctx.store.applyFieldTouch) {
+    const read = await ctx.store.readSalesStage(auth.brand, accountId);
+    if (read.state !== 'ok') return storageBody(auth.brand, read.state === 'rejected' || read.state === 'missing' ? 'unavailable' : read.state);
+    const current: AccountStage | null = read.value?.accountStage ?? null;
+    const plan = planFieldTouch(record.outcome, current, nyToday());
+    if (plan) {
+      const touched = await ctx.store.applyFieldTouch(auth.brand, ctx.actorEmail ?? auth.actorId, {
+        accountId,
+        accountStage: plan.accountStage,
+        stageChanged: plan.accountStage !== null && plan.accountStage !== current,
+        followUpOn: plan.followUpOn,
+        nextStep: plan.nextStep,
+        touchedAt: new Date().toISOString(),
+      });
+      if (touched.state !== 'ok') return storageBody(auth.brand, touched.state === 'rejected' || touched.state === 'missing' ? 'unavailable' : touched.state);
+    }
+  }
   return { status: 201, body: { ok: true, configured: true, brand: auth.brand, visit: saved.value } };
 }
 

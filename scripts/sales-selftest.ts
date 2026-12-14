@@ -85,7 +85,7 @@ const today = buildToday([
   A({ id: 'f1', displayName: 'Future', accountStage: 'pitched', followUpOn: '2026-12-30' }),
 ], TODAY);
 check(today.map((t) => t.accountId).join() === 'd1,s1,t1', 'Today: due follow-ups, then stale, then A/B targets; not-a-fit, C targets and future follow-ups left out');
-check(today[0].detail === 'Follow-up 2 days overdue' && today[1].detail.startsWith('Sampling with no touch for 31 days'), 'Today wording');
+check(today[0].detail === 'Follow-up 2 days overdue' && today[1].detail.startsWith('Sampling with no touch for 32 days'), 'Today wording counts New York dates, so noon UTC on Nov 1 is still Nov 1');
 
 // ---- market
 const M = (over: Partial<StoreMetrics>): StoreMetrics => ({

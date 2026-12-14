@@ -8,6 +8,7 @@ import { showingLabel, type Shown } from '@/lib/crm/limits';
 import { PORTAL_FIELD_SHELL } from '@/components/portals/shell';
 import { NextActions } from '@/app/admin/crm/TerritoryMap';
 import { BTN_BASE, BTN_PRIMARY, BTN_QUIET, MODERN_LOOK, TYPE } from '@/components/sales/look';
+import { nyToday } from '@/lib/sales/nyDate';
 
 type Account = { id: string; displayName: string; city: string | null };
 type Visit = { id: string; accountId: string; repActor: string; checkedInAt: string; checkedOutAt: string | null; outcome: VisitOutcome; notes: string };
@@ -71,7 +72,7 @@ export function FieldApp({ brands, actorId, label }: { brands: CrmBrand[]; actor
   const [checkingIn, setCheckingIn] = useState(false);
   const [recorder, setRecorder] = useState<MediaRecorder | null>(null);
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = nyToday();
 
   const load = useCallback(async () => {
     const json = await send(`/api/admin/crm/field?brand=${brand}`, 'GET');
