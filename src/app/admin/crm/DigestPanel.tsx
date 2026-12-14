@@ -63,7 +63,7 @@ export function DigestPanel({ brand, canSend }: { brand: CrmBrand; canSend: bool
   if (!canSend) return null;
 
   return (
-    <div className="flex flex-col gap-3 border border-hairline bg-clinical p-3">
+    <div className="flex flex-col gap-3 rounded-card border border-hairline bg-clinical p-3">
       <div className="flex flex-wrap items-center gap-3">
         <p className="font-mono text-specimen uppercase text-tertiary">Digest</p>
         <button type="button" onClick={() => setOpen((value) => !value)} className="min-h-[44px] border border-ink px-3 py-2 font-mono text-specimen uppercase text-primary">Preview</button>
@@ -79,8 +79,8 @@ export function DigestPanel({ brand, canSend }: { brand: CrmBrand; canSend: bool
         ))}
       </ul>
       {notice ? <p role="status" className="text-body-m text-primary">{notice}</p> : null}
-      {open && html ? <iframe title="Digest preview" sandbox="" srcDoc={html} className="h-80 w-full border border-hairline bg-clinical" /> : null}
-      {open && text ? <pre className="max-h-40 overflow-auto whitespace-pre-wrap border border-hairline p-3 font-sans text-caption text-primary">{text}</pre> : null}
+      {open && html ? <iframe title="Digest preview" sandbox="" srcDoc={html} className="h-80 w-full rounded-tile border border-hairline bg-clinical" /> : null}
+      {open && text ? <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-tile border border-hairline p-3 font-sans text-caption text-primary">{text}</pre> : null}
     </div>
   );
 }

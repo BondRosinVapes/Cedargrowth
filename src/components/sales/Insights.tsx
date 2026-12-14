@@ -12,13 +12,13 @@ import { TIER_RULE, WON_STAGES, findLinks, growth, kFmt, keyData, monthlyAll, op
 
 const btn = MODERN_LOOK.btn;
 const input = MODERN_LOOK.input;
-const card = 'flex flex-col gap-2 border border-hairline bg-clinical p-4';
+const card = 'flex flex-col gap-2 rounded-card border border-hairline bg-clinical p-4';
 
 type Open = (id: string) => void;
 
 function Kpi({ value, label, tone }: { value: string | number; label: string; tone?: 'up' | 'down' }) {
   return (
-    <div className="border border-hairline bg-clinical p-3">
+    <div className="rounded-tile border border-hairline bg-clinical p-3">
       <p className={`${TYPE.figureS} ${tone === 'up' ? 'text-pass' : tone === 'down' ? 'text-fail' : ''}`}>{value}</p>
       <p className={TYPE.meta}>{label}</p>
     </div>
@@ -382,12 +382,12 @@ export function StoreInsights({ row, rows, market, contacts, linked, today, last
   const dd = 'text-body-s text-primary';
   return (
     <div className="flex flex-col gap-3">
-      <div className="border border-hairline bg-bone p-3">
+      <div className="rounded-card border border-hairline bg-bone p-3">
         <p className={TYPE.bodyStrong}>Why this account: {R.head} {R.tier < 5 ? <Chip tone={R.tier === 1 ? 'pass' : 'neutral'}>Tier {R.tier}</Chip> : null}</p>
         <ul className="ml-4 mt-1 list-disc">{R.lines.map((l) => <li key={l} className={TYPE.body}>{l}</li>)}</ul>
         {R.act ? <p className={TYPE.body}><b>Next:</b> {R.act}</p> : null}
       </div>
-      <details className="border border-hairline p-3" open>
+      <details className="rounded-card border border-hairline p-3" open>
         <summary className={`${TYPE.label} cursor-pointer`}>Pitch points</summary>
         <ul className="mt-1 flex flex-col gap-1">{P.map(([k, t]) => <li key={k} className={TYPE.body}><b>{k}:</b> {t}</li>)}</ul>
       </details>

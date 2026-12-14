@@ -3,6 +3,7 @@
 // every call returns 'absent' and the page says so.
 
 import { isPaymentTerms, type PaymentTerms } from './routePlanFile';
+import { EMPTY_COMMERCIAL, type AccountCommercial } from './commercial';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { crmStorageDetail } from '@/lib/crm/engine';
 import type { StoreResult } from '@/lib/crm/store';
@@ -129,6 +130,10 @@ export interface PortalStore {
   // Payment terms per store (0166). Absent until 0166 is applied.
   listPaymentTerms?(): Promise<StoreResult<Map<string, PaymentTerms>>>;
   savePaymentTerms?(accountId: string, terms: PaymentTerms | null, actor: string): Promise<StoreResult<boolean>>;
+  // Discount and wholesale price (0169), stored with payment terms.
+  // 'terms_only' means the new columns are not applied yet and only payment terms were written.
+  listCommercial?(): Promise<StoreResult<Map<string, AccountCommercial>>>;
+  saveCommercial?(accountId: string, row: AccountCommercial, actor: string): Promise<StoreResult<'saved' | 'terms_only'>>;
 }
 
 // Keep the newest part of a note. Slicing from the front drops the line just added.
@@ -138,6 +143,10 @@ export function trimNotesTail(notes: string, max = 4000): string {
 
 function failed<T>(error: { code?: string; message?: string } | null): StoreResult<T> {
   return crmStorageDetail(error) === 'schema_absent' ? { state: 'absent' } : { state: 'unavailable' };
+}
+
+function columnMissing(error: { code?: string; message?: string } | null): boolean {
+  return crmStorageDetail(error) === 'schema_absent' || error?.code === 'PGRST204';
 }
 
 function ok<T>(value: T): StoreResult<T> {
@@ -240,11 +249,21 @@ export class MemoryPortalStore implements PortalStore {
   territories: Territory[] = [];
   async listTerritories() { return { state: 'ok' as const, value: this.territories }; }
   paymentTerms = new Map<string, PaymentTerms>();
+  commercial = new Map<string, AccountCommercial>();
   async listPaymentTerms() { return { state: 'ok' as const, value: this.paymentTerms }; }
   async savePaymentTerms(accountId: string, terms: PaymentTerms | null) {
-    if (terms) this.paymentTerms.set(accountId, terms);
-    else this.paymentTerms.delete(accountId);
+    const prev = this.commercial.get(accountId) ?? { ...EMPTY_COMMERCIAL };
+    await this.saveCommercial(accountId, { ...prev, paymentTerms: terms }, 'memory');
     return { state: 'ok' as const, value: true };
+  }
+  async listCommercial() { return { state: 'ok' as const, value: this.commercial }; }
+  async saveCommercial(accountId: string, row: AccountCommercial, _actor: string) {
+    const empty = row.paymentTerms === null && row.discountPercent === null && row.wholesalePriceCents === null;
+    if (empty) this.commercial.delete(accountId);
+    else this.commercial.set(accountId, { ...row });
+    if (row.paymentTerms) this.paymentTerms.set(accountId, row.paymentTerms);
+    else this.paymentTerms.delete(accountId);
+    return { state: 'ok' as const, value: 'saved' as const };
   }
   async assignTerritory(repEmail: string, counties: string[], actor: string) {
     this.territories = this.territories.filter((row) => !counties.includes(row.county))
@@ -441,6 +460,40 @@ export class SupabasePortalStore implements PortalStore {
     }, { onConflict: 'account_id' });
     if (error) return failed<boolean>(error);
     return { state: 'ok' as const, value: true };
+  }
+
+  async listCommercial() {
+    const { data, error } = await this.db.from('crm_account_field').select('account_id,payment_terms,discount_percent,wholesale_price_cents').eq('brand', 'cedargrowth').limit(20000);
+    if (error) return columnMissing(error) ? { state: 'absent' as const } : failed<Map<string, AccountCommercial>>(error);
+    const out = new Map<string, AccountCommercial>();
+    for (const row of (data ?? []) as Record<string, unknown>[]) {
+      const discount = row.discount_percent === null || row.discount_percent === undefined ? null : Number(row.discount_percent);
+      const cents = row.wholesale_price_cents === null || row.wholesale_price_cents === undefined ? null : Number(row.wholesale_price_cents);
+      out.set(String(row.account_id), {
+        paymentTerms: isPaymentTerms(row.payment_terms) ? row.payment_terms : null,
+        discountPercent: discount !== null && Number.isFinite(discount) ? discount : null,
+        wholesalePriceCents: cents !== null && Number.isFinite(cents) ? cents : null,
+      });
+    }
+    return { state: 'ok' as const, value: out };
+  }
+
+  async saveCommercial(accountId: string, row: AccountCommercial, actor: string) {
+    const stamp = new Date().toISOString();
+    const full = await this.db.from('crm_account_field').upsert({
+      account_id: accountId,
+      brand: 'cedargrowth',
+      payment_terms: row.paymentTerms,
+      discount_percent: row.discountPercent,
+      wholesale_price_cents: row.wholesalePriceCents,
+      updated_by: actor,
+      updated_at: stamp,
+    }, { onConflict: 'account_id' });
+    if (!full.error) return { state: 'ok' as const, value: 'saved' as const };
+    if (!columnMissing(full.error)) return failed<'saved' | 'terms_only'>(full.error);
+    const terms = await this.savePaymentTerms(accountId, row.paymentTerms, actor);
+    if (terms.state !== 'ok') return terms.state === 'absent' ? { state: 'absent' as const } : { state: 'unavailable' as const };
+    return { state: 'ok' as const, value: 'terms_only' as const };
   }
 
   async listTerritories() {
