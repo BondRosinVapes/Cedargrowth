@@ -675,15 +675,19 @@ function StorePanel({ row, rows, market, linked, today, allContacts, lastActivit
         <button type="button" data-testid="cg-activity-open" className={`${btn} ${BTN_OUTLINE}`} onClick={onActivity}>Log activity</button>
       </div>
       <StoreInsights row={row} rows={rows} market={market} contacts={allContacts} linked={linked} today={today} lastActivity={lastActivity} priceLine={PITCH_PRICE_NOTE} />
-      <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const { storePhone, website, paymentTerms, discountPercent, wholesalePrice, wave, priority, ...rest } = form; onSave({ ...rest, ...(canPriority ? { wave: wave ? Number(wave) : null, priority: priority || null } : {}), ...(typeof terms === 'string' ? { paymentTerms, discountPercent, wholesalePrice } : {}), openingPackage: form.openingPackage || null, ...(fieldReady ? { storePhone, website } : {}) }); }}>
+      <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const { storePhone, website, paymentTerms, discountPercent, wholesalePrice, wave, priority, ...rest } = form; onSave({ ...rest, ...(canPriority ? { wave: wave ? Number(wave) : null, priority: priority || null } : {}), ...(canPriority && typeof terms === 'string' ? { paymentTerms, discountPercent, wholesalePrice } : {}), openingPackage: form.openingPackage || null, ...(fieldReady ? { storePhone, website } : {}) }); }}>
         <Select testid="cg-stage" label="Stage" value={form.accountStage} onChange={(accountStage) => setForm({ ...form, accountStage })} options={ACCOUNT_STAGES.map((item) => [item, ACCOUNT_STAGE_LABEL[item]])} />
         <Select testid="cg-priority" label="Priority" value={form.priority} onChange={(priority) => setForm({ ...form, priority })} options={[['', 'Not set'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['verify_open', 'Verify open']]} />
         {!canPriority ? <p className={TYPE.meta}>Only the sales manager or an admin sets wave and priority. Other fields still save.</p> : null}
-        {typeof terms === 'string' ? <>
+        {typeof terms === 'string' ? (canPriority ? <>
           <Select testid="cg-terms" label="Payment terms" value={form.paymentTerms} onChange={(paymentTerms) => setForm({ ...form, paymentTerms })} options={[['', 'Not set'], ...PAYMENT_TERMS.map((item) => [item, PAYMENT_TERMS_LABEL[item]] as [string, string])]} />
           <input data-testid="cg-discount" className={input} inputMode="decimal" aria-label="Discount percent" placeholder="Discount %" value={form.discountPercent} onChange={(e) => setForm({ ...form, discountPercent: e.target.value })} />
           <input data-testid="cg-wholesale" className={input} inputMode="decimal" aria-label="Wholesale price" placeholder="Wholesale price ($)" value={form.wholesalePrice} onChange={(e) => setForm({ ...form, wholesalePrice: e.target.value })} />
-        </> : null}
+        </> : <>
+          <p data-testid="cg-terms-read" className={TYPE.meta}>Payment terms: {form.paymentTerms ? PAYMENT_TERMS_LABEL[form.paymentTerms as keyof typeof PAYMENT_TERMS_LABEL] ?? 'Not set' : 'Not set'}</p>
+          <p data-testid="cg-discount-read" className={TYPE.meta}>Discount: {form.discountPercent ? `${form.discountPercent}%` : 'Not set'}</p>
+          <p data-testid="cg-wholesale-read" className={TYPE.meta}>Wholesale price: {form.wholesalePrice ? `$${form.wholesalePrice}` : 'Not set'}</p>
+        </>) : null}
         <input data-testid="cg-follow" className={input} type="date" aria-label="Follow-up" value={form.followUpOn} onChange={(e) => setForm({ ...form, followUpOn: e.target.value })} />
         <Select testid="cg-package" label="Opening package" value={form.openingPackage} onChange={(openingPackage) => setForm({ ...form, openingPackage })} options={[['', 'None yet'], ...OPENING_PACKAGES.map((item) => [item.id, item.label] as [string, string])]} />
         <input data-testid="cg-next" className={input} aria-label="Next step" value={form.nextStep} onChange={(e) => setForm({ ...form, nextStep: e.target.value })} />
