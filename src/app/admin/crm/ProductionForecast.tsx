@@ -563,7 +563,7 @@ function BoardView({
   onOpenLine?: (event: MouseEvent<HTMLAnchorElement>, line: ProductLine) => void;
 }) {
   if (!board.columns.length) {
-    return <p className="border border-hairline bg-clinical px-4 py-8 text-center text-body-m text-secondary">No forecast rows for this range.</p>;
+    return <p className="rounded-tile border border-hairline bg-clinical px-4 py-8 text-center text-body-m text-secondary">No forecast rows for this range.</p>;
   }
   return (
     <HeldFrame board={board}>
@@ -587,7 +587,7 @@ function BoardView({
 
 export function SpanControl({ span, onSpan }: { span: ForecastSpan; onSpan: (span: ForecastSpan) => void }) {
   return (
-    <div role="radiogroup" aria-label="Forecast range" className="inline-flex border border-hairline">
+    <div role="radiogroup" aria-label="Forecast range" className="inline-flex overflow-hidden rounded-card border border-hairline">
       {(['week', 'month', 'year'] as const).map((item, index) => (
         <button
           key={item}
@@ -601,7 +601,7 @@ export function SpanControl({ span, onSpan }: { span: ForecastSpan; onSpan: (spa
             event.preventDefault();
             onSpan(next);
           }}
-          className={`min-h-[36px] px-3 font-mono text-specimen uppercase tracking-specimen ${index ? 'border-l border-hairline' : ''} ${span === item ? 'bg-ink text-inverse' : 'bg-transparent text-primary'}`}
+          className={`min-h-[36px] rounded-tile px-3 font-mono text-specimen uppercase tracking-specimen ${index ? 'border-l border-hairline' : ''} ${span === item ? 'bg-ink text-inverse' : 'bg-transparent text-primary'}`}
         >
           {SPAN_LABEL[item]}
         </button>
@@ -700,7 +700,7 @@ function CapacityForm({ brand, canEdit, onChanged }: { brand: CrmBrand; canEdit:
   }
   return (
     <div className="flex flex-col gap-3">
-      {message ? <p role="status" className="border border-hairline bg-bone px-3 py-2 text-body-m text-primary">{message}</p> : null}
+      {message ? <p role="status" className="rounded-tile border border-hairline bg-bone px-3 py-2 text-body-m text-primary">{message}</p> : null}
       {canEdit ? (
         <form onSubmit={(event) => { event.preventDefault(); save(event.currentTarget); }} className="grid grid-cols-1 gap-4 border-t border-hairline pt-6 md:grid-cols-2">
           <h3 className="font-display text-heading-s text-primary md:col-span-2">Enter capacity</h3>
@@ -758,8 +758,8 @@ export function WeeklyOverview({
       </div>
       <MissedDeals count={view.state === 'ready' ? view.notForecastable : notForecastable} />
       {view.state === 'loading' ? <p className="font-mono text-specimen uppercase tracking-specimen text-tertiary">Loading forecast</p> : null}
-      {view.state === 'pending' ? <p className="border border-hairline bg-clinical px-4 py-8 text-center text-body-m text-secondary">{WEEKLY_PENDING}</p> : null}
-      {view.state === 'error' ? <p className="border border-hairline bg-clinical px-4 py-3 text-body-m text-secondary">{view.reason}</p> : null}
+      {view.state === 'pending' ? <p className="rounded-tile border border-hairline bg-clinical px-4 py-8 text-center text-body-m text-secondary">{WEEKLY_PENDING}</p> : null}
+      {view.state === 'error' ? <p className="rounded-tile border border-hairline bg-clinical px-4 py-3 text-body-m text-secondary">{view.reason}</p> : null}
       {view.state === 'ready' ? (
         <BoardView brand={brand} board={view.board} kicker="Held week" demandLabel="Demand this week" weekly linkLines chartHeight={120} onOpenLine={onOpenLine} />
       ) : null}
@@ -865,8 +865,8 @@ export function LineDashboard({
         </div>
       </div>
       {view.state === 'loading' ? <p className="font-mono text-specimen uppercase tracking-specimen text-tertiary">Loading forecast</p> : null}
-      {view.state === 'pending' ? <p className="border border-hairline bg-clinical px-4 py-8 text-center text-body-m text-secondary">{WEEKLY_PENDING}</p> : null}
-      {view.state === 'error' ? <p className="border border-hairline bg-clinical px-4 py-3 text-body-m text-secondary">{view.reason}</p> : null}
+      {view.state === 'pending' ? <p className="rounded-tile border border-hairline bg-clinical px-4 py-8 text-center text-body-m text-secondary">{WEEKLY_PENDING}</p> : null}
+      {view.state === 'error' ? <p className="rounded-tile border border-hairline bg-clinical px-4 py-3 text-body-m text-secondary">{view.reason}</p> : null}
       {view.state === 'ready' ? (
         <>
           <BoardView brand={brand} board={view.board} kicker={kicker} demandLabel={`${PRODUCT_LINE_LABELS[line]} demand`} weekly={span === 'week'} linkLines={false} chartHeight={200} />

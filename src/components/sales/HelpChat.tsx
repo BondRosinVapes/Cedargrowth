@@ -234,7 +234,7 @@ export function HelpChat({ email, isAdmin, portal = 'sales' }: { email: string |
   return (
     <div className="pointer-events-none fixed bottom-4 right-4 z-[90] flex w-[min(24rem,calc(100vw-2rem))] flex-col items-end gap-2">
       {open ? (
-        <section role="dialog" aria-label="Portal chat" className="pointer-events-auto flex max-h-[min(32rem,70vh)] w-full flex-col border border-hairline bg-clinical">
+        <section role="dialog" aria-label="Portal chat" className="pointer-events-auto flex max-h-[min(32rem,70vh)] w-full flex-col rounded-card border border-hairline bg-clinical">
           <div className="flex items-center justify-between gap-3 border-b border-hairline px-3 py-2">
             <h2 className={TYPE.title}>Chat</h2>
             <button type="button" className={`${BTN_BASE} ${BTN_QUIET}`} onClick={() => setOpen(false)} aria-label="Close chat">
@@ -249,7 +249,7 @@ export function HelpChat({ email, isAdmin, portal = 'sales' }: { email: string |
                 type="button"
                 role="tab"
                 aria-selected={tab === item}
-                className={`min-h-[44px] flex-1 px-1 py-2 text-center text-caption leading-tight ${tab === item ? 'bg-ink text-inverse' : 'text-secondary'}`}
+                className={`min-h-[44px] flex-1 rounded-tile px-1 py-2 text-center text-caption leading-tight ${tab === item ? 'bg-ink text-inverse' : 'text-secondary'}`}
                 onClick={() => {
                   setTab(item);
                   setNotice(null);
