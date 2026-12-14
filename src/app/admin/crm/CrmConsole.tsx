@@ -139,7 +139,7 @@ function WonMergeLine({ accountId, canUndo, onChanged }: { accountId: string; ca
   if (!merge) return null;
   const count = merge.contactIds.length;
   return (
-    <div className="flex flex-col gap-2 border border-hairline bg-clinical p-3">
+    <div className="flex flex-col gap-2 rounded-card border border-hairline bg-clinical p-3">
       <p className="text-body-m text-primary">{count === 0 ? 'Won merge. No contacts moved.' : `Won merge. ${count} contact${count === 1 ? '' : 's'} moved onto this account.`}</p>
       {canUndo ? <button type="button" onClick={async () => {
         const res = await crmFetch('/api/admin/crm/distribution-merge', { method: 'POST', body: JSON.stringify({ brand: 'cedargrowth', mergeId: merge.id }) });
@@ -528,9 +528,9 @@ export function CrmConsole({
         ))}
       </nav>
 
-      {notice ? <p role="status" className="border border-hairline bg-bone px-4 py-3 text-body-m text-primary">{notice}</p> : null}
+      {notice ? <p role="status" className="rounded-tile border border-hairline bg-bone px-4 py-3 text-body-m text-primary">{notice}</p> : null}
       {configured === false ? (
-        <p className="border border-hairline bg-clinical px-4 py-3 text-body-m text-primary">
+        <p className="rounded-tile border border-hairline bg-clinical px-4 py-3 text-body-m text-primary">
           CRM storage is not configured. Nothing is kept in this browser. Migrations 0120 through 0123 have not been applied from this desk.
         </p>
       ) : null}
@@ -570,7 +570,7 @@ export function CrmConsole({
             onSelect={setSelectedAccountId}
           />
           {selected ? (
-            <article className="flex max-w-editorial flex-col gap-2 border border-hairline bg-clinical p-4">
+            <article className="flex max-w-editorial flex-col gap-2 rounded-card border border-hairline bg-clinical p-4">
               <h2 className="font-display text-heading-s text-primary">{selected.displayName}</h2>
               <p className="font-mono text-specimen text-tertiary">{selected.publicId || selected.id}</p>
               <p className="text-body-m text-secondary">License reference: {selected.licenseRef || 'None stored'}. A stored reference is not a validity certification.</p>
@@ -615,7 +615,7 @@ export function CrmConsole({
               <ul className="flex flex-col gap-2">
                 {accountContacts.length === 0 ? <li className="text-caption text-tertiary">No contacts on this account.</li> : accountContacts.map((row) => (
                   <li key={row.id}>
-                    <button type="button" onClick={() => setSelectedContactId(row.id)} className="min-h-[44px] w-full border border-hairline px-3 py-2 text-left text-body-m text-primary">{row.name}</button>
+                    <button type="button" onClick={() => setSelectedContactId(row.id)} className="min-h-[44px] w-full rounded-tile border border-hairline px-3 py-2 text-left text-body-m text-primary">{row.name}</button>
                   </li>
                 ))}
               </ul>
@@ -623,7 +623,7 @@ export function CrmConsole({
           ) : null}
           <RecordList rows={contacts.map((row) => ({ id: row.id, title: row.name, meta: row.email || 'No email' }))} onSelect={setSelectedContactId} />
           {selectedContact ? (
-            <article className="flex w-full max-w-editorial flex-col gap-2 border border-hairline bg-clinical p-4">
+            <article className="flex w-full max-w-editorial flex-col gap-2 rounded-card border border-hairline bg-clinical p-4">
               <h2 className="font-display text-heading-s text-primary">{selectedContact.name}</h2>
               {contactAccount ? (
                 <button type="button" onClick={() => setSelectedAccountId(contactAccount.id)} className="min-h-[44px] border border-ink px-3 py-2 text-left text-body-m text-primary">Account: {contactAccount.displayName}</button>
@@ -746,7 +746,7 @@ export function CrmConsole({
           {configured && tasks.length === 0 ? <p className="text-body-m text-secondary">No {label} tasks yet.</p> : null}
           <ul className="flex flex-col gap-3">
             {tasks.map((row) => (
-              <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 border border-hairline bg-clinical px-4 py-3">
+              <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-tile border border-hairline bg-clinical px-4 py-3">
                 <div>
                   <p className="text-body-m text-primary">{row.title}</p>
                   <p className="font-mono text-specimen text-tertiary">{row.publicId} {row.status} {row.dueOn || ''}</p>
@@ -811,7 +811,7 @@ export function CrmConsole({
       ) : null}
 
       {wing === 'health' ? (
-        <section className="flex max-w-editorial flex-col gap-3 border border-hairline bg-clinical p-4">
+        <section className="flex max-w-editorial flex-col gap-3 rounded-card border border-hairline bg-clinical p-4">
           <h2 className="font-display text-heading-s text-primary">Source health</h2>
           <p className="text-body-m text-primary">
             {health?.storage === 'ready'
@@ -833,7 +833,7 @@ export function CrmConsole({
             These lines are the same evaluation the CedarGrowth wholesale page shows to this session.
           </p>
           {lines.map((section) => (
-            <article key={section.title} className="border border-hairline bg-clinical p-4">
+            <article key={section.title} className="rounded-card border border-hairline bg-clinical p-4">
               <h2 className="font-display text-heading-s text-primary">{section.title}</h2>
               <ul className="mt-3 flex flex-col gap-2">
                 {section.lines.map((line) => <li key={line} className="text-caption text-secondary">{line}</li>)}
@@ -849,7 +849,7 @@ export function CrmConsole({
       ) : null}
 
       {wing === 'canix' ? (
-        <section className="flex max-w-editorial flex-col gap-3 border border-hairline bg-clinical p-4">
+        <section className="flex max-w-editorial flex-col gap-3 rounded-card border border-hairline bg-clinical p-4">
           <h2 className="font-display text-heading-s text-primary">{canixLabel}</h2>
           <p className="text-body-m text-secondary">No wholesale orders, packages, licenses, or inventory are loaded. This CRM does not call Canix, and it does not treat forecast amounts as invoiced or paid revenue.</p>
           <p className="inline-flex w-fit rounded-chip border border-attention px-2 py-1 font-mono text-specimen uppercase text-attention">Not connected</p>
@@ -861,7 +861,7 @@ export function CrmConsole({
 
 function AddPanel({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <details className="group max-w-editorial border border-hairline bg-clinical">
+    <details className="group max-w-editorial rounded-card border border-hairline bg-clinical">
       <summary className="cursor-pointer list-none px-4 py-3 font-mono text-specimen uppercase tracking-specimen text-primary">
         <span className="group-open:hidden">+ </span><span className="hidden group-open:inline">- </span>{label}
       </summary>
@@ -893,7 +893,7 @@ function RecordList({ rows, onSelect }: { rows: { id: string; title: string; met
   return (
     <ul className="flex flex-col gap-3">
       {rows.map((row) => (
-        <li key={row.id} className="border border-hairline bg-clinical px-4 py-3">
+        <li key={row.id} className="rounded-tile border border-hairline bg-clinical px-4 py-3">
           {onSelect ? (
             <button type="button" onClick={() => onSelect(row.id)} className="text-left">
               <p className="text-body-m text-primary">{row.title}</p>

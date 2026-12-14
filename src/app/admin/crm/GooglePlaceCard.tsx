@@ -42,7 +42,7 @@ export function GooglePlaceCard({ accountId }: { accountId: string }) {
   const mapsUrl = browserLink(card?.mapsUrl);
 
   return (
-    <section className="flex w-full flex-col gap-3 border border-hairline bg-clinical p-3">
+    <section className="flex w-full flex-col gap-3 rounded-card border border-hairline bg-clinical p-3">
       <h3 className="font-display text-body-l text-primary">Google</h3>
       {state === 'loading' ? <p className="text-caption text-tertiary">Loading Google details.</p> : null}
       {state === 'not_connected' ? <p className="text-body-m text-secondary">not connected</p> : null}

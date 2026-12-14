@@ -33,7 +33,7 @@ export function FarmFinder() {
   }
 
   return (
-    <section className="flex flex-col gap-3 border border-hairline bg-clinical p-4" aria-label="Find farms for a product">
+    <section className="flex flex-col gap-3 rounded-card border border-hairline bg-clinical p-4" aria-label="Find farms for a product">
       <h2 className={TYPE.title}>Find farms for a product</h2>
       <p className={TYPE.meta}>Pick the product you need. Only farms and producers whose state license can supply it are shown.</p>
       <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void find({ product, county, q }); }}>
@@ -105,7 +105,7 @@ export function FarmListLoad() {
   }
 
   return (
-    <section className="flex flex-col gap-2 border border-hairline p-4" aria-label="Farm list from the state">
+    <section className="flex flex-col gap-2 rounded-card border border-hairline p-4" aria-label="Farm list from the state">
       <h2 className={TYPE.title}>Farm list from the state (admins)</h2>
       <p className={TYPE.meta}>Active cultivator, processor, microbusiness and processor type 3 branding licenses from the state&apos;s public license list. Run the count check first; nothing changes until you load.</p>
       <div className="flex flex-wrap gap-2">

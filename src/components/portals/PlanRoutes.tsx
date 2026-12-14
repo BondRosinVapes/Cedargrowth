@@ -68,7 +68,7 @@ export function PlanRoutes({ listUrl, planUrl, stopWord, order, showTerms, editA
       {planned.map((route) => {
         const links = mapsLinks('', route.stops.map((stop) => ({ label: stop.name, address: stop.address ?? [stop.name, stop.city, 'NY'].filter(Boolean).join(', ') })));
         return (
-          <div key={route.id} className="flex flex-col gap-2 border border-hairline bg-clinical p-4">
+          <div key={route.id} className="flex flex-col gap-2 rounded-card border border-hairline bg-clinical p-4">
             <p className={TYPE.bodyStrong}>{route.label}, {route.stops.filter((stop) => stop.visited).length} of {route.stops.length} visited</p>
             <div className="flex flex-wrap gap-2">
               {links.map((link) => <a key={link.part} className={`${btn} ${BTN_PRIMARY}`} href={link.href} target="_blank" rel="noreferrer">Open in Google Maps part {link.part}</a>)}

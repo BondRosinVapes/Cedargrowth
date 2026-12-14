@@ -38,9 +38,14 @@ export async function readTempPassword(userId: string, client: SupabaseClient | 
 export async function readMustChangePassword(userId: string, client: SupabaseClient | null = getSupabaseServerClient()): Promise<boolean> {
   try {
     const read = await readTempPassword(userId, client);
-    return read.state === 'ok' && !!read.row;
+    // A missing table is "no temporary password", same as before. A database
+    // error or a thrown client is not proof that the password was changed, so
+    // the gate stays shut until the read succeeds.
+    if (read.state === 'error') return true;
+    if (read.state !== 'ok') return false;
+    return !!read.row;
   } catch {
-    return false;
+    return true;
   }
 }
 
