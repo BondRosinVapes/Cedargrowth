@@ -151,7 +151,7 @@ check(!resolvePortalAccess(ID('ben@cedargrowthco.com')).portals.includes('sales'
 check(postSignInPath(NO_ACCESS, '/admin/crm/x', '/admin/crm') === '/admin/crm/x', 'with no landing the requested path is returned (the sign-in route refuses this user first)');
 
 // ---- middleware path helper
-check(isPortalPath('/sales') && isPortalPath('/admin') && isPortalPath('/purchasing') && isPortalPath('/marketing') && !isPortalPath('/marketing/x') && !isPortalPath('/sales/signin') && !isPortalPath('/sales/field') && !isPortalPath('/admin/crm') && !isPortalPath('/admin/employees') && !isPortalPath('/purchasing/x') && !isPortalPath('/manufacturing'), 'only /sales, /admin, /purchasing and /marketing are portal paths; signin, field and CRM are untouched');
+check(isPortalPath('/sales') && isPortalPath('/admin') && isPortalPath('/admin/aeo') && isPortalPath('/admin/aeo/seo') && isPortalPath('/purchasing') && isPortalPath('/marketing') && !isPortalPath('/marketing/x') && !isPortalPath('/sales/signin') && !isPortalPath('/sales/field') && !isPortalPath('/admin/crm') && !isPortalPath('/admin/employees') && !isPortalPath('/purchasing/x') && !isPortalPath('/manufacturing') && !isPortalPath('/admin/aeoextra'), 'portal paths include /sales, /admin, /admin/aeo, /purchasing and /marketing; signin, field and CRM are untouched');
 
 // ---- own-accounts helpers
 const acct = (id: string, assignedRep: string | null, brand = 'cedargrowth', assignedEmployeeId: string | null = null) => ({ id, brand, assignedRep, assignedEmployeeId });

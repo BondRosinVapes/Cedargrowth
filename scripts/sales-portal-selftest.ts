@@ -38,7 +38,10 @@ const gary = resolvePortalAccess({ email: 'gary@cedargrowthco.com', emailConfirm
 const buyer = resolvePortalAccess({ email: 'ben@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] });
 const marketing = resolvePortalAccess({ email: 'coord@cedargrowthco.com', emailConfirmed: true, userId: null, memberships: [] }, { adminEmails: ADMIN_EMAILS, purchasingEmails: [], marketingEmails: ['coord@cedargrowthco.com'], salesManagerEmails: SALES_MANAGER_EMAILS });
 check(accountScopeFor(nick) === 'all' && !nick.isAdmin && accountScopeFor(rep) === 'own' && !rep.isAdmin && gary.isAdmin, 'scope: Nick all, rep own, neither is admin');
-for (const path of ADMIN_PAGES) check(adminPageStatus(true, rep, true, path) === 403 && adminPageStatus(true, nick, true, path) === 403, `${path} refuses a salesperson and Nick`);
+for (const path of ADMIN_PAGES) {
+  const denied = path === '/admin/aeo' || path.startsWith('/admin/aeo/') ? 404 : 403;
+  check(adminPageStatus(true, rep, true, path) === denied && adminPageStatus(true, nick, true, path) === denied, `${path} refuses a salesperson and Nick`);
+}
 
 const A = '00000000-0000-4000-8000-000000000001';
 const B = '00000000-0000-4000-8000-000000000002';

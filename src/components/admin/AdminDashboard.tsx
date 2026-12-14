@@ -253,6 +253,8 @@ function Dashboard({ purchasingBuilt, onOpen, alertCount }: { purchasingBuilt: b
             <Link href="/admin" className={linkRow}>Admin<ArrowUpRight aria-hidden="true" className="h-4 w-4 text-tertiary" /></Link>
             <Link href="/marketing" className={linkRow}>Marketing<ArrowUpRight aria-hidden="true" className="h-4 w-4 text-tertiary" /></Link>
             <Link href="/admin/crm" prefetch={false} className={linkRow}>Full CRM desk<ArrowUpRight aria-hidden="true" className="h-4 w-4 text-tertiary" /></Link>
+            <Link href="/admin/aeo" prefetch={false} className={linkRow}>Answer engines<ArrowUpRight aria-hidden="true" className="h-4 w-4 text-tertiary" /></Link>
+            <Link href="/admin/aeo/seo" prefetch={false} className={linkRow}>Search<ArrowUpRight aria-hidden="true" className="h-4 w-4 text-tertiary" /></Link>
           </div>
           <p className={TYPE.meta}>The desk opens for staff with a desk grant. Reporting and accounts are also here, under their own tabs.</p>
           <div className="flex flex-wrap gap-1.5">

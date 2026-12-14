@@ -152,9 +152,10 @@ export function normalizeEmail(value: unknown): string | null {
 // Portal route detection for the middleware (cache headers only). It never
 // authorizes. /sales/signin and /sales/field are existing routes and are not
 // portal pages. /admin/crm and /admin/kelvin keep their own gates. The Sales
-// home and the Admin home are the portal pages in this build.
+// home, the Admin home, and the answer-engine pages are the portal pages.
 export function isPortalPath(pathname: string): boolean {
-  return pathname === '/sales' || pathname === '/admin' || pathname === '/purchasing' || pathname === '/marketing';
+  return pathname === '/sales' || pathname === '/admin' || pathname === '/purchasing' || pathname === '/marketing'
+    || pathname === '/admin/aeo' || pathname.startsWith('/admin/aeo/');
 }
 
 export function isBuiltPortal(portal: Portal): boolean {
