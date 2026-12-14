@@ -2,12 +2,15 @@
 // sessions, and refresh rotates both cookies before the access token expires.
 
 import { handleSetPassword, type PasswordAuth, type PasswordCtx } from '../src/lib/portals/password.ts';
+import { readFileSync } from 'node:fs';
 import {
   ACCESS_REFRESH_LEAD_MS,
+  SALES_REFRESH_MAX_AGE,
   handleSalesRefresh,
   handleSalesSignOut,
   jwtExpMs,
   planAccessRefresh,
+  salesCookiePlan,
   type RefreshGrant,
 } from '../src/lib/portals/salesSession.ts';
 
@@ -35,6 +38,10 @@ check(planAccessRefresh(token(NOW / 1000 + ACCESS_REFRESH_LEAD_MS / 1000), 'rt',
 check(planAccessRefresh(null, 'rt', NOW) === 'rotate', 'a missing access cookie still refreshes from the refresh cookie');
 check(planAccessRefresh(token(NOW / 1000 + HOUR), null, NOW) === 'missing', 'without a refresh cookie there is nothing to rotate');
 check(planAccessRefresh('not-a-token', 'rt', NOW) === 'rotate', 'an unreadable access token is refreshed rather than trusted');
+const remembered = salesCookiePlan(true, 3600);
+check(remembered.accessMaxAge === 3600 && remembered.refreshMaxAge === SALES_REFRESH_MAX_AGE && remembered.rememberMaxAge === SALES_REFRESH_MAX_AGE && SALES_REFRESH_MAX_AGE === 30 * 24 * 60 * 60, 'remember me keeps the refresh cookie for 30 days');
+const visiting = salesCookiePlan(false, 3600);
+check(visiting.accessMaxAge === null && visiting.refreshMaxAge === null && visiting.rememberMaxAge === null, 'an unchecked remember me uses session cookies');
 
 const origin = { 'x-cedargrowth-sales': '1', origin: 'https://www.cedargrowthco.com' };
 let revoked: { accessToken: string | null; refreshToken: string | null } | null = null;
@@ -73,6 +80,7 @@ const grant: RefreshGrant = { accessToken: 'at-2', refreshToken: 'rt-2', expires
 let refreshCalls = 0;
 const kept = await handleSalesRefresh({
   sameOrigin: true,
+  remember: true,
   accessToken: token(NOW / 1000 + HOUR),
   refreshToken: 'rt',
   nowMs: NOW,
@@ -84,6 +92,7 @@ const kept = await handleSalesRefresh({
 check(kept.status === 200 && kept.body.refreshed === false && kept.session === null && refreshCalls === 0, 'a fresh token does not call the refresh endpoint');
 const rotated = await handleSalesRefresh({
   sameOrigin: true,
+  remember: true,
   accessToken: token(NOW / 1000 + 60),
   refreshToken: 'rt',
   nowMs: NOW,
@@ -95,6 +104,7 @@ const rotated = await handleSalesRefresh({
 check(rotated.status === 200 && rotated.body.refreshed === true && rotated.session?.accessToken === 'at-2' && rotated.session.refreshToken === 'rt-2' && !rotated.clear, 'a due token rotates both cookies');
 const rejected = await handleSalesRefresh({
   sameOrigin: true,
+  remember: true,
   accessToken: null,
   refreshToken: 'rt-dead',
   nowMs: NOW,
@@ -103,12 +113,49 @@ const rejected = await handleSalesRefresh({
 check(rejected.status === 401 && rejected.clear && rejected.session === null, 'a rejected refresh token clears the cookies');
 const down = await handleSalesRefresh({
   sameOrigin: true,
+  remember: true,
   accessToken: null,
   refreshToken: 'rt',
   nowMs: NOW,
   refresh: async () => 'unavailable',
 });
 check(down.status === 503 && !down.clear, 'a refresh outage keeps the cookies');
+let idleCalls = 0;
+const idle = await handleSalesRefresh({
+  sameOrigin: true,
+  remember: false,
+  accessToken: token(NOW / 1000 + 60),
+  refreshToken: 'rt-session',
+  nowMs: NOW,
+  refresh: async () => {
+    idleCalls += 1;
+    return grant;
+  },
+});
+check(idle.status === 200 && idle.body.refreshed === false && idleCalls === 0 && !idle.clear, 'without remember me, a live access token is not extended');
+const idleOut = await handleSalesRefresh({
+  sameOrigin: true,
+  remember: false,
+  accessToken: token(NOW / 1000 - 60),
+  refreshToken: 'rt-session',
+  nowMs: NOW,
+  refresh: async () => {
+    idleCalls += 1;
+    return grant;
+  },
+});
+check(idleOut.status === 401 && idleOut.clear && idleCalls === 0, 'without remember me, an hour-old token signs out and is not refreshed');
+let rememberedRevoke: { accessToken: string | null; refreshToken: string | null } | null = null;
+const rememberedOut = await handleSalesSignOut({
+  sameOrigin: true,
+  accessToken: 'at-remembered',
+  refreshToken: 'rt-remembered',
+  revokeLocal: async (tokens) => {
+    rememberedRevoke = tokens;
+    return true;
+  },
+});
+check(rememberedOut.status === 200 && rememberedOut.clear && rememberedRevoke?.refreshToken === 'rt-remembered', 'sign-out revokes a remembered session');
 
 const NEW = 'quiet-river-lamp-42';
 function passwordCtx(revoke: PasswordAuth['revokeOtherSessions'], currentOk: boolean): { ctx: PasswordCtx; updates: number; revokes: number } {
@@ -152,6 +199,13 @@ check(wrongResult.status === 401 && wrong.updates === 0 && wrong.revokes === 0, 
 const stuck = passwordCtx(async () => false, true);
 const stuckResult = await handleSetPassword(stuck.ctx);
 check(stuckResult.status === 503 && stuck.updates === 1 && stuck.revokes === 1, 'if other sessions cannot be signed out, the change is reported instead of looking finished');
+const rememberedPassword = passwordCtx(async (session) => session.refreshToken === 'rt-remembered', true);
+rememberedPassword.ctx.salesRefreshToken = 'rt-remembered';
+const rememberedPasswordResult = await handleSetPassword(rememberedPassword.ctx);
+check(rememberedPasswordResult.status === 200 && rememberedPassword.revokes === 1, 'a password change revokes other sessions, including a remembered one');
+const form = readFileSync(new URL('../src/app/sales/signin/SignInForm.tsx', import.meta.url), 'utf8');
+check(form.includes('id="sales-email"') && form.includes('name="email"') && form.includes('autoComplete="username"') && form.includes('id="sales-password"') && form.includes('name="password"') && form.includes('autoComplete="current-password"'), 'the sign-in fields have names and ids a password manager can use');
+check(form.includes('id="sales-remember"') && form.includes('useState(false)') && form.includes('localStorage.setItem(EMAIL_KEY') && !form.includes('localStorage.setItem(EMAIL_KEY, password') && !/localStorage\.setItem\([^)]*password/.test(form), 'remember me starts unchecked and only the email is stored');
 
 if (failed > 0) {
   process.stderr.write(`${failed} failed\n`);

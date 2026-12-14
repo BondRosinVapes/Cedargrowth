@@ -3,7 +3,7 @@
 
 import { NextResponse } from 'next/server';
 import { SALES_AT_COOKIE, SALES_RT_COOKIE } from '@/lib/crm/engine';
-import { SALES_REFRESH_MAX_AGE } from './salesSession';
+import { SALES_REMEMBER_COOKIE, salesCookiePlan } from './salesSession';
 
 function base() {
   return {
@@ -14,14 +14,19 @@ function base() {
   };
 }
 
-export function writeSalesSession(res: NextResponse, session: { accessToken: string; refreshToken: string; expiresIn: number }): void {
+export function writeSalesSession(res: NextResponse, session: { accessToken: string; refreshToken: string; expiresIn: number }, remember: boolean): void {
   const cookie = base();
-  res.cookies.set(SALES_AT_COOKIE, session.accessToken, { ...cookie, maxAge: session.expiresIn });
-  res.cookies.set(SALES_RT_COOKIE, session.refreshToken, { ...cookie, maxAge: SALES_REFRESH_MAX_AGE });
+  const plan = salesCookiePlan(remember, session.expiresIn);
+  const aged = (maxAge: number | null) => (maxAge === null ? cookie : { ...cookie, maxAge });
+  res.cookies.set(SALES_AT_COOKIE, session.accessToken, aged(plan.accessMaxAge));
+  res.cookies.set(SALES_RT_COOKIE, session.refreshToken, aged(plan.refreshMaxAge));
+  if (plan.rememberMaxAge === null) res.cookies.set(SALES_REMEMBER_COOKIE, '', { ...cookie, maxAge: 0 });
+  else res.cookies.set(SALES_REMEMBER_COOKIE, '1', { ...cookie, maxAge: plan.rememberMaxAge });
 }
 
 export function clearSalesSession(res: NextResponse): void {
   const cookie = base();
   res.cookies.set(SALES_AT_COOKIE, '', { ...cookie, maxAge: 0 });
   res.cookies.set(SALES_RT_COOKIE, '', { ...cookie, maxAge: 0 });
+  res.cookies.set(SALES_REMEMBER_COOKIE, '', { ...cookie, maxAge: 0 });
 }

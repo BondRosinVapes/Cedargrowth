@@ -3,6 +3,14 @@
 
 export const ACCESS_REFRESH_LEAD_MS = 15 * 60 * 1000;
 export const SALES_REFRESH_MAX_AGE = 60 * 60 * 24 * 30;
+export const SALES_REMEMBER_COOKIE = 'sales-remember';
+
+// null maxAge is a session cookie: the browser drops it when the window closes.
+export function salesCookiePlan(remember: boolean, expiresIn: number): { accessMaxAge: number | null; refreshMaxAge: number | null; rememberMaxAge: number | null } {
+  if (!remember) return { accessMaxAge: null, refreshMaxAge: null, rememberMaxAge: null };
+  const access = Number.isFinite(expiresIn) && expiresIn > 0 ? Math.floor(expiresIn) : 3600;
+  return { accessMaxAge: access, refreshMaxAge: SALES_REFRESH_MAX_AGE, rememberMaxAge: SALES_REFRESH_MAX_AGE };
+}
 
 export type RefreshPlan = 'missing' | 'keep' | 'rotate';
 
@@ -63,12 +71,19 @@ export async function handleSalesSignOut(input: {
 
 export async function handleSalesRefresh(input: {
   sameOrigin: boolean;
+  remember: boolean;
   accessToken: string | null;
   refreshToken: string | null;
   nowMs: number;
   refresh: (refreshToken: string) => Promise<RefreshGrant | 'rejected' | 'unavailable'>;
 }): Promise<{ status: number; body: Record<string, unknown>; session: RefreshGrant | null; clear: boolean }> {
   if (!input.sameOrigin) return { status: 403, body: { error: 'Request was rejected.' }, session: null, clear: false };
+  if (!input.remember) {
+    const exp = input.accessToken ? jwtExpMs(input.accessToken) : null;
+    if (exp !== null && exp > input.nowMs) return { status: 200, body: { ok: true, refreshed: false }, session: null, clear: false };
+    if (!input.accessToken && !input.refreshToken) return { status: 401, body: { ok: false, reason: 'Sign in again.' }, session: null, clear: false };
+    return { status: 401, body: { ok: false, reason: 'Sign in again.' }, session: null, clear: true };
+  }
   const plan = planAccessRefresh(input.accessToken, input.refreshToken, input.nowMs);
   if (plan === 'missing') return { status: 401, body: { ok: false, reason: 'Sign in again.' }, session: null, clear: false };
   if (plan === 'keep') return { status: 200, body: { ok: true, refreshed: false }, session: null, clear: false };

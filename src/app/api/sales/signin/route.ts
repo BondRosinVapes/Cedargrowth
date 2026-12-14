@@ -134,7 +134,7 @@ export async function POST(request: Request) {
     accessToken: data.session.access_token,
     refreshToken: data.session.refresh_token,
     expiresIn: data.session.expires_in ?? 3600,
-  });
+  }, body.remember === true);
   res.headers.set('cache-control', 'private, no-store');
   return res;
 }
