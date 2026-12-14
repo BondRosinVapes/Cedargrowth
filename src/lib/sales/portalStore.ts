@@ -136,6 +136,11 @@ export interface PortalStore {
   saveCommercial?(accountId: string, row: AccountCommercial, actor: string): Promise<StoreResult<'saved' | 'terms_only'>>;
 }
 
+// Keep the newest part of a note. Slicing from the front drops the line just added.
+export function trimNotesTail(notes: string, max = 4000): string {
+  return notes.length <= max ? notes : notes.slice(notes.length - max);
+}
+
 function failed<T>(error: { code?: string; message?: string } | null): StoreResult<T> {
   return crmStorageDetail(error) === 'schema_absent' ? { state: 'absent' } : { state: 'unavailable' };
 }
@@ -534,7 +539,7 @@ export class SupabasePortalStore implements PortalStore {
       .eq('id', accountId).eq('brand', 'cedargrowth').eq('status', 'closed').ilike('notes', `%${FUTURE_TAG}%`).maybeSingle();
     if (readError) return failed<boolean>(readError);
     if (!found) return { state: 'ok' as const, value: false };
-    const notes = `${String((found as Record<string, unknown>).notes ?? '')}\n[${today}] Moved from Future contacts to the working list by ${actor}.`.slice(0, 4000);
+    const notes = trimNotesTail(`${String((found as Record<string, unknown>).notes ?? '')}\n[${today}] Moved from Future contacts to the working list by ${actor}.`);
     const { error } = await this.db.from('crm_accounts').update({ status: 'prospect', notes, updated_by: actor })
       .eq('id', accountId).eq('brand', 'cedargrowth').eq('status', 'closed');
     if (error) return failed<boolean>(error);

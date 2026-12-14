@@ -1,3 +1,5 @@
+import { resolveOutcomeStage } from './outcomeStage';
+
 // Account stages, next-action wording and the one-tap Update outcomes. Pure.
 // The deal stages on crm_opportunities stay exactly as they are; account
 // stages sit alongside them on crm_accounts.account_stage (migration 0150).
@@ -119,6 +121,8 @@ export function outcomeByKey(key: unknown): UpdateOutcome | null {
   return UPDATE_OUTCOMES.find((row) => row.key === key) ?? null;
 }
 
+export { resolveOutcomeStage };
+
 export function addDays(isoDate: string, days: number): string {
   const [y, m, d] = isoDate.split('-').map(Number);
   const t = Date.UTC(y, m - 1, d) + days * 86_400_000;
@@ -152,8 +156,11 @@ export type UpdateInput = {
 
 // Turns a one-tap Update into what the database call needs. The rep can
 // override the stage, follow-up date and next step; otherwise the outcome's
-// defaults apply. Returns a reason string when the input is not usable.
-export function planUpdate(input: UpdateInput, today: string): UpdatePlan | { error: string } {
+// defaults apply. currentStage is the store's stage now. The outcome will
+// not move that stage backward along the main pipeline. Follow-up value "3"
+// is the "use the date field" option; with no date, the outcome default stays.
+// Returns a reason string when the input is not usable.
+export function planUpdate(input: UpdateInput, today: string, currentStage: AccountStage | null = null): UpdatePlan | { error: string } {
   const channel = (UPDATE_CHANNELS as readonly string[]).includes(String(input.channel)) ? (input.channel as UpdateChannel) : null;
   if (!channel) return { error: 'Pick how you were in touch.' };
   const outcome = outcomeByKey(input.outcome);
@@ -161,17 +168,20 @@ export function planUpdate(input: UpdateInput, today: string): UpdatePlan | { er
   const note = input.note === undefined || input.note === null ? '' : input.note;
   if (typeof note !== 'string' || note.length > 1000) return { error: 'The note is too long.' };
 
-  let stage: AccountStage | null = outcome.stage;
+  let explicit: AccountStage | null = null;
   if (input.accountStage !== undefined && input.accountStage !== null && input.accountStage !== '') {
     if (!isAccountStage(input.accountStage)) return { error: 'That stage is not recognized.' };
-    stage = input.accountStage;
+    explicit = input.accountStage;
   }
+  const stage = resolveOutcomeStage(currentStage, outcome.key, outcome.stage, explicit);
 
   let followUpOn: string | null = outcome.followUpDays === null ? null : addDays(today, outcome.followUpDays);
-  if (input.followUpOn !== undefined && input.followUpOn !== null && input.followUpOn !== '') {
-    if (!isIsoDate(input.followUpOn)) return { error: 'The follow-up date could not be read.' };
-    if (input.followUpOn < today) return { error: 'The follow-up date is in the past.' };
-    followUpOn = input.followUpOn;
+  const sentFollow = input.followUpOn;
+  const dated = sentFollow !== undefined && sentFollow !== null && sentFollow !== '' && sentFollow !== '3';
+  if (dated) {
+    if (!isIsoDate(sentFollow)) return { error: 'The follow-up date could not be read.' };
+    if (sentFollow < today) return { error: 'The follow-up date is in the past.' };
+    followUpOn = sentFollow;
   }
 
   let nextStep: string | null = outcome.nextStep || null;
