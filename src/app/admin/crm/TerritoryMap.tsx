@@ -65,7 +65,7 @@ export function TerritoryMap({ brand, canAssign, territory, onSelect, onOpenAcco
   }
 
   return (
-    <section className="flex flex-col gap-4 border border-hairline bg-clinical p-4">
+    <section className="flex flex-col gap-4 rounded-card border border-hairline bg-clinical p-4">
       <div className="flex flex-wrap gap-2">
         {METRICS.map((item) => (
           <button key={item.id} type="button" onClick={() => setMetric(item.id)} className={`min-h-[44px] border px-3 py-2 font-mono text-specimen uppercase ${metric === item.id ? 'border-ink bg-ink text-inverse' : 'border-ink text-primary'}`}>{item.label}</button>
@@ -159,7 +159,7 @@ export function NextActions({ brand }: { brand: CrmBrand }) {
         <div key={rep.rep} className="flex flex-col gap-2">
           <h3 className="font-display text-body-l text-primary">{rep.rep}</h3>
           {rep.actions.length === 0 ? <p className="text-caption text-tertiary">No actions right now.</p> : rep.actions.map((action) => (
-            <div key={action.key} className="flex flex-col gap-2 border border-hairline p-3">
+            <div key={action.key} className="flex flex-col gap-2 rounded-tile border border-hairline p-3">
               <a href={action.href} className="text-body-m text-primary">{action.reason}</a>
               <div className="flex gap-2">
                 <button type="button" onClick={() => dismiss(rep.rep, action.key, 'done')} className="min-h-[44px] border border-ink px-3 py-2 font-mono text-specimen uppercase">Done</button>

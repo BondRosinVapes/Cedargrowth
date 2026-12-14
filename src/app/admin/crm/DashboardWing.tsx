@@ -176,7 +176,7 @@ export function DashboardWing({ brand, brandName, canEditCapacity = false, onOpe
       <DashboardTabs section={section} onSelect={selectSection} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_14rem]">
       <div className="flex min-w-0 flex-col gap-4">
-        <details className="bg-ink p-4 text-inverse lg:hidden">
+        <details className="rounded-card bg-ink p-4 text-inverse lg:hidden">
           <summary className="cursor-pointer font-mono text-specimen uppercase tracking-specimen">Filters{filtered ? ' (on)' : ''}</summary>
           <div className="mt-4">{filterPanel}</div>
         </details>
@@ -205,7 +205,7 @@ export function DashboardWing({ brand, brandName, canEditCapacity = false, onOpe
               <>
                 <DigestPanel brand={brand} canSend={canEditCapacity} />
                 {forecast?.shorts?.length ? (
-                  <div className="flex flex-col gap-2 border border-fail bg-clinical px-4 py-3" role="status">
+                  <div className="flex flex-col gap-2 rounded-tile border border-fail bg-clinical px-4 py-3" role="status">
                     {forecast.shorts.map((line) => <p key={line} className="text-body-m text-primary">{line}</p>)}
                   </div>
                 ) : null}
@@ -217,7 +217,7 @@ export function DashboardWing({ brand, brandName, canEditCapacity = false, onOpe
                   <Kpi label="Avg deal value" value={money(data.kpis.avgDealCents)} note="Forecast" />
                 </dl>
                 {empty ? (
-                  <div className="flex flex-col gap-3 border border-hairline bg-clinical p-4 md:flex-row md:items-center md:justify-between">
+                  <div className="flex flex-col gap-3 rounded-card border border-hairline bg-clinical p-4 md:flex-row md:items-center md:justify-between">
                     <p className="text-body-m text-secondary">
                       {filtered ? 'Nothing matches these filters.' : `No ${brandName} records yet. Add one with Quick add, or upload a spreadsheet of accounts and deals. The charts update live.`}
                     </p>
@@ -344,10 +344,10 @@ function DistributorSection({ brand, data, onChanged }: { brand: CrmBrand; data:
   return (
     <div className="flex flex-col gap-4">
       <p className="text-caption text-tertiary">{report.sourceLabel}. These figures are what the distributor reported. They are not a CedarGrowth invoice.</p>
-      {message ? <p role="status" className="border border-hairline bg-bone px-3 py-2 text-body-m text-primary">{message}</p> : null}
+      {message ? <p role="status" className="rounded-tile border border-hairline bg-bone px-3 py-2 text-body-m text-primary">{message}</p> : null}
       <dl className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         {tiles.map(([labelText, value]) => (
-          <div key={labelText} className="border border-hairline bg-clinical px-3 py-4 text-center">
+          <div key={labelText} className="rounded-tile border border-hairline bg-clinical px-3 py-4 text-center">
             <dd className="font-display text-heading-s-m text-primary">{value}</dd>
             <dt className="text-caption text-secondary">{labelText}</dt>
             <p className="text-caption text-tertiary">{report.sourceLabel}</p>
@@ -377,7 +377,7 @@ function DistributorSection({ brand, data, onChanged }: { brand: CrmBrand; data:
         {report.orders.length === 0 ? <p className="text-caption text-tertiary">No distributor orders imported yet.</p> : (
           <ul className="flex flex-col gap-3">
             {report.orders.map((row) => (
-              <li key={row.id} className="flex flex-col gap-2 border border-hairline px-3 py-2">
+              <li key={row.id} className="flex flex-col gap-2 rounded-tile border border-hairline px-3 py-2">
                 <p className="text-body-m text-primary">{row.retailerName}. {row.orderRef}. {ORDER_STATUS_LABELS[row.orderStatus]}. Invoice {money(row.invoiceCents)}.</p>
                 {!row.accountId ? (
                   <div className="flex flex-wrap items-end gap-2">
@@ -404,12 +404,12 @@ function DistributorSection({ brand, data, onChanged }: { brand: CrmBrand; data:
 
 
 function Notice({ text }: { text: string }) {
-  return <p className="border border-hairline bg-clinical px-4 py-3 text-body-m text-secondary">{text}</p>;
+  return <p className="rounded-tile border border-hairline bg-clinical px-4 py-3 text-body-m text-secondary">{text}</p>;
 }
 
 function Kpi({ label, value, note, muted, detail }: { label: string; value: string; note?: string; muted?: boolean; detail?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-1 border border-hairline bg-clinical px-3 py-5 text-center">
+    <div className="flex flex-col items-center justify-center gap-1 rounded-tile border border-hairline bg-clinical px-3 py-5 text-center">
       <dd className={`order-1 font-display tabular-nums ${muted ? 'text-heading-s-m md:text-heading-s text-tertiary' : 'text-heading-m-m md:text-heading-m text-primary'}`}>{value}</dd>
       <dt className="order-2 text-caption text-secondary">{label}{note ? <span className="text-tertiary"> ({note})</span> : null}</dt>
       {detail ? <p className="order-3 text-caption text-secondary">{detail}</p> : null}
@@ -419,7 +419,7 @@ function Kpi({ label, value, note, muted, detail }: { label: string; value: stri
 
 function Card({ title, note, className = '', children }: { title: string; note?: string; className?: string; children: React.ReactNode }) {
   return (
-    <article className={`flex min-w-0 flex-col gap-4 border border-hairline bg-clinical p-4 ${className}`}>
+    <article className={`flex min-w-0 flex-col gap-4 rounded-card border border-hairline bg-clinical p-4 ${className}`}>
       <header className="text-center">
         <h2 className="font-display text-body-l-m md:text-body-l text-primary">{title}</h2>
         {note ? <p className="text-caption text-tertiary">{note}</p> : null}

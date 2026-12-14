@@ -110,7 +110,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
   if (!data.ok) {
     return (
       <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-3 border border-hairline bg-clinical p-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 rounded-card border border-hairline bg-clinical p-3 md:flex-row md:items-center md:justify-between">
           <nav aria-label="Sales portal" className="flex flex-wrap gap-1">
             {TABS.filter((item) => !MANAGER_TABS.includes(item.id)).map((item) => (
               <button key={item.id} type="button" data-testid={`cg-tab-${item.id}`} aria-pressed={tab === item.id} onClick={() => choose(item.id)} className={`${btn} ${tab === item.id ? BTN_PRIMARY : BTN_GHOST}`}>{item.label}</button>
@@ -133,7 +133,7 @@ export function SalesPortal({ tab: controlled, onTab }: { tab?: PortalTab; onTab
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3 border border-hairline bg-clinical p-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 rounded-card border border-hairline bg-clinical p-3 md:flex-row md:items-center md:justify-between">
         <nav aria-label="Sales portal" className="flex flex-wrap gap-1">
           {tabs.map((item) => (
             <button key={item.id} type="button" data-testid={`cg-tab-${item.id}`} aria-pressed={tab === item.id} onClick={() => choose(item.id)} className={`${btn} ${tab === item.id ? BTN_PRIMARY : BTN_GHOST}`}>{item.label}</button>
@@ -209,7 +209,7 @@ function Today({ data, rows, market, linked, fieldReady, onOpen, onPitch, onOffi
   const dateStr = t ? new Date(`${t}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : '';
   const head = data.officeToday ? `Office day${attention.length ? ` · ${attention.length} need attention` : ''}` : listed.length ? `${listed.length} stops planned${attention.length ? ` · ${attention.length} need attention` : ''}` : attention.length ? `${attention.length} accounts need attention` : "You're all caught up";
   const cardTitle = data.officeToday ? 'No route today: calls to make' : route ? "Today's route" : 'Suggested route';
-  const tile = 'flex flex-col gap-2 border border-hairline bg-clinical p-4';
+  const tile = 'flex flex-col gap-2 rounded-card border border-hairline bg-clinical p-4';
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
@@ -279,7 +279,7 @@ function ActivityList({ items, rows, onOpen }: { items: { id: string; summary: s
 }
 
 function Kpi({ label, value }: { label: string; value: number }) {
-  return <div className="border border-hairline bg-clinical p-3"><p className={TYPE.figure}>{value}</p><p className={TYPE.meta}>{label}</p></div>;
+  return <div className="rounded-tile border border-hairline bg-clinical p-3"><p className={TYPE.figure}>{value}</p><p className={TYPE.meta}>{label}</p></div>;
 }
 
 const STAGE_BAR: Record<string, string> = {
@@ -292,15 +292,15 @@ function Pipeline({ columns, onOpen }: { columns: { stage: string; label: string
     <section className="flex flex-col gap-3">
       <h1 className={TYPE.title}>Pipeline</h1>
       <p className={TYPE.meta}>Open a store to move it to the next stage. Target shows the top 25 by priority. Not now and Not a fit sit at the end.</p>
-      <div className="flex h-11 overflow-hidden border border-hairline bg-bone" aria-label="Accounts by stage">
+      <div className="flex h-11 overflow-hidden rounded-tile border border-hairline bg-bone" aria-label="Accounts by stage">
         {columns.filter((c) => c.count).map((c) => <div key={c.stage} title={`${c.label}: ${c.count}`} className={`flex items-center overflow-hidden whitespace-nowrap px-2 text-caption font-medium text-inverse ${STAGE_BAR[c.stage] ?? 'bg-ink'}`} style={{ flex: Math.max(c.count, total * 0.06) }}>{c.label} · {c.count}</div>)}
       </div>
       <div className="flex gap-3 overflow-x-auto pb-2">
         {columns.map((column) => (
-          <section key={column.stage} className="flex min-h-[200px] w-60 shrink-0 flex-col gap-2 border border-hairline bg-bone p-2.5">
+          <section key={column.stage} className="flex min-h-[200px] w-60 shrink-0 flex-col gap-2 rounded-card border border-hairline bg-bone p-2.5">
             <h2 className="flex items-center justify-between text-body-s font-medium"><span className="flex items-center gap-1.5"><i className={`inline-block h-2.5 w-2.5 ${STAGE_BAR[column.stage] ?? 'bg-ink'}`} />{column.label}</span><span className="tabular-nums text-secondary">{column.count}</span></h2>
             {column.cards.map((card) => (
-              <button key={card.id} type="button" data-testid={`cg-card-${card.id}`} className="flex flex-col gap-1 border border-hairline bg-clinical p-2.5 text-left hover:border-ink/40" onClick={() => onOpen(card.id)}>
+              <button key={card.id} type="button" data-testid={`cg-card-${card.id}`} className="flex flex-col gap-1 rounded-tile border border-hairline bg-clinical p-2.5 text-left hover:border-ink/40" onClick={() => onOpen(card.id)}>
                 <span className="flex items-start gap-1.5"><Chip tone={priorityTone(card.priority)}>{card.priority === 'verify_open' ? 'Verify open' : card.priority ?? 'No priority'}</Chip><b className="text-body-s font-medium text-primary">{card.displayName}</b></span>
                 <span className={TYPE.meta}>{card.city}{card.openingPackage && card.openingPackage !== 'none' ? ` · ${card.packageLabel}` : ''}{card.followUpOn ? ` · next ${card.followUpOn}` : ''}</span>
               </button>
@@ -409,7 +409,7 @@ function FutureContacts({ future, run }: { future: Future[] | null; run: (body: 
       <p className={TYPE.meta}>{list.length} of {future.length} stores</p>
       <ul className="flex flex-col gap-2">
         {list.slice(0, page).map((row) => (
-          <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 border border-hairline bg-clinical p-3">
+          <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded-tile border border-hairline bg-clinical p-3">
             <span><span className="block text-body-s">{row.displayName}</span><span className={TYPE.meta}>{[row.city, row.county ? `${row.county} County` : null, row.licenseRef].filter(Boolean).join(' · ')}</span></span>
             <button type="button" data-testid={`cg-future-restore-${row.id}`} className={`${btn} ${BTN_OUTLINE}`} onClick={() => run({ action: 'restore_future', accountId: row.id }, 'Moved to the working list')}>Move to working list</button>
           </li>
@@ -438,7 +438,7 @@ function Salespeople({ districts, run }: { districts: Districts | null; run: (bo
       <h1 className={TYPE.title}>Salespeople</h1>
       <p className={TYPE.meta}>Give a salesperson a district. Every open store in it becomes theirs, and new stores there go to them. One salesperson per county. Nick manages the team; Gary and Kevin oversee as admins. A salesperson sees their stores once Gary gives them a login.</p>
       {districts.ready ? null : <FieldNote>Districts need migration 0164. Until it is applied, assigning a district does not save.</FieldNote>}
-      <div className="flex flex-col gap-3 border border-hairline bg-clinical p-4">
+      <div className="flex flex-col gap-3 rounded-card border border-hairline bg-clinical p-4">
         <p className={TYPE.bodyStrong}>New district</p>
         <input data-testid="cg-rep-email" className={input} type="email" aria-label="Salesperson email" placeholder="name@cedargrowthco.com" value={repEmail} onChange={(e) => setRepEmail(e.target.value)} />
         <Select testid="cg-district-region" label="Region" value={region} onChange={(value) => { setRegion(value); setPicked([]); }} options={[['', 'Pick a region'], ...NY_REGIONS.map((r) => [r, r] as const)]} />
@@ -454,7 +454,7 @@ function Salespeople({ districts, run }: { districts: Districts | null; run: (bo
       {districts.reps.length === 0 ? <p className={TYPE.meta}>No districts yet.</p> : (
         <ul className="flex flex-col gap-2">
           {districts.reps.map((rep) => (
-            <li key={rep.email} className="flex flex-col gap-2 border border-hairline bg-clinical p-3">
+            <li key={rep.email} className="flex flex-col gap-2 rounded-tile border border-hairline bg-clinical p-3">
               <p className={TYPE.bodyStrong}>{rep.email} <span className={TYPE.meta}>{rep.stores} stores</span></p>
               <ul className="flex flex-wrap gap-2">
                 {rep.counties.map((county) => (
@@ -491,7 +491,7 @@ function RouteTab({ rows, routes, past, fieldReady, kind, setKind, plan, setPlan
       </div>
       {fieldReady ? <PlanFileDrop endpoint="/api/sales/portal/plan-file" routeOn={plan.routeOn || today} startFrom={plan.startFrom} returnToStart={plan.returnToStart} onDone={() => { setKind('day'); return onReload(); }} /> : null}
       {current ? (
-        <div className="flex flex-col gap-2 border border-hairline bg-clinical p-4">
+        <div className="flex flex-col gap-2 rounded-card border border-hairline bg-clinical p-4">
           <p className={TYPE.bodyStrong}>{current.label}, {current.miles ?? 0} mi, {current.driveMinutes ?? 0} min, {current.stops.filter((stop) => stop.visited).length} of {current.stops.length} visited</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" data-testid="cg-optimize" className={`${btn} ${BTN_OUTLINE}`} onClick={() => run({ action: 'optimize_route', routeId: current.id }, 'Order optimized')}>Optimize order</button>
