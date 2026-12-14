@@ -83,8 +83,8 @@ export function QuickAdd({ brand, onSaved }: { brand: CrmBrand; onSaved: () => v
   }
 
   return (
-    <div className="flex flex-col gap-4 border border-hairline bg-clinical p-4">
-      {message ? <p role="status" className="border border-hairline bg-bone px-3 py-2 text-body-m text-primary">{message}</p> : null}
+    <div className="flex flex-col gap-4 rounded-card border border-hairline bg-clinical p-4">
+      {message ? <p role="status" className="rounded-tile border border-hairline bg-bone px-3 py-2 text-body-m text-primary">{message}</p> : null}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <form onSubmit={(event) => { event.preventDefault(); addAccount(event.currentTarget); }} className="flex flex-col gap-3">
           <h3 className="font-display text-body-l text-primary">New account</h3>
@@ -218,7 +218,7 @@ export function SpreadsheetUpload({ brand, onSaved }: { brand: CrmBrand; onSaved
   const template = `data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATES[kind])}`;
 
   return (
-    <div className="flex flex-col gap-4 border border-hairline bg-clinical p-4">
+    <div className="flex flex-col gap-4 rounded-card border border-hairline bg-clinical p-4">
       <div className="flex flex-wrap items-end gap-4">
         <label className={label}>What is in the file
           <select value={kind} onChange={(event) => { setKind(event.target.value as ImportKind); reset(); }} className={input}>
@@ -256,7 +256,7 @@ export function SpreadsheetUpload({ brand, onSaved }: { brand: CrmBrand; onSaved
             {fileName}: {phase === 'done' ? `${count('created')} imported` : `${count('ready')} ready to import`}, {count('updated')} updated, {count('unmatched')} unmatched, {count('skipped')} skipped, {count('error')} with problems.
           </p>
           {errors.length ? (
-            <ul className="max-h-48 overflow-y-auto border border-hairline">
+            <ul className="max-h-48 overflow-y-auto rounded-card border border-hairline">
               {errors.slice(0, 200).map((row) => (
                 <li key={`${row.line}-${row.status}`} className="border-b border-hairline px-3 py-1 text-caption text-secondary last:border-b-0">
                   <span className="font-mono text-specimen text-tertiary">Row {row.line}</span> {row.status === 'skipped' ? 'Skipped.' : 'Problem.'} {row.reason}
@@ -265,7 +265,7 @@ export function SpreadsheetUpload({ brand, onSaved }: { brand: CrmBrand; onSaved
             </ul>
           ) : null}
           {phase === 'done' ? (outcomes || []).filter((row) => row.status === 'unmatched' && row.orderId).map((row) => (
-            <div key={row.orderId} className="flex flex-wrap items-end gap-2 border border-hairline px-3 py-2">
+            <div key={row.orderId} className="flex flex-wrap items-end gap-2 rounded-tile border border-hairline px-3 py-2">
               <p className="text-caption text-secondary">Row {row.line} did not match a retailer.</p>
               <label className={label}>Link to account
                 <select value={links[row.orderId || ''] || ''} onChange={(event) => setLinks((current) => ({ ...current, [row.orderId || '']: event.target.value }))} className={input}>
@@ -357,7 +357,7 @@ export function HoodieMarketUpload({ brand }: { brand: CrmBrand }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 border border-hairline bg-clinical p-4">
+    <div className="flex flex-col gap-4 rounded-card border border-hairline bg-clinical p-4">
       <h3 className="font-display text-body-l text-primary">Hoodie market files</h3>
       <p className="text-body-m text-primary">
         Upload the Hoodie CSV exports. Each file is checksummed and staged. Store names that are not an exact account match go to a review queue. Unmatched stores are not added as accounts. Nothing is published until you approve it, and the approval records your staff name and the time.
@@ -373,9 +373,9 @@ export function HoodieMarketUpload({ brand }: { brand: CrmBrand }) {
       <label className={label}>CSV files
         <input type="file" accept=".csv,text/csv" multiple disabled={busy} onChange={(event) => stage(event.target.files)} className="text-body-m text-primary" />
       </label>
-      {message ? <p role="status" className="border border-hairline bg-bone px-3 py-2 text-body-m text-primary">{message}</p> : null}
+      {message ? <p role="status" className="rounded-tile border border-hairline bg-bone px-3 py-2 text-body-m text-primary">{message}</p> : null}
       {files.length ? (
-        <ul className="flex flex-col border border-hairline">
+        <ul className="flex flex-col rounded-card border border-hairline">
           {files.map((file) => (
             <li key={`${file.fileName}-${file.sha256}`} className="border-b border-hairline px-3 py-2 text-caption text-secondary last:border-b-0">
               <span className="font-mono text-specimen text-tertiary">{file.fileName}</span>{' '}

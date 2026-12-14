@@ -51,7 +51,7 @@ export function NotificationsPanel({ onChange, modern = false }: { onChange?: ()
   useEffect(() => { void load(); }, [load]);
 
   if (!data) return modern ? <SkeletonBlock label="Loading alerts." /> : <p className={modern ? TYPE.intro : 'text-body-m text-secondary'}>Loading alerts.</p>;
-  if (!data.ok) return <p className={modern ? 'rounded-card border border-hairline/70 bg-clinical p-5 text-body-m text-primary shadow-card' : 'border border-hairline bg-clinical p-4 text-body-m text-primary'}>{data.reason ?? 'Alerts could not be read.'}</p>;
+  if (!data.ok) return <p className={modern ? 'rounded-card border border-hairline/70 bg-clinical p-5 text-body-m text-primary shadow-card' : 'rounded-card border border-hairline bg-clinical p-4 text-body-m text-primary'}>{data.reason ?? 'Alerts could not be read.'}</p>;
   const items = data.items ?? [];
   const open = items.filter((i) => !i.acknowledged);
   const done = items.filter((i) => i.acknowledged);
@@ -134,7 +134,7 @@ export function ThresholdSignoff({ modern = false }: { modern?: boolean } = {}) 
 
   if (!data) return modern ? <SkeletonBlock label="Loading thresholds." /> : <p className={modern ? TYPE.intro : 'text-body-m text-secondary'}>Loading thresholds.</p>;
   const autoOff = (
-    <p role="note" className={modern ? notice : 'border border-ink bg-clinical p-3 text-body-s text-primary'}>
+    <p role="note" className={modern ? notice : 'rounded-tile border border-ink bg-clinical p-3 text-body-s text-primary'}>
       {data.autoApprovalNote ?? 'Auto-approval is still OFF. It stays off even after Nick and Gary both approve: turning it on needs a separate developer change after both approvals and Gary\'s go.'}
     </p>
   );
