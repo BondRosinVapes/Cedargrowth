@@ -314,6 +314,12 @@ async function saveAccount(ctx: PortalCtx, body: Record<string, unknown>): Promi
   const commercialSent = body.paymentTerms !== undefined || body.discountPercent !== undefined || body.wholesalePrice !== undefined;
   const parsedCommercial = commercialSent ? parseCommercialPatch(body) : null;
   if (parsedCommercial && !parsedCommercial.ok) return { status: 400, body: { ok: false, reason: parsedCommercial.reason } };
+  if (parsedCommercial && parsedCommercial.ok && !canSetTargets(ctx.access)) {
+    const current = await currentCommercial(ctx, accountId);
+    if (commercialChanged(current, applyCommercial(current, parsedCommercial.patch))) {
+      return { status: 403, body: { ok: false, reason: 'Only the sales manager or an admin sets payment terms, discount, and wholesale price.' } };
+    }
+  }
 
   const saved = await ctx.portal.patchAccount(accountId, patch, me(ctx));
   if (saved.state !== 'ok') return storeFail(saved.state);
