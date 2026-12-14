@@ -4,14 +4,13 @@ import { getSupabaseServerClient } from '@/lib/supabase';
 import {
   activeSalesBrands,
   isMissingSchema,
-  SALES_AT_COOKIE,
-  SALES_RT_COOKIE,
   safeSalesReturnPath,
 } from '@/lib/crm/engine';
 import { isPortalsEnabled } from '@/lib/flags';
 import { builtPortals, postSignInPath, resolvePortalAccess, type PortalAccess } from '@/lib/portals/access';
 import { isSiteOwner, readTempPassword } from '@/lib/portals/inviteAuth';
 import { decidePortalSignIn } from '@/lib/portals/tempPassword';
+import { writeSalesSession } from '@/lib/portals/salesCookies';
 import { SigninLimiter, supabaseRateHit } from '@/lib/portals/signinRate';
 
 export const runtime = 'nodejs';
@@ -131,21 +130,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: decision.error }, { status: 401, headers: { 'cache-control': 'private, no-store' } });
   }
   const res = NextResponse.json({ ok: true, next: decision.next, mustChangePassword: decision.mustChangePassword });
-  const secure = process.env.NODE_ENV === 'production';
-  res.cookies.set(SALES_AT_COOKIE, data.session.access_token, {
-    httpOnly: true,
-    secure,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: data.session.expires_in ?? 3600,
-  });
-  res.cookies.set(SALES_RT_COOKIE, data.session.refresh_token, {
-    httpOnly: true,
-    secure,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 30,
-  });
+  writeSalesSession(res, {
+    accessToken: data.session.access_token,
+    refreshToken: data.session.refresh_token,
+    expiresIn: data.session.expires_in ?? 3600,
+  }, body.remember === true);
   res.headers.set('cache-control', 'private, no-store');
   return res;
 }

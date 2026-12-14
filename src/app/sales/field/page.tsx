@@ -5,6 +5,7 @@ import { isPortalsEnabled } from '@/lib/flags';
 import { MUST_CHANGE_PATH } from '@/lib/portals/mustChange';
 import { resolvePortalSession } from '@/lib/portals/session';
 import { PORTAL_FIELD_EMPTY_SHELL } from '@/components/portals/shell';
+import { SessionKeepAlive } from '@/components/portals/SessionKeepAlive';
 import { FieldApp } from './FieldApp';
 
 export const dynamic = 'force-dynamic';
@@ -27,5 +28,10 @@ export default async function FieldPage() {
     }
     notFound();
   }
-  return <FieldApp brands={access.grants.map((grant) => grant.brand)} actorId={access.actorId} label={access.label} />;
+  return (
+    <>
+      <SessionKeepAlive />
+      <FieldApp brands={access.grants.map((grant) => grant.brand)} actorId={access.actorId} label={access.label} />
+    </>
+  );
 }
