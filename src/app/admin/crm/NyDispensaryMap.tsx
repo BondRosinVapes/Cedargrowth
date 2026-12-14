@@ -190,7 +190,7 @@ export function NyDispensaryMap({ pins, unmapped, brand = 'cedargrowth', onOpenA
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <div className="relative min-w-0 border border-hairline bg-parchment">
+      <div className="relative min-w-0 rounded-card border border-hairline bg-parchment">
         <div className="grid grid-cols-2 gap-2 p-2 md:flex md:flex-wrap">
           <button type="button" aria-label="Zoom in" onClick={() => zoomBy(1)} className="min-h-[44px] min-w-[44px] w-full border border-ink bg-clinical font-mono text-specimen text-primary md:w-auto">+</button>
           <button type="button" aria-label="Zoom out" onClick={() => zoomBy(-1)} className="min-h-[44px] min-w-[44px] w-full border border-ink bg-clinical font-mono text-specimen text-primary md:w-auto">-</button>
@@ -380,7 +380,7 @@ export function NyDispensaryMap({ pins, unmapped, brand = 'cedargrowth', onOpenA
           })}
         </svg>
       </div>
-      <aside className="flex flex-col gap-3 border border-hairline bg-clinical p-3">
+      <aside className="flex flex-col gap-3 rounded-card border border-hairline bg-clinical p-3">
         <p className="text-body-m text-secondary">Select a dispensary to open its card.</p>
         <p className="text-caption text-tertiary">{unmapped} accounts not yet on the map.</p>
       </aside>

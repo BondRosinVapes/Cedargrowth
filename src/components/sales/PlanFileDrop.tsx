@@ -77,7 +77,7 @@ export function PlanFileDrop({ endpoint, routeOn, startFrom, returnToStart, stop
   }
 
   return (
-    <section className="flex flex-col gap-2 border border-hairline bg-clinical p-4" aria-label="Route from a drafted plan">
+    <section className="flex flex-col gap-2 rounded-card border border-hairline bg-clinical p-4" aria-label="Route from a drafted plan">
       <h2 className={TYPE.title}>Route from a drafted plan</h2>
       <p className={TYPE.meta}>Drop your plan ({PLAN_FILE_TYPES}). The {stopWord} it names become the stops for the date above, {order}.</p>
       <label

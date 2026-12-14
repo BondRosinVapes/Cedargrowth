@@ -9,11 +9,11 @@ export type Look = { btn: string; card: string; h2: string; input: string; row: 
 
 export const BASE_LOOK: Look = {
   btn: 'min-h-[44px] border px-3 py-2 font-mono text-specimen uppercase',
-  card: 'flex flex-col gap-3 border border-hairline bg-clinical p-4',
+  card: 'flex flex-col gap-3 rounded-card border border-hairline bg-clinical p-4',
   h2: 'font-mono text-specimen uppercase tracking-specimen text-tertiary',
   input: 'min-h-[44px] border border-hairline bg-clinical px-3 py-2 text-body-s text-primary',
   row: 'flex flex-wrap items-baseline justify-between gap-3 border-t border-hairline pt-2 text-caption',
-  notice: 'border border-ink bg-clinical p-3 text-body-s text-primary',
+  notice: 'rounded-tile border border-ink bg-clinical p-3 text-body-s text-primary',
 };
 
 const MOTION = 'motion-safe:transition motion-safe:duration-hover';

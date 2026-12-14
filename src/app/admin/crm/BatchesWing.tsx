@@ -83,7 +83,7 @@ export function BatchesWing({
         {batches.length === 0 ? <li className="text-caption text-tertiary">No batches recorded.</li> : batches.map((row) => {
           const product = PRODUCTS.find((item) => item.slug === row.productId);
           return (
-            <li key={row.id} className="flex flex-col gap-2 border border-hairline bg-clinical p-3">
+            <li key={row.id} className="flex flex-col gap-2 rounded-tile border border-hairline bg-clinical p-3">
               <p className="text-body-m text-primary">{product?.name || row.productId}. Batch {row.batchNumber}.</p>
               <p className="text-caption text-tertiary">{row.labName}. Tested {row.testedOn}. {row.released ? 'Released' : 'Not released'}.</p>
               {canManage && !row.released ? <button type="button" onClick={() => release(row.id)} className="min-h-[44px] self-start border border-ink px-3 py-2 font-mono text-specimen uppercase text-primary">Release</button> : null}
@@ -92,7 +92,7 @@ export function BatchesWing({
         })}
       </ul>
       {canManage ? (
-        <form onSubmit={(event) => { event.preventDefault(); create(new FormData(event.currentTarget)); }} className="grid grid-cols-1 gap-3 border border-hairline bg-clinical p-4">
+        <form onSubmit={(event) => { event.preventDefault(); create(new FormData(event.currentTarget)); }} className="grid grid-cols-1 gap-3 rounded-card border border-hairline bg-clinical p-4">
           <h2 className="font-display text-body-l text-primary">Add a batch</h2>
           <label className="flex flex-col gap-1 text-caption text-tertiary">Product
             <select name="productId" className="min-h-[44px] border border-hairline bg-clinical px-3 text-body-m">
