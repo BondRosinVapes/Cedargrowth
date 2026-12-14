@@ -174,7 +174,8 @@ const input = { today: TODAY, crm, portal, alerts: [{ delivery: 'queued_email_no
   check(ADMIN_EMAILS.slice().sort().join() === 'gary@cedargrowthco.com,kevin@cedargrowthco.com,ops@cedargrowthco.com,thomas@cedargrowthco.com' && SALES_MANAGER_EMAILS.join() === 'nick@cedargrowthco.com', 'allowlists: four admins, Nick is the sales manager');
   check(accountScopeFor(nickAccess) === 'all' && !nickAccess.isAdmin && accountScopeFor(repAccess) === 'own' && !repAccess.isAdmin, 'Nick sees every sales account and is not an admin; a salesperson sees only their own');
   for (const path of ADMIN_PAGES) {
-    check(adminPageStatus(true, repAccess, true, path) === 403 && adminPageStatus(true, nickAccess, true, path) === 403 && adminPageStatus(true, admin, true, path) === 200, `${path}: salesperson and Nick get 403, an admin is allowed`);
+    const denied = path === '/admin/aeo' || path.startsWith('/admin/aeo/') ? 404 : 403;
+    check(adminPageStatus(true, repAccess, true, path) === denied && adminPageStatus(true, nickAccess, true, path) === denied && adminPageStatus(true, admin, true, path) === 200, `${path}: salesperson and Nick get ${denied}, an admin is allowed`);
   }
   check(res.body.accountsRead === true && (res.body.employees as { email: string | null; accounts: number | null }[]).find((e) => e.email === 'rep1@cedargrowthco.com')?.accounts === 2, 'Employees: account counts come from assigned CedarGrowth accounts');
   check(!/genom|training|kit|result/i.test(JSON.stringify((res.body.employees as unknown[]))), 'Employees: no genomics or training detail per person');

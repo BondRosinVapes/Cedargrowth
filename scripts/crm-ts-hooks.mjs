@@ -22,7 +22,7 @@ export async function resolve(specifier, context, nextResolve) {
     if (parent) return { url: withSourceExtension(parent).href, shortCircuit: true };
     return nextResolve(`${specifier}.ts`, context);
   }
-  if (specifier === 'next/link' || specifier === 'next/navigation') {
+  if (specifier.startsWith('next/') && !specifier.endsWith('.js')) {
     return nextResolve(`${specifier}.js`, context);
   }
   return nextResolve(specifier, context);
