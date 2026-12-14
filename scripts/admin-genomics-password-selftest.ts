@@ -87,6 +87,7 @@ function fakeAuth(calls: Calls): PasswordAuth {
     async currentUser(at) { return at === 'at-cookie' ? { email: 'rep1@cedargrowthco.com' } : null; },
     async checkPassword(email, pw) { calls.check += 1; return email === 'rep1@cedargrowthco.com' && pw === 'old-password-value'; },
     async updatePassword(session, pw) { calls.update.push({ at: session.accessToken, pw }); return true; },
+    async revokeOtherSessions() { return true; },
   };
 }
 const ORIGIN = { 'x-cedargrowth-sales': '1', origin: 'https://cedargrowth.vercel.app' };

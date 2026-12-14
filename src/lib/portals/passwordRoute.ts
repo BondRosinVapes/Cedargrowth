@@ -14,6 +14,7 @@ import { MUST_CHANGE_REASON } from './mustChange';
 import { resolvePortalSession } from './session';
 import { SigninLimiter, supabaseRateHit } from './signinRate';
 import type { PasswordAuth, PasswordCtx, PasswordResult } from './password';
+import { revokeOtherSalesSessions } from './supabaseSession';
 
 const headers = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
 const limiter = new SigninLimiter(supabaseRateHit(getSupabaseServerClient));
@@ -51,6 +52,7 @@ function publicAuth(): PasswordAuth | null {
       const { error } = await client.auth.updateUser({ password });
       return !error;
     },
+    revokeOtherSessions: (session) => revokeOtherSalesSessions(session),
   };
 }
 
