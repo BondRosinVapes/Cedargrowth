@@ -7,6 +7,12 @@ function clamp(v: number, a: number, b: number) {
   return Math.min(b, Math.max(a, v));
 }
 
+function pairInk(id: string) {
+  if (id === '1') return 'pm-a1-text';
+  if (id === '2') return 'pm-a2';
+  return 'pm-a3';
+}
+
 function clearMotion(root: HTMLElement) {
   root.querySelectorAll<HTMLElement>('.pm-scene, .pm-pair, .pm-box, .pm-shadow, .pm-dev, .pm-face, .pm-type-line, .pm-caption, .pm-captions').forEach((el) => {
     el.style.transform = '';
@@ -63,35 +69,45 @@ export function BondMoment() {
         <div className="pm-scene" id="pm-scene">
           {BOND_PAIRS.map((pair) => (
             <div className="pm-pair" id={`pm-pair-${pair.id}`} key={pair.id}>
-              <span className="pm-shadow pm-shadow-box" id={`pm-shadow-box-${pair.id}`} aria-hidden="true" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                className="pm-box"
-                id={`pm-box-${pair.id}`}
-                src={pair.box.src}
-                alt={pair.box.alt}
-                width={pair.box.width}
-                height={pair.box.height}
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-              />
-              <span className="pm-shadow pm-shadow-dev" id={`pm-shadow-dev-${pair.id}`} aria-hidden="true" />
-              <div className="pm-dev" id={`pm-dev-${pair.id}`}>
-                {pair.faces.map((face) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={face.kind}
-                    className={`pm-face pm-${face.kind}`}
-                    src={face.src}
-                    alt={face.alt}
-                    width={face.width}
-                    height={face.height}
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                  />
-                ))}
+              <div className="pm-goods">
+                <span className="pm-shadow pm-shadow-box" id={`pm-shadow-box-${pair.id}`} aria-hidden="true" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  className="pm-box"
+                  id={`pm-box-${pair.id}`}
+                  src={pair.box.src}
+                  alt={pair.box.alt}
+                  width={pair.box.width}
+                  height={pair.box.height}
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                />
+                <span className="pm-shadow pm-shadow-dev" id={`pm-shadow-dev-${pair.id}`} aria-hidden="true" />
+                <div className="pm-dev" id={`pm-dev-${pair.id}`}>
+                  {pair.faces.map((face) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={face.kind}
+                      className={`pm-face pm-${face.kind}`}
+                      src={face.src}
+                      alt={face.alt}
+                      width={face.width}
+                      height={face.height}
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="pm-under">
+                <p className="pm-name">
+                  <span className={`num pm-no pm-no-${pair.id}`}>{pair.no}</span>
+                  {pair.dot ? <span className="pm-dot" aria-hidden="true">·</span> : null}
+                  <span className={`pm-accent ${pairInk(pair.id)}`}>{pair.accent}</span>
+                </p>
+                <p className="pm-line">{pair.line}</p>
               </div>
             </div>
           ))}
@@ -238,27 +254,14 @@ function setupMobile(sec: HTMLElement, reduce: boolean) {
 
 function setupSequence(sec: HTMLElement) {
   const pairs = [1, 2, 3].map((n) => sec.querySelector<HTMLElement>(`#pm-pair-${n}`));
-  const types = [1, 2, 3].map((n) => sec.querySelector<HTMLElement>(`#pm-type-${n}`));
-  const caps = [1, 2, 3].map((n) => sec.querySelector<HTMLElement>(`#pm-cap-${n}`));
-  const captions = sec.querySelector<HTMLElement>('#pm-caption');
   if (pairs.some((pair) => !pair)) return () => {};
 
   sec.classList.add('pm-seq');
-  captions?.setAttribute('aria-live', 'polite');
-  caps.forEach((el) => el?.setAttribute('aria-hidden', 'true'));
   const timers: number[] = [];
   let started = false;
 
   const show = (index: number) => {
     pairs[index]?.classList.add('is-in');
-    types.forEach((el, i) => el?.classList.toggle('is-on', i === index));
-    caps.forEach((el, i) => {
-      if (!el) return;
-      const on = i === index;
-      el.classList.toggle('is-on', on);
-      if (on) el.removeAttribute('aria-hidden');
-      else el.setAttribute('aria-hidden', 'true');
-    });
   };
 
   const start = () => {
@@ -282,12 +285,6 @@ function setupSequence(sec: HTMLElement) {
     io.disconnect();
     timers.forEach((id) => window.clearTimeout(id));
     sec.classList.remove('pm-seq');
-    captions?.removeAttribute('aria-live');
     pairs.forEach((pair) => pair?.classList.remove('is-in'));
-    types.forEach((el) => el?.classList.remove('is-on'));
-    caps.forEach((el) => {
-      el?.classList.remove('is-on');
-      el?.removeAttribute('aria-hidden');
-    });
   };
 }
