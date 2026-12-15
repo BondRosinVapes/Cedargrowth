@@ -737,9 +737,31 @@
     transform: none;
     transition: opacity var(--pm-slide-ms, 700ms) cubic-bezier(0.22, 1, 0.36, 1), transform var(--pm-slide-ms, 700ms) cubic-bezier(0.22, 1, 0.36, 1);
   }
+  /* One breath on the box and device. Rise to 1.04, then settle at 1. The title stays outside. */
+  .cg-method .pm-seq .pm-pair.is-in .pm-goods {
+    transform-origin: 50% 100%;
+    animation: cgPmGoodsBreath 900ms both;
+  }
   .cg-method .pm-seq.pm-seq-hold .pm-pair,
   .cg-method .pm-seq.pm-seq-hold .pm-type-line {
     transition: none !important;
+  }
+  .cg-method .pm-seq.pm-seq-hold .pm-goods {
+    animation: none !important;
+  }
+}
+
+@keyframes cgPmGoodsBreath {
+  0% {
+    transform: scale(0.94);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  56% {
+    transform: scale(1.04);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 @media (min-width: 1024px) {
@@ -1105,4 +1127,5 @@
     transform: scaleY(var(--spine-y, 0)) !important;
   }
   .cg-method .pm-face { transform: translateX(-50%) !important; }
+  .cg-method .pm-goods { animation: none !important; }
 }
