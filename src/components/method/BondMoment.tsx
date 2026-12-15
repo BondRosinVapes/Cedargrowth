@@ -68,7 +68,7 @@ export function BondMoment() {
         </div>
         <p className="pm-live" aria-live="polite">
           <span className="pm-live-inner">
-            <span className="num pm-no" data-pm-no>No.1</span>
+            <span className="num pm-no pm-no-1" data-pm-no>No.1</span>
             <span className="pm-dot" aria-hidden="true">·</span>
             <span className="pm-accent pm-a1-text" data-pm-accent>Dialed</span>
           </span>
@@ -76,7 +76,6 @@ export function BondMoment() {
         <div className="pm-scene" id="pm-scene">
           {BOND_PAIRS.map((pair) => (
             <div className="pm-pair" id={`pm-pair-${pair.id}`} key={pair.id}>
-              <span className={`pm-glow pm-glow-${pair.id}`} aria-hidden="true" />
               <span className="pm-shadow pm-shadow-box" id={`pm-shadow-box-${pair.id}`} aria-hidden="true" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -151,14 +150,13 @@ function setupMobile(sec: HTMLElement, reduce: boolean) {
     pair.setAttribute('aria-label', `${i + 1} / 03`);
   });
 
-  const glows = pairs.map((pair) => pair.querySelector<HTMLElement>('.pm-glow'));
   const liveInner = sec.querySelector<HTMLElement>('.pm-live-inner');
   const liveNo = sec.querySelector<HTMLElement>('[data-pm-no]');
   const liveAccent = sec.querySelector<HTMLElement>('[data-pm-accent]');
   const titles = [
-    { no: 'No.1', accent: 'Dialed', tone: 'pm-a1-text' },
-    { no: 'No.2', accent: 'Unwind', tone: 'pm-a2' },
-    { no: 'No.3', accent: 'Peak', tone: 'pm-a3' },
+    { no: 'No.1', accent: 'Dialed', tone: 'pm-a1-text', noTone: 'pm-no-1' },
+    { no: 'No.2', accent: 'Unwind', tone: 'pm-a2', noTone: 'pm-no-2' },
+    { no: 'No.3', accent: 'Peak', tone: 'pm-a3', noTone: 'pm-no-3' },
   ];
   let pending = 0;
   let swapTimer = 0;
@@ -167,6 +165,7 @@ function setupMobile(sec: HTMLElement, reduce: boolean) {
     const next = titles[pending];
     if (!next || !liveNo || !liveAccent) return;
     liveNo.textContent = next.no;
+    liveNo.className = `num pm-no ${next.noTone}`;
     liveAccent.textContent = next.accent;
     liveAccent.className = `pm-accent ${next.tone}`;
     liveInner?.classList.remove('is-swap');
@@ -195,13 +194,6 @@ function setupMobile(sec: HTMLElement, reduce: boolean) {
       if (pair.offsetWidth < 8) return;
       const center = pair.offsetLeft + pair.offsetWidth / 2;
       const dist = Math.abs(center - mid);
-      const span = Math.max(1, pair.offsetWidth * 0.55);
-      const amount = reduce ? (dist < pair.offsetWidth / 2 ? 1 : 0) : 1 - clamp(dist / span, 0, 1);
-      const glow = glows[i];
-      if (glow) {
-        glow.style.opacity = amount.toFixed(3);
-        if (!reduce) glow.style.transform = `scale(${(0.94 + 0.06 * amount).toFixed(3)})`;
-      }
       if (dist < bestDist) {
         bestDist = dist;
         best = i;
