@@ -258,15 +258,30 @@ function setupSequence(sec: HTMLElement) {
 
   sec.classList.add('pm-seq');
   const timers: number[] = [];
-  let started = false;
+  let playing = false;
+
+  const clearTimers = () => {
+    while (timers.length) window.clearTimeout(timers.pop());
+  };
 
   const show = (index: number) => {
+    if (!playing) return;
     pairs[index]?.classList.add('is-in');
   };
 
+  const reset = () => {
+    clearTimers();
+    playing = false;
+    // Off screen. Kill the entrance transition for this paint so pairs do not slide back.
+    sec.classList.add('pm-seq-hold');
+    pairs.forEach((pair) => pair?.classList.remove('is-in'));
+    void sec.offsetWidth;
+    sec.classList.remove('pm-seq-hold');
+  };
+
   const start = () => {
-    if (started) return;
-    started = true;
+    if (playing) return;
+    playing = true;
     show(0);
     timers.push(window.setTimeout(() => show(1), 2000));
     timers.push(window.setTimeout(() => show(2), 4000));
@@ -274,17 +289,20 @@ function setupSequence(sec: HTMLElement) {
 
   const io = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
-      if (!entry.isIntersecting || entry.intersectionRatio < 0.35) return;
-      start();
-      io.disconnect();
+      if (!entry.isIntersecting || entry.intersectionRatio === 0) {
+        reset();
+        return;
+      }
+      if (entry.intersectionRatio >= 0.35) start();
     });
   }, { threshold: [0, 0.35, 0.6] });
   io.observe(sec);
 
   return () => {
     io.disconnect();
-    timers.forEach((id) => window.clearTimeout(id));
-    sec.classList.remove('pm-seq');
+    clearTimers();
+    playing = false;
+    sec.classList.remove('pm-seq', 'pm-seq-hold');
     pairs.forEach((pair) => pair?.classList.remove('is-in'));
   };
 }
