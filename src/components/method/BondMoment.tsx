@@ -66,9 +66,17 @@ export function BondMoment() {
             </span>
           ))}
         </div>
+        <p className="pm-live" aria-live="polite">
+          <span className="pm-live-inner">
+            <span className="num pm-no" data-pm-no>No.1</span>
+            <span className="pm-dot" aria-hidden="true">·</span>
+            <span className="pm-accent pm-a1-text" data-pm-accent>Dialed</span>
+          </span>
+        </p>
         <div className="pm-scene" id="pm-scene">
           {BOND_PAIRS.map((pair) => (
             <div className="pm-pair" id={`pm-pair-${pair.id}`} key={pair.id}>
+              <span className={`pm-glow pm-glow-${pair.id}`} aria-hidden="true" />
               <span className="pm-shadow pm-shadow-box" id={`pm-shadow-box-${pair.id}`} aria-hidden="true" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -143,13 +151,61 @@ function setupMobile(sec: HTMLElement, reduce: boolean) {
     pair.setAttribute('aria-label', `${i + 1} / 03`);
   });
 
-  const sync = () => {
-    const width = pairs[0] ? pairs[0].offsetWidth + 12 : 1;
-    const i = clamp(Math.round(scene.scrollLeft / Math.max(1, width)), 0, pairs.length - 1);
-    caps.forEach((cap, k) => cap.classList.toggle('pm-away', k !== i));
-    dots.forEach((dot, k) => dot.classList.toggle('is-on', k === i));
+  const glows = pairs.map((pair) => pair.querySelector<HTMLElement>('.pm-glow'));
+  const liveInner = sec.querySelector<HTMLElement>('.pm-live-inner');
+  const liveNo = sec.querySelector<HTMLElement>('[data-pm-no]');
+  const liveAccent = sec.querySelector<HTMLElement>('[data-pm-accent]');
+  const titles = [
+    { no: 'No.1', accent: 'Dialed', tone: 'pm-a1-text' },
+    { no: 'No.2', accent: 'Unwind', tone: 'pm-a2' },
+    { no: 'No.3', accent: 'Peak', tone: 'pm-a3' },
+  ];
+  let shown = 0;
+  let swapTimer = 0;
+
+  const paint = () => {
+    const mid = scene.scrollLeft + scene.clientWidth / 2;
+    let best = 0;
+    let bestDist = Infinity;
+    pairs.forEach((pair, i) => {
+      if (pair.offsetWidth < 8) return;
+      const center = pair.offsetLeft + pair.offsetWidth / 2;
+      const dist = Math.abs(center - mid);
+      const span = Math.max(1, pair.offsetWidth * 0.55);
+      const amount = reduce ? (dist < pair.offsetWidth / 2 ? 1 : 0) : 1 - clamp(dist / span, 0, 1);
+      const glow = glows[i];
+      if (glow) {
+        glow.style.opacity = amount.toFixed(3);
+        if (!reduce) glow.style.transform = `scale(${(0.94 + 0.06 * amount).toFixed(3)})`;
+      }
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = i;
+      }
+    });
+    caps.forEach((cap, k) => cap.classList.toggle('pm-away', k !== best));
+    dots.forEach((dot, k) => dot.classList.toggle('is-on', k === best));
+    if (best === shown || !liveNo || !liveAccent) return;
+    const applyTitle = () => {
+      const next = titles[best];
+      liveNo.textContent = next.no;
+      liveAccent.textContent = next.accent;
+      liveAccent.className = `pm-accent ${next.tone}`;
+      shown = best;
+    };
+    if (reduce || !liveInner) {
+      applyTitle();
+      return;
+    }
+    liveInner.classList.add('is-swap');
+    window.clearTimeout(swapTimer);
+    swapTimer = window.setTimeout(() => {
+      applyTitle();
+      liveInner.classList.remove('is-swap');
+    }, 120);
   };
-  scene.addEventListener('scroll', sync, { passive: true });
+  scene.addEventListener('scroll', paint, { passive: true });
+  paint();
 
   const onKey = (event: KeyboardEvent) => {
     const i = pairs.indexOf(document.activeElement as HTMLElement);
@@ -162,7 +218,6 @@ function setupMobile(sec: HTMLElement, reduce: boolean) {
     pairs[j].focus({ preventScroll: true });
   };
   scene.addEventListener('keydown', onKey);
-  sync();
 
   let pop: IntersectionObserver | null = null;
   if (!reduce) {
@@ -181,7 +236,8 @@ function setupMobile(sec: HTMLElement, reduce: boolean) {
   }
 
   return () => {
-    scene.removeEventListener('scroll', sync);
+    window.clearTimeout(swapTimer);
+    scene.removeEventListener('scroll', paint);
     scene.removeEventListener('keydown', onKey);
     pop?.disconnect();
     sec.classList.remove('pm-mpop');
