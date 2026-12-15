@@ -194,11 +194,11 @@ export const BOND_PAIRS: BondPair[] = [
   },
   {
     id: '3',
-    typeName: 'No.3 Peak',
+    typeName: 'No.3 · Peak',
     no: 'No.3',
     accent: 'Peak',
     accentClass: 'pm-a3',
-    dot: false,
+    dot: true,
     line: 'For the golden hour.',
     box: {
       src: '/method/bond/no3-box.webp',
@@ -212,4 +212,4 @@ export const BOND_PAIRS: BondPair[] = [
   },
 ];
 
-export const BOND_SECTION_TITLE = 'No.1 · Dialed, No.2 · Unwind, No.3 Peak';
+export const BOND_SECTION_TITLE = 'No.1 · Dialed, No.2 · Unwind, No.3 · Peak';
