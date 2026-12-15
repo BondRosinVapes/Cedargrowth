@@ -160,8 +160,32 @@ function setupMobile(sec: HTMLElement, reduce: boolean) {
     { no: 'No.2', accent: 'Unwind', tone: 'pm-a2' },
     { no: 'No.3', accent: 'Peak', tone: 'pm-a3' },
   ];
-  let shown = 0;
+  let pending = 0;
   let swapTimer = 0;
+
+  const commitTitle = () => {
+    const next = titles[pending];
+    if (!next || !liveNo || !liveAccent) return;
+    liveNo.textContent = next.no;
+    liveAccent.textContent = next.accent;
+    liveAccent.className = `pm-accent ${next.tone}`;
+    liveInner?.classList.remove('is-swap');
+    swapTimer = 0;
+  };
+
+  const requestTitle = (index: number) => {
+    if (!liveNo || !liveAccent) return;
+    if (index === pending) return;
+    pending = index;
+    if (reduce || !liveInner) {
+      window.clearTimeout(swapTimer);
+      commitTitle();
+      return;
+    }
+    if (swapTimer) return;
+    liveInner.classList.add('is-swap');
+    swapTimer = window.setTimeout(commitTitle, 120);
+  };
 
   const paint = () => {
     const mid = scene.scrollLeft + scene.clientWidth / 2;
@@ -185,24 +209,7 @@ function setupMobile(sec: HTMLElement, reduce: boolean) {
     });
     caps.forEach((cap, k) => cap.classList.toggle('pm-away', k !== best));
     dots.forEach((dot, k) => dot.classList.toggle('is-on', k === best));
-    if (best === shown || !liveNo || !liveAccent) return;
-    const applyTitle = () => {
-      const next = titles[best];
-      liveNo.textContent = next.no;
-      liveAccent.textContent = next.accent;
-      liveAccent.className = `pm-accent ${next.tone}`;
-      shown = best;
-    };
-    if (reduce || !liveInner) {
-      applyTitle();
-      return;
-    }
-    liveInner.classList.add('is-swap');
-    window.clearTimeout(swapTimer);
-    swapTimer = window.setTimeout(() => {
-      applyTitle();
-      liveInner.classList.remove('is-swap');
-    }, 120);
+    requestTitle(best);
   };
   scene.addEventListener('scroll', paint, { passive: true });
   paint();
