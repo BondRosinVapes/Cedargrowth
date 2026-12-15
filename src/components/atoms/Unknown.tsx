@@ -14,17 +14,19 @@ export function Unknown({
   label,
   caption,
   tone = 'light',
+  className = '',
 }: {
   label?: ReactNode;
   caption: string;
   tone?: 'light' | 'inverse';
+  className?: string;
 }) {
   const value = tone === 'inverse' ? 'text-inverse' : 'text-secondary';
   const muted = tone === 'inverse' ? 'text-inverse/70' : 'text-tertiary';
 
   return (
     <span
-      className={`inline-flex max-w-full flex-col gap-1 rounded-tile px-4 py-3 ${tone === 'inverse' ? 'border border-inverse/10 bg-inverse/5' : 'border border-hairline/60 bg-clinical'}`}
+      className={`unknown inline-flex max-w-full flex-col gap-1 rounded-tile px-4 py-3 ${tone === 'inverse' ? 'border border-inverse/10 bg-inverse/5' : 'border border-hairline/60 bg-clinical'} ${className}`}
     >
       <span className="flex flex-wrap items-baseline gap-2">
         {label ? (

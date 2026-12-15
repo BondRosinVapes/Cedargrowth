@@ -9,10 +9,12 @@ export function Eyebrow({
   children,
   tone = 'quiet',
   className = '',
+  id,
 }: {
   children: ReactNode;
   tone?: 'quiet' | 'cedar' | 'inverse';
   className?: string;
+  id?: string;
 }) {
   const color =
     tone === 'cedar'
@@ -22,6 +24,7 @@ export function Eyebrow({
         : 'text-tertiary';
   return (
     <p
+      id={id}
       className={`font-sans font-medium text-eyebrow-m md:text-eyebrow uppercase ${color} ${className}`}
     >
       {children}
