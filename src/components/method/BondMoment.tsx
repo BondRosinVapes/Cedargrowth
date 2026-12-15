@@ -22,6 +22,36 @@ const WORD_OUT_MS = 600;
 // The word is on screen alone at least this long, then the pair joins once the word has reached it.
 const EARLIEST_PAIR_MS = 380;
 
+function layoutTop(el: HTMLElement, ancestor: HTMLElement) {
+  let y = 0;
+  let node: HTMLElement | null = el;
+  while (node && node !== ancestor) {
+    y += node.offsetTop;
+    node = node.offsetParent as HTMLElement | null;
+  }
+  return y;
+}
+
+function inkCenterFromBorderTop(word: HTMLElement) {
+  const height = word.offsetHeight;
+  const fallback = height / 2;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx || height < 1) return fallback;
+  const text = (word.textContent || '').replace(/\s+/g, ' ').trim();
+  if (!text) return fallback;
+  ctx.font = getComputedStyle(word).font;
+  const metrics = ctx.measureText(text);
+  const fontAscent = metrics.fontBoundingBoxAscent;
+  const fontDescent = metrics.fontBoundingBoxDescent || 0;
+  const ascent = metrics.actualBoundingBoxAscent;
+  const descent = metrics.actualBoundingBoxDescent || 0;
+  if (!(fontAscent > 0) || !(ascent > 0)) return fallback;
+  const emHeight = fontAscent + fontDescent;
+  const baseline = fontAscent - (emHeight - height) / 2;
+  return baseline - (ascent - descent) / 2;
+}
+
 function slideEase(amount: number) {
   const x1 = 0.22;
   const y1 = 1;
@@ -304,11 +334,12 @@ function setupSequence(sec: HTMLElement) {
     const sticky = sec.querySelector<HTMLElement>('.pm-sticky');
     const goods = pairs[1]?.querySelector<HTMLElement>('.pm-goods');
     if (!sticky || !goods) return;
-    const host = sticky.getBoundingClientRect();
-    const box = goods.getBoundingClientRect();
-    const mid = box.top + box.height / 2 - host.top;
+    const goodsMid = layoutTop(goods, sticky) + goods.offsetHeight / 2;
     words.forEach((word) => {
-      if (word) word.style.top = `${mid}px`;
+      if (!word) return;
+      const height = word.offsetHeight;
+      const ink = inkCenterFromBorderTop(word);
+      word.style.top = `${goodsMid - ink + height / 2}px`;
     });
   };
 
@@ -402,6 +433,9 @@ function setupSequence(sec: HTMLElement) {
   const onResize = () => placeWords();
   window.addEventListener('resize', onResize);
   placeWords();
+  void document.fonts.ready.then(() => {
+    if (sec.isConnected) placeWords();
+  });
 
   const fullyGone = () => {
     const box = sec.getBoundingClientRect();
