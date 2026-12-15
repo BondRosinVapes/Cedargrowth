@@ -128,6 +128,50 @@ function setupScroll(root: HTMLElement, reduce: boolean) {
     });
   }
 
+  const clipVideos = [...root.querySelectorAll<HTMLVideoElement>('video.stage-video, video.car-video')];
+  const onClipPlaying = (event: Event) => {
+    (event.currentTarget as HTMLVideoElement).classList.add('is-ready');
+  };
+  clipVideos.forEach((video) => video.addEventListener('playing', onClipPlaying));
+
+  function inView(el: HTMLElement) {
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+  }
+
+  function syncClips(activeStep: number) {
+    const pauseAll = () => {
+      clipVideos.forEach((video) => {
+        if (!video.paused) video.pause();
+      });
+    };
+    if (reduce || document.hidden || window.innerWidth < 768) {
+      pauseAll();
+      return;
+    }
+    const wide = window.innerWidth >= 1024;
+    const step = activeStep || 1;
+    const playsClip = step === 1 || step === 2 || step === 3;
+    const host = wide
+      ? stageMedia.find((media) => Number(media.dataset.step) === step) ?? null
+      : steps.find((item) => Number(item.dataset.step) === step)?.querySelector<HTMLElement>('.m-inline') ?? null;
+    const want = playsClip && host && inView(host)
+      ? host.querySelector<HTMLVideoElement>('video.stage-video, video.car-video')
+      : null;
+    clipVideos.forEach((video) => {
+      if (video !== want && !video.paused) video.pause();
+    });
+    if (!want) return;
+    const src = want.dataset.src;
+    if (src && !want.getAttribute('src')) {
+      want.muted = true;
+      want.playsInline = true;
+      want.src = src;
+      want.load();
+    }
+    if (want.paused) void want.play().catch(() => {});
+  }
+
   function update() {
     const vh = window.innerHeight;
     const line = vh * 0.5;
@@ -160,6 +204,7 @@ function setupScroll(root: HTMLElement, reduce: boolean) {
       const r = step5.getBoundingClientRect();
       if (r.top < vh * 2 && r.bottom > -vh) loadFrames();
     }
+    syncClips(best);
     if (reduce) return;
 
     const wide = window.innerWidth >= 1024;
@@ -171,7 +216,7 @@ function setupScroll(root: HTMLElement, reduce: boolean) {
         const scale = 1 + 0.22 * t;
         const ty = (t - 0.5) * -3;
         const tf = `scale(${scale.toFixed(4)}) translate3d(0,${ty.toFixed(3)}%,0)`;
-        media.querySelectorAll('img, canvas').forEach((node) => {
+        media.querySelectorAll('img, canvas, video').forEach((node) => {
           (node as HTMLElement).style.transform = tf;
         });
       }
@@ -185,7 +230,9 @@ function setupScroll(root: HTMLElement, reduce: boolean) {
       }
       if (!wide) {
         const fig = step.querySelector<HTMLElement>('.m-inline');
-        const inline = fig?.querySelector<HTMLElement>('canvas.scrub.ready') || fig?.querySelector<HTMLElement>('img');
+        const inline = fig?.querySelector<HTMLElement>('video.car-video.is-ready')
+          || fig?.querySelector<HTMLElement>('canvas.scrub.ready')
+          || fig?.querySelector<HTMLElement>('img');
         if (inline && fig) {
           const ir = fig.getBoundingClientRect();
           const it = clamp((vh - ir.top) / (vh + ir.height), 0, 1);
@@ -203,10 +250,17 @@ function setupScroll(root: HTMLElement, reduce: boolean) {
   }
 
   const unsub = onMotionFrame(update);
+  const onVis = () => update();
+  document.addEventListener('visibilitychange', onVis);
   return () => {
     unsub();
+    document.removeEventListener('visibilitychange', onVis);
     reveal?.disconnect();
     cancelAnimationFrame(scrubRaf);
+    clipVideos.forEach((video) => {
+      video.removeEventListener('playing', onClipPlaying);
+      video.pause();
+    });
     steps.forEach((step) => {
       step.classList.remove('is-active', 'is-past');
       step.removeAttribute('aria-current');
