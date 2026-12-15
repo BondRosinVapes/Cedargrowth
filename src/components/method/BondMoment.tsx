@@ -13,6 +13,34 @@ function pairInk(id: string) {
   return 'pm-a3';
 }
 
+/** Leave the last big word up after the lineup settles. */
+const KEEP_FINAL_WORD = false;
+const SLIDE_MS = 700;
+const PAIR_MS = 700;
+const FINAL_HOLD_MS = 1200;
+const WORD_OUT_MS = 600;
+// The word is on screen alone at least this long, then the pair joins once the word has reached it.
+const EARLIEST_PAIR_MS = 380;
+
+function slideEase(amount: number) {
+  const x1 = 0.22;
+  const y1 = 1;
+  const x2 = 0.36;
+  const y2 = 1;
+  const curve = (t: number, a: number, b: number) => {
+    const u = 1 - t;
+    return 3 * u * u * t * a + 3 * u * t * t * b + t * t * t;
+  };
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 20; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (curve(mid, x1, x2) < amount) lo = mid;
+    else hi = mid;
+  }
+  return curve((lo + hi) / 2, y1, y2);
+}
+
 function clearMotion(root: HTMLElement) {
   root.querySelectorAll<HTMLElement>('.pm-scene, .pm-pair, .pm-box, .pm-shadow, .pm-dev, .pm-face, .pm-type-line, .pm-caption, .pm-captions').forEach((el) => {
     el.style.transform = '';
@@ -54,7 +82,7 @@ export function BondMoment() {
       <div className="pm-sticky">
         <div className="pm-type" aria-hidden="true">
           {BOND_PAIRS.map((pair) => (
-            <span className="pm-type-line" id={`pm-type-${pair.id}`} key={pair.id}>
+            <span className={`pm-type-line pm-word-${pair.id}`} id={`pm-type-${pair.id}`} key={pair.id}>
               {pair.typeName}
             </span>
           ))}
@@ -254,27 +282,109 @@ function setupMobile(sec: HTMLElement, reduce: boolean) {
 
 function setupSequence(sec: HTMLElement) {
   const pairs = [1, 2, 3].map((n) => sec.querySelector<HTMLElement>(`#pm-pair-${n}`));
-  if (pairs.some((pair) => !pair)) return () => {};
+  const words = [1, 2, 3].map((n) => sec.querySelector<HTMLElement>(`#pm-type-${n}`));
+  if (pairs.some((pair) => !pair) || words.some((word) => !word)) return () => {};
 
   sec.classList.add('pm-seq');
+  sec.style.setProperty('--pm-slide-ms', `${SLIDE_MS}ms`);
+  sec.style.setProperty('--pm-word-out-ms', `${WORD_OUT_MS}ms`);
   const timers: number[] = [];
+  let raf = 0;
   let playing = false;
 
   const clearTimers = () => {
     while (timers.length) window.clearTimeout(timers.pop());
+    if (raf) {
+      window.cancelAnimationFrame(raf);
+      raf = 0;
+    }
   };
 
-  const show = (index: number) => {
+  const placeWords = () => {
+    const sticky = sec.querySelector<HTMLElement>('.pm-sticky');
+    const goods = pairs[1]?.querySelector<HTMLElement>('.pm-goods');
+    if (!sticky || !goods) return;
+    const host = sticky.getBoundingClientRect();
+    const box = goods.getBoundingClientRect();
+    const mid = box.top + box.height / 2 - host.top;
+    words.forEach((word) => {
+      if (word) word.style.top = `${mid}px`;
+    });
+  };
+
+  const revealPair = (index: number, beatStart: number) => {
+    const pair = pairs[index];
+    if (!playing || !pair || pair.classList.contains('is-in')) return;
+    pair.classList.add('is-in');
+    if (index !== pairs.length - 1 || KEEP_FINAL_WORD) return;
+    const elapsed = performance.now() - beatStart;
+    const wordLeft = Math.max(0, SLIDE_MS - elapsed);
+    const wait = Math.max(wordLeft, PAIR_MS) + FINAL_HOLD_MS;
+    timers.push(window.setTimeout(() => {
+      if (!playing) return;
+      words[index]?.classList.add('is-gone');
+      timers.push(window.setTimeout(() => {
+        if (playing) sec.classList.remove('pm-seq-run');
+      }, WORD_OUT_MS));
+    }, wait));
+  };
+
+  const armPair = (index: number) => {
+    const beatStart = performance.now();
+    const tick = () => {
+      if (!playing) return;
+      const goods = pairs[index]?.querySelector<HTMLElement>('.pm-goods');
+      const host = sec.querySelector<HTMLElement>('.pm-type');
+      if (!goods || !host) return;
+      const elapsed = performance.now() - beatStart;
+      const g = goods.getBoundingClientRect();
+      const h = host.getBoundingClientRect();
+      if (g.width < 8) {
+        timers.push(window.setTimeout(() => revealPair(index, beatStart), 400));
+        return;
+      }
+      const progress = slideEase(Math.min(1, elapsed / SLIDE_MS));
+      const travel = window.innerWidth * 0.3;
+      const wordMid = h.left + h.width / 2 + travel * (1 - progress);
+      const goodsMid = g.left + g.width / 2;
+      const reached = wordMid <= goodsMid + 1 || progress >= 0.96;
+      if (elapsed >= EARLIEST_PAIR_MS && reached) {
+        revealPair(index, beatStart);
+        return;
+      }
+      raf = window.requestAnimationFrame(tick);
+    };
+    raf = window.requestAnimationFrame(tick);
+  };
+
+  const playBeat = (index: number) => {
     if (!playing) return;
-    pairs[index]?.classList.add('is-in');
+    if (raf) {
+      window.cancelAnimationFrame(raf);
+      raf = 0;
+    }
+    if (index > 0) revealPair(index - 1, performance.now() - SLIDE_MS);
+    words.forEach((word, i) => {
+      if (!word) return;
+      word.classList.remove('is-gone');
+      if (i === index) {
+        word.classList.remove('is-out');
+        word.classList.add('is-on');
+      } else if (i < index) {
+        word.classList.remove('is-on');
+        word.classList.add('is-out');
+      }
+    });
+    armPair(index);
   };
 
   const reset = () => {
     clearTimers();
     playing = false;
-    // Off screen. Kill the entrance transition for this paint so pairs do not slide back.
     sec.classList.add('pm-seq-hold');
+    sec.classList.remove('pm-seq-run');
     pairs.forEach((pair) => pair?.classList.remove('is-in'));
+    words.forEach((word) => word?.classList.remove('is-on', 'is-out', 'is-gone'));
     void sec.offsetWidth;
     sec.classList.remove('pm-seq-hold');
   };
@@ -282,15 +392,26 @@ function setupSequence(sec: HTMLElement) {
   const start = () => {
     if (playing) return;
     playing = true;
-    show(0);
-    timers.push(window.setTimeout(() => show(1), 2000));
-    timers.push(window.setTimeout(() => show(2), 4000));
+    sec.classList.add('pm-seq-run');
+    placeWords();
+    playBeat(0);
+    timers.push(window.setTimeout(() => playBeat(1), 2000));
+    timers.push(window.setTimeout(() => playBeat(2), 4000));
+  };
+
+  const onResize = () => placeWords();
+  window.addEventListener('resize', onResize);
+  placeWords();
+
+  const fullyGone = () => {
+    const box = sec.getBoundingClientRect();
+    return box.bottom <= 1 || box.top >= window.innerHeight - 1;
   };
 
   const io = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
-      if (!entry.isIntersecting || entry.intersectionRatio === 0) {
-        reset();
+      if (fullyGone() || !entry.isIntersecting || entry.intersectionRatio === 0) {
+        if (fullyGone()) reset();
         return;
       }
       if (entry.intersectionRatio >= 0.35) start();
@@ -302,7 +423,14 @@ function setupSequence(sec: HTMLElement) {
     io.disconnect();
     clearTimers();
     playing = false;
-    sec.classList.remove('pm-seq', 'pm-seq-hold');
+    window.removeEventListener('resize', onResize);
+    sec.classList.remove('pm-seq', 'pm-seq-hold', 'pm-seq-run');
+    sec.style.removeProperty('--pm-slide-ms');
+    sec.style.removeProperty('--pm-word-out-ms');
     pairs.forEach((pair) => pair?.classList.remove('is-in'));
+    words.forEach((word) => {
+      word?.classList.remove('is-on', 'is-out', 'is-gone');
+      if (word) word.style.top = '';
+    });
   };
 }
