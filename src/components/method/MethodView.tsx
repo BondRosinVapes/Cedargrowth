@@ -60,7 +60,7 @@ export function MethodView() {
   return (
     <div className="cg-method" ref={rootRef}>
       <section className="intro" aria-labelledby="intro-title">
-        <div className="wrap intro-grid">
+        <div className="wrap">
           <div className="intro-copy">
             <Rise>
               <Eyebrow>{METHOD_EYEBROW}</Eyebrow>
@@ -72,20 +72,6 @@ export function MethodView() {
               <p className="lede">{METHOD_LEDE}</p>
             </Rise>
           </div>
-          <Rise delay={0.24} className="index-card">
-            <nav aria-label="Protocol steps">
-              <ol className="index-list">
-                {METHOD_STEPS.map((step) => (
-                  <li key={step.n}>
-                    <a href={`#step-${step.n}`} onClick={(event) => { event.preventDefault(); jumpTo(`step-${step.n}`); }}>
-                      <span className="num">{step.n}</span>
-                      <span className="t">{step.title}</span>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          </Rise>
         </div>
       </section>
 
@@ -190,6 +176,19 @@ export function MethodView() {
                     >
                       {step.frame && step.width && step.height ? (
                         <Frame src={step.frame} width={step.width} height={step.height} alt="" eager={step.index === 1} />
+                      ) : null}
+                      {step.clip && step.index !== 5 ? (
+                        <video
+                          className="stage-video"
+                          data-src={step.clip}
+                          poster={step.frame}
+                          muted
+                          loop
+                          playsInline
+                          preload="none"
+                          aria-hidden="true"
+                          tabIndex={-1}
+                        />
                       ) : null}
                       {step.index === 5 ? (
                         <>
