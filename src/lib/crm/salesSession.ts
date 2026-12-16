@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { createClient } from '@supabase/supabase-js';
 import { getSupabaseServerClient } from '@/lib/supabase';
@@ -31,7 +32,11 @@ function empty(store: SalesAccess['store']): SalesAccess {
   return { userId: null, email: null, memberships: [], emailConfirmed: false, store };
 }
 
-export async function resolveSalesAccess(): Promise<SalesAccess> {
+// Cached per request: this hits Supabase auth and the memberships table, and
+// both resolveDeskAccess() and resolvePortalSession() call it independently,
+// so without caching a single page load was re-verifying the same cookie and
+// re-reading the same row several times over.
+export const resolveSalesAccess = cache(async (): Promise<SalesAccess> => {
   let token: string | undefined;
   try {
     token = cookies().get(SALES_AT_COOKIE)?.value;
@@ -71,9 +76,9 @@ export async function resolveSalesAccess(): Promise<SalesAccess> {
     revokedAt: row.revoked_at ? String(row.revoked_at) : null,
   }));
   return { userId, email, memberships, emailConfirmed, store: 'ok' };
-}
+});
 
-export async function resolveDeskAccess(): Promise<DeskAccess> {
+export const resolveDeskAccess = cache(async (): Promise<DeskAccess> => {
   const kelvinEmail = await currentAdmin();
   if (kelvinEmail) {
     const decision = decideDeskAccess({
@@ -99,4 +104,4 @@ export async function resolveDeskAccess(): Promise<DeskAccess> {
     return { actorId: sales.userId, label: sales.email ?? 'Sales session', email: sales.email, grants: [], source: 'none' };
   }
   return { actorId: decision.actorId, label: sales.email ?? 'Sales session', email: sales.email, grants: decision.grants, source: 'membership' };
-}
+});
