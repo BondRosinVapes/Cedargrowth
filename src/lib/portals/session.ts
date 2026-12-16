@@ -3,6 +3,7 @@
 // verified identity to the pure resolver. No writes, no new cookies, no
 // database writes. Node runtime only (uses cookies()).
 
+import { cache } from 'react';
 import { isPortalsEnabled } from '@/lib/flags';
 import { currentAdmin } from '@/lib/kelvinSession';
 import { resolveSalesAccess } from '@/lib/crm/salesSession';
@@ -20,7 +21,10 @@ export type PortalSession = {
   mustChangePassword: boolean;
 };
 
-export async function resolvePortalSession(): Promise<PortalSession> {
+// Cached per request. A single page can reach this through requirePortal(),
+// a Google helper, and a data route all in one render; the cache makes that
+// one cookie read and one Supabase round trip instead of several.
+export const resolvePortalSession = cache(async (): Promise<PortalSession> => {
   try {
     const { cookies } = await import('next/headers');
     const e2e = e2eSession(cookies().get(E2E_COOKIE)?.value);
@@ -28,8 +32,9 @@ export async function resolvePortalSession(): Promise<PortalSession> {
   } catch {
     // cookies() is unavailable outside a request.
   }
-  const kelvinEmail = await currentAdmin();
-  const sales = await resolveSalesAccess();
+  // Independent cookies, independent services: run them together instead of
+  // paying for two round trips back to back.
+  const [kelvinEmail, sales] = await Promise.all([currentAdmin(), resolveSalesAccess()]);
 
   let access: PortalAccess = NO_ACCESS;
   if (kelvinEmail) {
@@ -59,4 +64,4 @@ export async function resolvePortalSession(): Promise<PortalSession> {
     signedIn: !!kelvinEmail || !!sales.userId,
     mustChangePassword,
   };
-}
+});

@@ -256,6 +256,9 @@ export function CrmConsole({
   const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [refresh, setRefresh] = useState(0);
+  // Which save form is in flight, so its button can show that instead of
+  // sitting there looking stuck while the round trip is out.
+  const [saving, setSaving] = useState<string | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -364,93 +367,118 @@ export function CrmConsole({
   }, [brand, wing, refresh]);
 
   async function createAccount(form: FormData) {
-    const res = await crmFetch('/api/admin/crm/accounts', {
-      method: 'POST',
-      body: JSON.stringify({
-        brand,
-        displayName: String(form.get('displayName') || ''),
-        status: String(form.get('status') || 'prospect'),
-        city: String(form.get('city') || '') || null,
-        county: String(form.get('county') || '') || null,
-        notes: String(form.get('notes') || ''),
-        licenseRef: String(form.get('licenseRef') || '') || null,
-        facilityRef: String(form.get('facilityRef') || '') || null,
-        licenseJurisdiction: String(form.get('licenseJurisdiction') || '') || null,
-        licenseExpiry: String(form.get('licenseExpiry') || '') || null,
-        assignedRep: String(form.get('assignedRep') || '') || null,
-        accountType: String(form.get('accountType') || '') || null,
-        leadSource: String(form.get('leadSource') || '') || null,
-        distributor: String(form.get('distributor') || '') || null,
-        distributorAccountRef: String(form.get('distributorAccountRef') || '') || null,
-      }),
-    });
-    setNotice(res.body.ok ? 'Account saved in this brand.' : String(res.body.reason || 'Account was not saved.'));
-    if (res.body.ok) setRefresh((value) => value + 1);
+    setSaving('account');
+    try {
+      const res = await crmFetch('/api/admin/crm/accounts', {
+        method: 'POST',
+        body: JSON.stringify({
+          brand,
+          displayName: String(form.get('displayName') || ''),
+          status: String(form.get('status') || 'prospect'),
+          city: String(form.get('city') || '') || null,
+          county: String(form.get('county') || '') || null,
+          notes: String(form.get('notes') || ''),
+          licenseRef: String(form.get('licenseRef') || '') || null,
+          facilityRef: String(form.get('facilityRef') || '') || null,
+          licenseJurisdiction: String(form.get('licenseJurisdiction') || '') || null,
+          licenseExpiry: String(form.get('licenseExpiry') || '') || null,
+          assignedRep: String(form.get('assignedRep') || '') || null,
+          accountType: String(form.get('accountType') || '') || null,
+          leadSource: String(form.get('leadSource') || '') || null,
+          distributor: String(form.get('distributor') || '') || null,
+          distributorAccountRef: String(form.get('distributorAccountRef') || '') || null,
+        }),
+      });
+      setNotice(res.body.ok ? 'Account saved in this brand.' : String(res.body.reason || 'Account was not saved.'));
+      if (res.body.ok) setRefresh((value) => value + 1);
+    } finally {
+      setSaving(null);
+    }
   }
 
   async function createOpportunity(form: FormData) {
     const cents = dollarsToCents(String(form.get('forecast') || ''));
     if (cents === 'invalid') { setNotice('Forecast must be dollars and cents, or empty.'); return; }
-    const res = await crmFetch('/api/admin/crm/opportunities', {
-      method: 'POST',
-      body: JSON.stringify({
-        brand,
-        accountId: String(form.get('accountId') || ''),
-        name: String(form.get('name') || ''),
-        stage: String(form.get('stage') || 'lead'),
-        forecastCents: cents,
-        expectedCloseOn: String(form.get('expectedCloseOn') || '') || null,
-        productLine: String(form.get('productLine') || '') || null,
-        quantityUnits: String(form.get('quantityUnits') || '') === '' ? null : Number(form.get('quantityUnits')),
-        lossReason: String(form.get('lossReason') || '') || null,
-        nextAction: String(form.get('nextAction') || '') || null,
-        notes: String(form.get('notes') || ''),
-      }),
-    });
-    setNotice(res.body.mergeFailed ? WON_MERGE_FAILED : (res.body.ok ? 'Opportunity saved. The amount is a forecast, not invoiced or paid revenue.' : String(res.body.reason || 'Opportunity was not saved.')));
-    if (res.body.ok) setRefresh((value) => value + 1);
+    setSaving('opportunity');
+    try {
+      const res = await crmFetch('/api/admin/crm/opportunities', {
+        method: 'POST',
+        body: JSON.stringify({
+          brand,
+          accountId: String(form.get('accountId') || ''),
+          name: String(form.get('name') || ''),
+          stage: String(form.get('stage') || 'lead'),
+          forecastCents: cents,
+          expectedCloseOn: String(form.get('expectedCloseOn') || '') || null,
+          productLine: String(form.get('productLine') || '') || null,
+          quantityUnits: String(form.get('quantityUnits') || '') === '' ? null : Number(form.get('quantityUnits')),
+          lossReason: String(form.get('lossReason') || '') || null,
+          nextAction: String(form.get('nextAction') || '') || null,
+          notes: String(form.get('notes') || ''),
+        }),
+      });
+      setNotice(res.body.mergeFailed ? WON_MERGE_FAILED : (res.body.ok ? 'Opportunity saved. The amount is a forecast, not invoiced or paid revenue.' : String(res.body.reason || 'Opportunity was not saved.')));
+      if (res.body.ok) setRefresh((value) => value + 1);
+    } finally {
+      setSaving(null);
+    }
   }
 
   async function recordNote(form: FormData) {
-    const res = await crmFetch('/api/admin/crm/notes', {
-      method: 'POST',
-      body: JSON.stringify({ brand, accountId: String(form.get('accountId') || ''), text: String(form.get('text') || '') }),
-    });
-    setNotice(res.body.ok ? 'Note appended.' : String(res.body.reason || 'Note was not saved.'));
-    if (res.body.ok) setRefresh((value) => value + 1);
+    setSaving('note');
+    try {
+      const res = await crmFetch('/api/admin/crm/notes', {
+        method: 'POST',
+        body: JSON.stringify({ brand, accountId: String(form.get('accountId') || ''), text: String(form.get('text') || '') }),
+      });
+      setNotice(res.body.ok ? 'Note appended.' : String(res.body.reason || 'Note was not saved.'));
+      if (res.body.ok) setRefresh((value) => value + 1);
+    } finally {
+      setSaving(null);
+    }
   }
 
   async function createContact(form: FormData) {
-    const res = await crmFetch('/api/admin/crm/contacts', {
-      method: 'POST',
-      body: JSON.stringify({
-        brand,
-        accountId: String(form.get('accountId') || ''),
-        name: String(form.get('name') || ''),
-        email: String(form.get('email') || '') || null,
-        preference: String(form.get('preference') || 'unspecified'),
-        notes: String(form.get('notes') || ''),
-      }),
-    });
-    setNotice(res.body.ok ? 'Contact saved. Email is not used to merge accounts.' : String(res.body.reason || 'Contact was not saved.'));
-    if (res.body.ok) setRefresh((value) => value + 1);
+    setSaving('contact');
+    try {
+      const res = await crmFetch('/api/admin/crm/contacts', {
+        method: 'POST',
+        body: JSON.stringify({
+          brand,
+          accountId: String(form.get('accountId') || ''),
+          name: String(form.get('name') || ''),
+          email: String(form.get('email') || '') || null,
+          preference: String(form.get('preference') || 'unspecified'),
+          notes: String(form.get('notes') || ''),
+        }),
+      });
+      setNotice(res.body.ok ? 'Contact saved. Email is not used to merge accounts.' : String(res.body.reason || 'Contact was not saved.'));
+      if (res.body.ok) setRefresh((value) => value + 1);
+    } finally {
+      setSaving(null);
+    }
   }
 
   async function createTask(form: FormData) {
-    const res = await crmFetch('/api/admin/crm/tasks', {
-      method: 'POST',
-      body: JSON.stringify({
-        brand,
-        title: String(form.get('title') || ''),
-        accountId: String(form.get('accountId') || '') || null,
-        dueOn: String(form.get('dueOn') || '') || null,
-        ownerActor: String(form.get('ownerActor') || '') || null,
-        status: 'open',
-        notes: String(form.get('notes') || ''),
-      }),
-    });
-    setNotice(res.body.ok ? 'Task saved.' : String(res.body.reason || 'Task was not saved.'));
-    if (res.body.ok) setRefresh((value) => value + 1);
+    setSaving('task');
+    try {
+      const res = await crmFetch('/api/admin/crm/tasks', {
+        method: 'POST',
+        body: JSON.stringify({
+          brand,
+          title: String(form.get('title') || ''),
+          accountId: String(form.get('accountId') || '') || null,
+          dueOn: String(form.get('dueOn') || '') || null,
+          ownerActor: String(form.get('ownerActor') || '') || null,
+          status: 'open',
+          notes: String(form.get('notes') || ''),
+        }),
+      });
+      setNotice(res.body.ok ? 'Task saved.' : String(res.body.reason || 'Task was not saved.'));
+      if (res.body.ok) setRefresh((value) => value + 1);
+    } finally {
+      setSaving(null);
+    }
   }
 
   async function completeTask(id: string) {
@@ -647,7 +675,7 @@ export function CrmConsole({
                   <option value="do_not_contact">Do not contact</option>
                 </select>
               </label>
-              <button type="submit" disabled={configured === false} className="border border-ink px-4 py-2 font-mono text-specimen uppercase disabled:opacity-40">Save contact</button>
+              <button type="submit" disabled={configured === false || saving === 'contact'} className="border border-ink px-4 py-2 font-mono text-specimen uppercase disabled:opacity-40">{saving === 'contact' ? 'Saving...' : 'Save contact'}</button>
             </form>
           </AddPanel>
           <AddPanel label="Add account">
@@ -695,7 +723,7 @@ export function CrmConsole({
               </label>
               <Field name="distributorAccountRef" label="Distributor account ID" />
               <Field name="notes" label="Notes" />
-              <button type="submit" disabled={configured === false} className="border border-ink px-4 py-2 font-mono text-specimen uppercase disabled:opacity-40">Save account</button>
+              <button type="submit" disabled={configured === false || saving === 'account'} className="border border-ink px-4 py-2 font-mono text-specimen uppercase disabled:opacity-40">{saving === 'account' ? 'Saving...' : 'Save account'}</button>
             </form>
           </AddPanel>
         </section>
@@ -735,7 +763,7 @@ export function CrmConsole({
               <Field name="quantityUnits" label="Quantity (units)" />
               <Field name="nextAction" label="Next action" />
               <Field name="lossReason" label="Loss reason, required when stage is lost" />
-              <button type="submit" disabled={configured === false} className="border border-ink px-4 py-2 font-mono text-specimen uppercase disabled:opacity-40">Save opportunity</button>
+              <button type="submit" disabled={configured === false || saving === 'opportunity'} className="border border-ink px-4 py-2 font-mono text-specimen uppercase disabled:opacity-40">{saving === 'opportunity' ? 'Saving...' : 'Save opportunity'}</button>
             </form>
           </AddPanel>
         </section>
@@ -766,7 +794,7 @@ export function CrmConsole({
               </label>
               <Field name="dueOn" type="date" label="Due date" />
               <Field name="ownerActor" label="Owner (leave empty for yourself)" />
-              <button type="submit" disabled={configured === false} className="border border-ink px-4 py-2 font-mono text-specimen uppercase disabled:opacity-40">Save task</button>
+              <button type="submit" disabled={configured === false || saving === 'task'} className="border border-ink px-4 py-2 font-mono text-specimen uppercase disabled:opacity-40">{saving === 'task' ? 'Saving...' : 'Save task'}</button>
             </form>
           </AddPanel>
         </section>
@@ -785,7 +813,7 @@ export function CrmConsole({
                 </select>
               </label>
               <Field name="text" label="Note (saved permanently)" />
-              <button type="submit" disabled={configured === false} className="border border-ink px-4 py-2 font-mono text-specimen uppercase disabled:opacity-40">Append note</button>
+              <button type="submit" disabled={configured === false || saving === 'note'} className="border border-ink px-4 py-2 font-mono text-specimen uppercase disabled:opacity-40">{saving === 'note' ? 'Saving...' : 'Append note'}</button>
             </form>
           </AddPanel>
         </section>
