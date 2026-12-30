@@ -27,8 +27,8 @@ const fontVariables = {
 
 export const metadata: Metadata = {
   title: {
-    default: 'CedarGrowth Organics',
-    template: '%s, CedarGrowth Organics',
+    default: 'CedarGrowth LLC',
+    template: '%s, CedarGrowth LLC',
   },
   description:
     'CedarGrowth produces a solventless live rosin line in Buffalo, New York, formulated for outcome rather than potency.',

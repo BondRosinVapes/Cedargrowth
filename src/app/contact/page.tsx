@@ -9,7 +9,7 @@ export default function ContactPage() {
     <HoldPage
       eyebrow="CONTACT"
       headline="How to reach us is being finalized."
-      body={`CedarGrowth Organics operates from ${FACILITY_ADDRESS}. A public contact email is not yet published, and this page will carry it once it is.`}
+      body={`CedarGrowth LLC operates from ${FACILITY_ADDRESS}. A public contact email is not yet published, and this page will carry it once it is.`}
       capture={
         <Unknown label="Email" caption="Public contact email, pending publication." />
       }

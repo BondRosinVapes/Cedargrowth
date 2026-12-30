@@ -13,7 +13,7 @@ import { UNKNOWNS } from '@/lib/site';
 export const metadata: Metadata = {
   title: 'Compliance',
   description:
-    'Licensing, state warnings, and lab testing compliance for CedarGrowth Organics.',
+    'Licensing, state warnings, and lab testing compliance for CedarGrowth LLC.',
 };
 
 export default function CompliancePage() {

@@ -139,13 +139,13 @@ export const home = {
   },
   meta: {
     // Home page metadata (spec Section C item 2). Title is absolute, not run
-    // through the layout's "%s, CedarGrowth Organics" template, since Home is
+    // through the layout's "%s, CedarGrowth LLC" template, since Home is
     // the brand default already. Description reuses heroBody verbatim.
-    title: 'CedarGrowth Organics',
+    title: 'CedarGrowth LLC',
     description: heroBody,
     ogImagePath: '/og/home.png',
     ogImageAlt:
-      'Placeholder, specimen plate composition for CedarGrowth Organics',
+      'Placeholder, specimen plate composition for CedarGrowth LLC',
   },
   placeholders: {
     hero: {
