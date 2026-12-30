@@ -21,5 +21,5 @@ export const UNKNOWNS = {
 
 export const BRAND = {
   name: 'CedarGrowth',
-  full: 'CedarGrowth Organics',
+  full: 'CedarGrowth LLC',
 } as const;

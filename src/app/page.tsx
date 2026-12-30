@@ -21,7 +21,7 @@ import { SITE_URL } from '@/lib/site';
 import { home } from '@/content/home';
 
 // Home page metadata (spec Section C item 2). Title is absolute so it does
-// not run through the root layout's "%s, CedarGrowth Organics" template.
+// not run through the root layout's "%s, CedarGrowth LLC" template.
 // The Open Graph image is a documented placeholder path, not a real asset:
 // see task-4-report.md for the outstanding-asset note.
 export const metadata: Metadata = {

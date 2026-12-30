@@ -34,7 +34,7 @@ export const privacy: LegalDoc = {
       blocks: [
         {
           kind: 'p',
-          text: 'This site is operated by CedarGrowth Organics Solutions LLC, a New York State licensed cannabis processor, license [OCM LICENSE NUMBER], at 998 Broadway, Buffalo, New York 14212. Contact for privacy matters: [PRIVACY EMAIL].',
+          text: 'This site is operated by CedarGrowth LLC, a New York State licensed cannabis processor, license [OCM LICENSE NUMBER], at 998 Broadway, Buffalo, New York 14212. Contact for privacy matters: [PRIVACY EMAIL].',
         },
       ],
     },

@@ -45,7 +45,7 @@ export const terms: LegalDoc = {
       blocks: [
         {
           kind: 'p',
-          text: 'CedarGrowth Organics Solutions LLC, a New York State licensed cannabis processor, license [OCM LICENSE NUMBER], at 998 Broadway, Buffalo, New York 14212. Contact: [LEGAL EMAIL].',
+          text: 'CedarGrowth LLC, a New York State licensed cannabis processor, license [OCM LICENSE NUMBER], at 998 Broadway, Buffalo, New York 14212. Contact: [LEGAL EMAIL].',
         },
       ],
     },
@@ -135,7 +135,7 @@ export const terms: LegalDoc = {
       blocks: [
         {
           kind: 'p',
-          text: 'CedarGrowth, the CedarGrowth wordmark, the wellness line names, and all site content, design, photography, and copy belong to CedarGrowth Organics Solutions LLC or its licensors. No reproduction, scraping, or commercial use without written permission.',
+          text: 'CedarGrowth, the CedarGrowth wordmark, the wellness line names, and all site content, design, photography, and copy belong to CedarGrowth LLC or its licensors. No reproduction, scraping, or commercial use without written permission.',
         },
       ],
     },
@@ -180,7 +180,7 @@ export const terms: LegalDoc = {
       blocks: [
         {
           kind: 'p',
-          text: 'You agree to indemnify CedarGrowth Organics Solutions LLC against claims arising from your breach of these terms or misuse of the site.',
+          text: 'You agree to indemnify CedarGrowth LLC against claims arising from your breach of these terms or misuse of the site.',
         },
       ],
     },

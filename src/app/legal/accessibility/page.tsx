@@ -77,7 +77,7 @@ export default function AccessibilityStatementPage() {
               Target
             </h2>
             <p className="max-w-editorial text-body-m-m md:text-body-m text-secondary">
-              CedarGrowth Organics aims to meet WCAG 2.1 Level AA. This is a
+              CedarGrowth LLC aims to meet WCAG 2.1 Level AA. This is a
               target the team is building toward, not a claim of certified or
               independently audited conformance.
             </p>
